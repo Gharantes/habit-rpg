@@ -1,0 +1,87 @@
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { Board } from "./components/Board";
+import { CharacterView } from "./components/CharacterView";
+import { FxLayer } from "./components/FxLayer";
+import { Header, type View } from "./components/Header";
+import { SettingsView } from "./components/SettingsView";
+import { Game } from "./context";
+import { gameToday, reducer } from "./game";
+import { makeInitialState } from "./seed";
+import { loadRaw, normalize, saveRaw, serialize } from "./storage";
+
+export default function App() {
+  const [state, dispatch] = useReducer(reducer, undefined, makeInitialState);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [view, setView] = useState<View>("board");
+
+  // Load once, then settle any day change since last launch.
+  useEffect(() => {
+    let cancelled = false;
+    loadRaw()
+      .then((raw) => {
+        if (cancelled) return;
+        if (raw) dispatch({ type: "load", state: normalize(JSON.parse(raw)) });
+        dispatch({ type: "cron", now: Date.now() });
+        setLoaded(true);
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        // Never autosave over a save we couldn't read.
+        setLoadError(e instanceof Error ? e.message : String(e));
+        setLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Day rollover while the app stays open.
+  useEffect(() => {
+    const id = setInterval(() => {
+      setNow(Date.now());
+      dispatch({ type: "cron", now: Date.now() });
+    }, 30_000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Debounced autosave.
+  const timer = useRef<number | undefined>(undefined);
+  const json = useMemo(() => (loaded && !loadError ? serialize(state) : null), [state, loaded, loadError]);
+  const lastSaved = useRef<string | null>(null);
+  useEffect(() => {
+    if (json === null || json === lastSaved.current) return;
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      saveRaw(json)
+        .then(() => (lastSaved.current = json))
+        .catch((e) => console.error("save failed", e));
+    }, 250);
+  }, [json]);
+
+  const today = gameToday(state.settings, now);
+  const ctx = useMemo(() => ({ state, dispatch, today }), [state, today]);
+
+  if (!loaded) return <div className="loading">Loading your adventure…</div>;
+
+  return (
+    <Game.Provider value={ctx}>
+      <div className="app">
+        {loadError && (
+          <div className="error-banner">
+            Couldn't read your save file ({loadError}). Autosave is <b>off</b> so nothing gets overwritten. Fix or
+            restore <code>save.bak.json</code>, then restart.
+          </div>
+        )}
+        <Header view={view} setView={setView} />
+        <main className="content">
+          {view === "board" && <Board />}
+          {view === "character" && <CharacterView />}
+          {view === "settings" && <SettingsView />}
+        </main>
+        <FxLayer />
+      </div>
+    </Game.Provider>
+  );
+}
