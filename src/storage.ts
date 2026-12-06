@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
+import { registerItems } from "./data/items";
 import { makeInitialState } from "./seed";
-import type { GameState } from "./types";
+import type { Daily, GameState } from "./types";
 
 const KEY = "habit-rpg-save";
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -30,13 +31,20 @@ export async function exportFile(data: string, fileName: string): Promise<string
 }
 
 export function serialize(s: GameState): string {
-  const { fx: _fx, ...rest } = s;
+  const { fx: _fx, popups: _p, ...rest } = s;
   return JSON.stringify(rest);
+}
+
+/** For exports people might share: same as serialize, minus the Claude API key. */
+export function serializeForExport(s: GameState): string {
+  const copy = JSON.parse(serialize(s));
+  if (copy.settings?.ai) copy.settings.ai.claudeKey = "";
+  return JSON.stringify(copy, null, 2);
 }
 
 /**
  * Turns parsed JSON into a complete GameState, filling anything missing with
- * defaults so older or hand-edited saves still load. Throws if it isn't a save.
+ * defaults so older (v1) or hand-edited saves still load. Throws if it isn't a save.
  */
 export function normalize(raw: unknown): GameState {
   if (!raw || typeof raw !== "object" || !("character" in raw) || !("tasks" in raw)) {
@@ -44,28 +52,63 @@ export function normalize(raw: unknown): GameState {
   }
   const d = makeInitialState();
   const r = raw as Partial<GameState>;
+  const rc = (r.character ?? {}) as Partial<GameState["character"]>;
   const s: GameState = {
-    version: 1,
-    character: { ...d.character, ...r.character },
+    version: 2,
+    character: {
+      ...d.character,
+      ...rc,
+      appearance: { ...d.character.appearance, ...rc.appearance },
+      equipment: rc.equipment ?? d.character.equipment,
+      inventory: rc.inventory ?? d.character.inventory,
+      boosts: Array.isArray(rc.boosts) ? rc.boosts : [],
+    },
     attributes: Array.isArray(r.attributes) ? r.attributes : d.attributes,
+    skills: Array.isArray(r.skills) ? r.skills : d.skills,
     tasks: Array.isArray(r.tasks) ? r.tasks : [],
     shop: Array.isArray(r.shop) ? r.shop : [],
     settings: { ...d.settings, ...r.settings },
     lastCron: typeof r.lastCron === "string" ? r.lastCron : null,
     log: Array.isArray(r.log) ? r.log : [],
-    stats: { ...d.stats, ...r.stats },
+    stats: { ...d.stats, ...r.stats, byDay: { ...(r.stats?.byDay ?? {}) } },
+    dailyQuest: {
+      objectives: Array.isArray(r.dailyQuest?.objectives) ? r.dailyQuest.objectives : d.dailyQuest.objectives,
+      today: { ...d.dailyQuest.today, ...r.dailyQuest?.today },
+    },
+    penalty: r.penalty ?? null,
+    boss: r.boss ?? null,
+    achievements: { ...(r.achievements ?? {}) },
+    market: r.market && Array.isArray(r.market.items) ? r.market : d.market,
+    customItems: Array.isArray(r.customItems) ? r.customItems : [],
     fx: [],
+    popups: [],
   };
-  s.character.attrs = { ...(r.character?.attrs ?? {}) };
+  registerItems(s.customItems);
+  s.character.attrs = { ...(rc.attrs ?? {}) };
+  s.character.skillXp = { ...(rc.skillXp ?? {}) };
   for (const a of s.attributes) s.character.attrs[a.id] ??= 0;
+  for (const k of s.skills) s.character.skillXp[k.id] ??= 0;
   for (const t of s.tasks) {
-    t.reward = { xp: t.reward?.xp ?? 0, gold: t.reward?.gold ?? 0, attrs: { ...(t.reward?.attrs ?? {}) } };
+    t.reward = {
+      xp: t.reward?.xp ?? 0,
+      gold: t.reward?.gold ?? 0,
+      attrs: { ...(t.reward?.attrs ?? {}) },
+      skills: { ...(t.reward?.skills ?? {}) },
+    };
     t.notes ??= "";
+    t.category ??= "";
+    t.bg ??= null;
     if (t.kind === "habit") t.log ??= {};
     if (t.kind === "daily") {
-      t.history ??= [];
-      t.checklist ??= [];
-      t.awarded ??= null;
+      const dt = t as Daily;
+      dt.history ??= [];
+      dt.checklist ??= [];
+      dt.awarded ??= null;
+      dt.target ??= 1;
+      dt.progress ??= 0;
+      dt.progressOn ??= null;
+      dt.time ??= null;
+      dt.schedule ??= { type: "daily" };
     }
     if (t.kind === "todo") {
       t.checklist ??= [];

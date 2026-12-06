@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import type { Attribute, Reward } from "../types";
+import type { Attribute, Reward, Skill } from "../types";
 
 export function Bar({
   value,
@@ -66,7 +66,7 @@ export function Modal({
   );
 }
 
-export function RewardChips({ reward, attributes }: { reward: Reward; attributes: Attribute[] }) {
+export function RewardChips({ reward, attributes, skills = [] }: { reward: Reward; attributes: Attribute[]; skills?: Skill[] }) {
   return (
     <div className="chips">
       {reward.xp > 0 && <span className="chip xp">+{reward.xp} XP</span>}
@@ -75,6 +75,13 @@ export function RewardChips({ reward, attributes }: { reward: Reward; attributes
         reward.attrs[a.id] ? (
           <span key={a.id} className="chip" style={{ color: a.color, borderColor: a.color + "55" }}>
             +{reward.attrs[a.id]} {a.short}
+          </span>
+        ) : null,
+      )}
+      {skills.map((k) =>
+        reward.skills?.[k.id] ? (
+          <span key={k.id} className="chip" style={{ color: k.color, borderColor: k.color + "55" }} title={`${k.name} skill XP`}>
+            {k.icon} +{reward.skills[k.id]}
           </span>
         ) : null,
       )}

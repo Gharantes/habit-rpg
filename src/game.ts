@@ -1,13 +1,21 @@
+import { ITEMS, ITEM_LIST, RECIPES, registerItems, type ItemDef } from "./data/items";
+import { ACHIEVEMENTS, BOSSES, MONSTERS, RANKS, rankProgress } from "./data/world";
 import type {
+  AiLook,
+  Appearance,
   Attribute,
   Character,
   Daily,
+  DayStats,
   Difficulty,
   FxKind,
   GameState,
+  QuestObjective,
   Reward,
   Settings,
   ShopItem,
+  Skill,
+  Slot,
   Task,
 } from "./types";
 
@@ -17,12 +25,12 @@ export const uid = () => crypto.randomUUID();
 
 export const DIFFICULTIES: Record<
   Difficulty,
-  { label: string; xp: number; gold: number; attr: number; hp: number }
+  { label: string; xp: number; gold: number; attr: number; skill: number; hp: number; drop: number }
 > = {
-  trivial: { label: "Trivial", xp: 5, gold: 1, attr: 1, hp: 1 },
-  easy: { label: "Easy", xp: 10, gold: 2, attr: 1, hp: 2 },
-  medium: { label: "Medium", xp: 20, gold: 4, attr: 2, hp: 4 },
-  hard: { label: "Hard", xp: 35, gold: 7, attr: 3, hp: 7 },
+  trivial: { label: "Trivial", xp: 5, gold: 1, attr: 1, skill: 5, hp: 1, drop: 0.15 },
+  easy: { label: "Easy", xp: 10, gold: 2, attr: 1, skill: 10, hp: 2, drop: 0.25 },
+  medium: { label: "Medium", xp: 20, gold: 4, attr: 2, skill: 20, hp: 4, drop: 0.35 },
+  hard: { label: "Hard", xp: 35, gold: 7, attr: 3, skill: 35, hp: 7, drop: 0.5 },
 };
 
 /** XP needed to go from `level` to `level + 1`. */
@@ -40,14 +48,31 @@ export function attrLevel(points: number) {
   return { level, into: rest, need: 10 + 5 * level };
 }
 
+/** Skill level from total skill XP; level L -> L+1 costs 50·(L+1). */
+export function skillLevel(xp: number) {
+  let level = 0;
+  let rest = Math.max(0, xp);
+  while (rest >= 50 * (level + 1)) {
+    rest -= 50 * (level + 1);
+    level++;
+  }
+  return { level, into: rest, need: 50 * (level + 1) };
+}
+
 /** Daily streaks boost XP and gold by 2% per day, capped at +50%. */
 export const streakBonus = (streak: number) => Math.min(streak * 0.02, 0.5);
 
-export function presetReward(d: Difficulty, attrs: Record<string, number> = {}): Reward {
+export function presetReward(
+  d: Difficulty,
+  attrs: Record<string, number> = {},
+  skills: Record<string, number> = {},
+): Reward {
   const p = DIFFICULTIES[d];
-  const out: Record<string, number> = {};
-  for (const [k, v] of Object.entries(attrs)) if (v > 0) out[k] = p.attr;
-  return { xp: p.xp, gold: p.gold, attrs: out };
+  const a: Record<string, number> = {};
+  const k: Record<string, number> = {};
+  for (const [id, v] of Object.entries(attrs)) if (v > 0) a[id] = p.attr;
+  for (const [id, v] of Object.entries(skills)) if (v > 0) k[id] = p.skill;
+  return { xp: p.xp, gold: p.gold, attrs: a, skills: k };
 }
 
 // ---------------------------------------------------------------- dates
@@ -70,34 +95,97 @@ export const daysBetween = (a: string, b: string) =>
   Math.round((parseKey(b).getTime() - parseKey(a).getTime()) / 86_400_000);
 
 export function isDueOn(t: Daily, k: string) {
-  if (t.schedule.type === "weekly") return t.schedule.days.includes(parseKey(k).getDay());
-  const diff = daysBetween(t.schedule.start, k);
-  return diff >= 0 && diff % Math.max(1, t.schedule.every) === 0;
+  const s = t.schedule;
+  switch (s.type) {
+    case "daily":
+      return true;
+    case "weekly":
+      return s.days.includes(parseKey(k).getDay());
+    case "monthly": {
+      const d = parseKey(k);
+      const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      // "31st" also fires on the last day of shorter months
+      return s.dates.some((x) => x === d.getDate() || (x > last && d.getDate() === last));
+    }
+    case "interval": {
+      const diff = daysBetween(s.start, k);
+      return diff >= 0 && diff % Math.max(1, s.every) === 0;
+    }
+  }
+}
+
+export function scheduleLabel(t: Daily) {
+  const s = t.schedule;
+  const W = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  switch (s.type) {
+    case "daily":
+      return "Every day";
+    case "weekly":
+      return s.days.length === 7 ? "Every day" : s.days.map((d) => W[d]).join(" ");
+    case "monthly":
+      return "Monthly: " + s.dates.map((d) => `${d}${["th", "st", "nd", "rd"][d % 10 > 3 || [11, 12, 13].includes(d) ? 0 : d % 10]}`).join(", ");
+    case "interval":
+      return `Every ${s.every} days`;
+  }
 }
 
 // ---------------------------------------------------------------- effects
 
-function fx(s: GameState, text: string, kind: FxKind, color?: string) {
+export function fx(s: GameState, text: string, kind: FxKind, color?: string) {
   s.fx.push({ id: uid(), text, kind, color });
   if (s.fx.length > 12) s.fx.splice(0, s.fx.length - 12);
 }
 
-function log(s: GameState, icon: string, text: string) {
+export function log(s: GameState, icon: string, text: string) {
   s.log.unshift({ id: uid(), ts: Date.now(), icon, text });
   if (s.log.length > 300) s.log.length = 300;
 }
 
-const attrById = (s: GameState, id: string): Attribute | undefined =>
-  s.attributes.find((a) => a.id === id);
+export function day(s: GameState, k = gameToday(s.settings)): DayStats {
+  return (s.stats.byDay[k] ??= { xp: 0, gold: 0, tasks: 0, ups: 0, downs: 0, dmg: 0 });
+}
+
+const attrById = (s: GameState, id: string): Attribute | undefined => s.attributes.find((a) => a.id === id);
+const skillById = (s: GameState, id: string): Skill | undefined => s.skills.find((a) => a.id === id);
+
+/** Current XP / gold multipliers from boosts and the failed-quest penalty. */
+export function multipliers(s: GameState, now = Date.now()) {
+  let xp = 1;
+  let gold = 1;
+  for (const b of s.character.boosts) {
+    if (b.until <= now) continue;
+    if (b.kind === "xp") xp *= b.mult;
+    else gold *= b.mult;
+  }
+  if (s.penalty) {
+    xp *= 0.5;
+    gold *= 0.5;
+  }
+  return { xp, gold };
+}
+
+/** The reward a task actually pays out right now. */
+export function effective(s: GameState, r: Reward, extra = 1): Reward {
+  const m = multipliers(s);
+  return {
+    xp: Math.round(r.xp * extra * m.xp),
+    gold: Math.round(r.gold * extra * m.gold),
+    attrs: { ...r.attrs },
+    skills: { ...r.skills },
+  };
+}
 
 /** Apply (sign = 1) or refund (sign = -1) a reward. */
 function grant(s: GameState, r: Reward, sign: 1 | -1) {
   const c = s.character;
   const plus = sign > 0 ? "+" : "−";
+  const d = day(s);
   c.xp += sign * r.xp;
   c.gold = Math.max(0, c.gold + sign * r.gold);
   s.stats.totalXp = Math.max(0, s.stats.totalXp + sign * r.xp);
   s.stats.goldEarned = Math.max(0, s.stats.goldEarned + sign * r.gold);
+  d.xp = Math.max(0, d.xp + sign * r.xp);
+  d.gold = Math.max(0, d.gold + sign * r.gold);
   if (r.xp) fx(s, `${plus}${r.xp} XP`, "xp");
   if (r.gold) fx(s, `${plus}${r.gold} gold`, "gold");
 
@@ -113,25 +201,42 @@ function grant(s: GameState, r: Reward, sign: 1 | -1) {
       log(s, a.icon, `${a.name} reached level ${after}`);
     }
   }
+  for (const [id, n] of Object.entries(r.skills ?? {})) {
+    const k = skillById(s, id);
+    if (!k || !n) continue;
+    const before = skillLevel(c.skillXp[id] ?? 0).level;
+    c.skillXp[id] = Math.max(0, (c.skillXp[id] ?? 0) + sign * n);
+    const after = skillLevel(c.skillXp[id]).level;
+    fx(s, `${plus}${n} ${k.name} XP`, "attr", k.color);
+    if (after > before) {
+      fx(s, `${k.icon} ${k.name} skill reached Lv ${after}!`, "level", k.color);
+      log(s, k.icon, `${k.name} skill reached level ${after}`);
+    }
+  }
 
   while (c.xp >= xpToNext(c.level)) {
     c.xp -= xpToNext(c.level);
     c.level++;
     c.hp = c.maxHp;
+    c.energy = Math.max(c.energy, c.maxEnergy);
+    c.statPoints += 3;
     fx(s, `Level up! You are now level ${c.level}`, "level");
-    log(s, "⭐", `Reached level ${c.level}. Health restored.`);
+    log(s, "⭐", `Reached level ${c.level}. Health & energy restored, +3 stat points.`);
+    s.popups.push({ kind: "levelUp", level: c.level });
   }
   while (c.xp < 0 && c.level > 1) {
     c.level--;
     c.xp += xpToNext(c.level);
+    c.statPoints = Math.max(0, c.statPoints - 3);
   }
   c.xp = Math.max(0, c.xp);
 }
 
-function hurt(s: GameState, amount: number) {
+export function hurt(s: GameState, amount: number) {
   if (amount <= 0) return;
   const c = s.character;
   c.hp = Math.max(0, c.hp - amount);
+  day(s).dmg += amount;
   fx(s, `−${amount} HP`, "hp");
   if (c.hp <= 0) {
     const lost = Math.floor(c.gold * 0.1);
@@ -144,28 +249,179 @@ function hurt(s: GameState, amount: number) {
   }
 }
 
-/** Scale a task's reward by its streak bonus. */
-function scaled(r: Reward, mult: number): Reward {
+function addItem(s: GameState, id: string, n = 1) {
+  const inv = s.character.inventory;
+  inv[id] = (inv[id] ?? 0) + n;
+  if (inv[id] <= 0) delete inv[id];
+}
+
+function gainEnergy(s: GameState, n: number) {
+  const c = s.character;
+  if (c.energy >= c.maxEnergy) return;
+  c.energy = Math.min(c.maxEnergy, c.energy + n);
+  fx(s, `+${n} energy`, "info");
+}
+
+/** Chance of a crafting material when a task is completed. */
+function maybeDrop(s: GameState, d: Difficulty, rnd = Math.random) {
+  if (rnd() > DIFFICULTIES[d].drop) return;
+  const roll = rnd();
+  const id = roll < 0.55 ? "dust" : roll < 0.7 ? "cloth" : roll < 0.82 ? "hide" : roll < 0.94 ? "ore" : "crystal";
+  addItem(s, id);
+  fx(s, `${ITEMS[id].icon} Found ${ITEMS[id].name}`, "item");
+}
+
+// ---------------------------------------------------------------- combat stats
+
+const lvlOf = (s: GameState, id: string) => attrLevel(s.character.attrs[id] ?? 0).level;
+
+export function gearStats(s: GameState) {
+  const t = { atk: 0, def: 0, mag: 0, hp: 0, crit: 0 };
+  for (const id of Object.values(s.character.equipment)) {
+    const st = id ? ITEMS[id]?.stats : undefined;
+    if (!st) continue;
+    t.atk += st.atk ?? 0;
+    t.def += st.def ?? 0;
+    t.mag += st.mag ?? 0;
+    t.hp += st.hp ?? 0;
+    t.crit += st.crit ?? 0;
+  }
+  return t;
+}
+
+/**
+ * Battle stats come from level, the five default attributes (if you kept
+ * them) and equipped gear.
+ */
+export function combatStats(s: GameState) {
+  const g = gearStats(s);
+  const L = s.character.level;
   return {
-    xp: Math.round(r.xp * mult),
-    gold: Math.round(r.gold * mult),
-    attrs: { ...r.attrs },
+    atk: 5 + L + 2 * lvlOf(s, "str") + g.atk,
+    mag: 3 + L + 2 * lvlOf(s, "int") + g.mag,
+    def: 1 + Math.floor(L / 2) + 2 * lvlOf(s, "vit") + g.def,
+    maxHp: 60 + 4 * L + 8 * lvlOf(s, "vit") + g.hp,
+    crit: Math.min(50, 5 + 2 * lvlOf(s, "spi") + g.crit),
+    mana: 12 + 3 * lvlOf(s, "spi") + Math.floor(L / 2),
+    goldBonus: 1 + 0.05 * lvlOf(s, "cha"),
   };
 }
+
+/** Damage your real-world tasks deal to the active boss. */
+export function bossHit(s: GameState, r: Reward, mult = 1) {
+  const st = combatStats(s);
+  return Math.round((6 + r.xp * 0.6 + st.atk * 0.5 + st.mag * 0.3) * mult);
+}
+
+function damageBoss(s: GameState, amount: number) {
+  if (!s.boss || amount <= 0) return;
+  const boss = BOSSES.find((b) => b.id === s.boss!.bossId);
+  if (!boss) return;
+  s.boss.hp = Math.max(0, s.boss.hp - amount);
+  fx(s, `${boss.emoji} −${amount} to ${boss.name}`, "info");
+  if (s.boss.hp > 0) return;
+  s.stats.bossesDefeated++;
+  const g = Math.round(boss.gold * combatStats(s).goldBonus);
+  grant(s, { xp: boss.xp, gold: g, attrs: {}, skills: {} }, 1);
+  for (const id of boss.loot) addItem(s, id);
+  log(s, "🏆", `Defeated ${boss.name}!`);
+  s.popups.push({
+    kind: "loot",
+    title: `${boss.emoji} ${boss.name} defeated!`,
+    lines: [`+${boss.xp} XP`, `+${g} gold`, ...boss.loot.map((id) => `${ITEMS[id].icon} ${ITEMS[id].name}`)],
+  });
+  s.boss = null;
+}
+
+// ---------------------------------------------------------------- daily quest
+
+export function questProgress(s: GameState, o: QuestObjective, k = s.dailyQuest.today.date) {
+  const d = s.stats.byDay[k];
+  switch (o.metric) {
+    case "tasks":
+      return d?.tasks ?? 0;
+    case "xp":
+      return d?.xp ?? 0;
+    case "habitUps":
+      return d?.ups ?? 0;
+    case "manual":
+      return s.dailyQuest.today.date === k ? s.dailyQuest.today.manual[o.id] ?? 0 : 0;
+  }
+}
+
+export const questComplete = (s: GameState, k = s.dailyQuest.today.date) =>
+  s.dailyQuest.objectives.length > 0 && s.dailyQuest.objectives.every((o) => questProgress(s, o, k) >= o.target);
+
+export function questReward(s: GameState) {
+  const r = s.character.rank;
+  return { xp: 40 + 15 * r, gold: 20 + 10 * r, energy: 2, statPoints: 1 };
+}
+
+function claimQuest(s: GameState) {
+  const q = questReward(s);
+  s.dailyQuest.today.claimed = true;
+  s.stats.dailyQuestsCleared++;
+  const hadPenalty = !!s.penalty;
+  s.penalty = null; // cleared before granting so the reward is not halved
+  grant(s, { xp: q.xp, gold: q.gold, attrs: {}, skills: {} }, 1);
+  gainEnergy(s, q.energy);
+  s.character.statPoints += q.statPoints;
+  log(s, "📜", `Daily Quest cleared${hadPenalty ? " (penalty lifted)" : ""}.`);
+  s.popups.push({
+    kind: "loot",
+    title: "📜 Daily Quest complete!",
+    lines: [`+${q.xp} XP`, `+${q.gold} gold`, `+${q.energy} energy`, `+${q.statPoints} stat point`, ...(hadPenalty ? ["Penalty lifted"] : [])],
+  });
+}
+
+// ---------------------------------------------------------------- market
+
+function seeded(seed: string) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+
+export function stockMarket(s: GameState, today: string) {
+  const rnd = seeded(today + s.character.rank);
+  const pool = ITEM_LIST.filter((i) => (i.minRank ?? 0) <= s.character.rank && i.rarity !== "legendary");
+  const consumables = pool.filter((i) => i.kind === "consumable");
+  const others = pool.filter((i) => i.kind !== "consumable");
+  const pick = (arr: typeof pool, n: number) => {
+    const a = [...arr];
+    const out: string[] = [];
+    while (out.length < n && a.length) out.push(a.splice(Math.floor(rnd() * a.length), 1)[0].id);
+    return out;
+  };
+  s.market = { date: today, items: [...pick(consumables, 3), ...pick(others, 5)] };
+}
+
+export const marketPrice = (id: string) => Math.round(ITEMS[id].price * 1.25);
+export const sellPrice = (id: string) => Math.max(1, Math.floor(ITEMS[id].price * 0.4));
 
 // ---------------------------------------------------------------- day rollover
 
 /**
  * Runs once per new day: dailies due on the last active day that weren't done
- * cost HP; streaks break for any missed due day; checklists reset.
+ * cost HP (more while a boss rages); an incomplete Daily Quest costs HP and
+ * applies a penalty; streaks break; checklists reset; the market restocks.
  */
 export function cron(s: GameState, now = Date.now()) {
   const today = gameToday(s.settings, now);
   if (!s.lastCron) {
     s.lastCron = today;
+    s.dailyQuest.today = { date: today, manual: {}, claimed: false };
+    stockMarket(s, today);
     log(s, "🗺️", "Your adventure begins.");
     return;
   }
+  // saves migrated from v1 have no quest day / market yet
+  if (!s.dailyQuest.today.date) s.dailyQuest.today = { date: s.lastCron, manual: {}, claimed: false };
+  if (!s.market.date) stockMarket(s, s.lastCron);
   if (s.lastCron >= today) return;
 
   const last = s.lastCron;
@@ -191,17 +447,55 @@ export function cron(s: GameState, now = Date.now()) {
     }
     t.checklist.forEach((i) => (i.done = false));
     t.awarded = null;
+    t.progress = 0;
+    t.progressOn = null;
     if (t.history.length > 120) t.history = t.history.slice(-120);
   }
 
+  const boss = s.boss ? BOSSES.find((b) => b.id === s.boss!.bossId) : undefined;
   if (missed.length) {
     log(s, "🌙", `New day. Missed ${missed.length} daily(s): ${missed.join(", ")}.`);
     fx(s, `Missed dailies yesterday: ${missed.join(", ")}`, "bad");
     hurt(s, damage);
+    if (boss) {
+      const rage = boss.rage * missed.length;
+      fx(s, `${boss.emoji} ${boss.name} lashes out for ${rage} HP!`, "bad");
+      log(s, boss.emoji, `${boss.name} punished ${missed.length} missed daily(s) for ${rage} HP.`);
+      hurt(s, rage);
+    }
   } else {
     log(s, "🌅", s.settings.restMode ? "New day (resting)." : "New day. No dailies missed.");
   }
+
+  // Daily quest settlement for the last active day.
+  const dq = s.dailyQuest;
+  if (s.settings.dailyQuestEnabled && dq.today.date === last && !dq.today.claimed) {
+    if (questComplete(s, last)) {
+      claimQuest(s);
+    } else if (!s.settings.restMode && dq.objectives.length) {
+      s.penalty = { since: today };
+      fx(s, "Daily Quest failed: penalty active (½ XP & gold) until you clear today's.", "bad");
+      log(s, "⛓️", "Daily Quest failed. Penalty applied until today's quest is cleared.");
+      hurt(s, 10);
+    }
+  }
+  s.dailyQuest.today = { date: today, manual: {}, claimed: false };
+  s.character.boosts = s.character.boosts.filter((b) => b.until > now);
+  for (const k of Object.keys(s.stats.byDay)) if (daysBetween(k, today) > 400) delete s.stats.byDay[k];
+  stockMarket(s, today);
   s.lastCron = today;
+}
+
+// ---------------------------------------------------------------- achievements
+
+function checkAchievements(s: GameState) {
+  for (const a of ACHIEVEMENTS) {
+    if (s.achievements[a.id] || !a.check(s)) continue;
+    s.achievements[a.id] = Date.now();
+    s.character.gold += a.gold;
+    log(s, a.icon, `Achievement unlocked: ${a.name}${a.gold ? ` (+${a.gold} gold)` : ""}`);
+    s.popups.push({ kind: "achievement", id: a.id });
+  }
 }
 
 // ---------------------------------------------------------------- actions
@@ -213,29 +507,63 @@ export type Action =
   | { type: "deleteTask"; id: string }
   | { type: "habit"; id: string; dir: "up" | "down" }
   | { type: "toggleDaily"; id: string }
+  | { type: "dailyStep"; id: string; delta: 1 | -1 }
   | { type: "toggleTodo"; id: string }
   | { type: "toggleCheck"; taskId: string; itemId: string }
   | { type: "clearDoneTodos" }
   | { type: "saveShopItem"; item: ShopItem }
   | { type: "deleteShopItem"; id: string }
   | { type: "buy"; id: string }
-  | { type: "updateCharacter"; patch: Partial<Character> }
+  | { type: "updateCharacter"; patch: Partial<Pick<Character, "name" | "motto" | "avatar" | "banner" | "maxHp" | "title">> }
+  | { type: "setAppearance"; appearance: Appearance }
+  /** replace/patch the AI look; `reset` clears the outfit gallery (new description or model) */
+  | { type: "setAi"; patch: Partial<AiLook>; reset?: boolean }
+  /** a finished hero picture for an outfit */
+  | { type: "aiImage"; outfitKey: string; image: string; prompt?: string }
+  /** show an already generated outfit picture */
+  | { type: "aiShow"; outfitKey: string }
+  | { type: "addCustomItem"; item: ItemDef; equip?: boolean }
   | { type: "updateSettings"; patch: Partial<Settings> }
   | { type: "saveAttribute"; attr: Attribute }
   | { type: "deleteAttribute"; id: string }
+  | { type: "saveSkill"; skill: Skill }
+  | { type: "deleteSkill"; id: string }
+  | { type: "allocate"; attrId: string }
+  | { type: "promote" }
+  | { type: "questStep"; objectiveId: string; delta: 1 | -1 }
+  | { type: "claimQuest" }
+  | { type: "saveQuestObjectives"; objectives: QuestObjective[] }
+  | { type: "equip"; itemId: string }
+  | { type: "unequip"; slot: Slot }
+  | { type: "useItem"; itemId: string }
+  | { type: "sellItem"; itemId: string }
+  | { type: "buyMarket"; itemId: string }
+  | { type: "craft"; recipeId: string }
+  | { type: "startBoss"; bossId: string }
+  | { type: "abandonBoss" }
+  | { type: "battleStart" }
+  | { type: "battleEnd"; monsterId: string; won: boolean; fled?: boolean; potionsUsed: number }
   | { type: "dismissFx"; id: string }
+  | { type: "dismissPopup" }
   | { type: "replace"; state: GameState };
+
+/** Completing a daily/to-do for the first time today: energy, loot, boss damage. */
+function completionBonus(s: GameState, t: Task, reward: Reward) {
+  gainEnergy(s, 1);
+  maybeDrop(s, t.difficulty);
+  damageBoss(s, bossHit(s, reward));
+}
 
 export function reducer(state: GameState, action: Action): GameState {
   if (action.type === "load" || action.type === "replace") return action.state;
-  if (action.type === "dismissFx") {
-    return { ...state, fx: state.fx.filter((f) => f.id !== action.id) };
-  }
+  if (action.type === "dismissFx") return { ...state, fx: state.fx.filter((f) => f.id !== action.id) };
+  if (action.type === "dismissPopup") return { ...state, popups: state.popups.slice(1) };
 
   const s: GameState = structuredClone(state);
   // Any interaction first settles a pending day change.
   cron(s, action.type === "cron" ? action.now : Date.now());
   const today = gameToday(s.settings);
+  const c = s.character;
   const find = (id: string) => s.tasks.find((t) => t.id === id);
 
   switch (action.type) {
@@ -257,15 +585,46 @@ export function reducer(state: GameState, action: Action): GameState {
     case "habit": {
       const t = find(action.id);
       if (!t || t.kind !== "habit") break;
-      const day = (t.log[today] ??= { up: 0, down: 0 });
+      const d = (t.log[today] ??= { up: 0, down: 0 });
       if (action.dir === "up") {
-        day.up++;
+        const first = d.up === 0;
+        d.up++;
         s.stats.habitUps++;
-        grant(s, t.reward, 1);
+        day(s).ups++;
+        const r = effective(s, t.reward);
+        grant(s, r, 1);
+        if (first) gainEnergy(s, 1);
+        damageBoss(s, bossHit(s, r, 0.5));
       } else {
-        day.down++;
+        d.down++;
         s.stats.habitDowns++;
+        day(s).downs++;
         hurt(s, t.hpPenalty);
+      }
+      break;
+    }
+
+    case "dailyStep": {
+      // multi-count dailies ("3 times a day"): step progress, complete at target
+      const t = find(action.id);
+      if (!t || t.kind !== "daily") break;
+      if (t.progressOn !== today) {
+        t.progress = 0;
+        t.progressOn = today;
+      }
+      const done = t.completedOn === today;
+      if (action.delta > 0 && !done) {
+        t.progress = Math.min(t.target, t.progress + 1);
+        if (t.progress >= t.target) return reducer(s, { type: "toggleDaily", id: t.id });
+      } else if (action.delta < 0) {
+        if (done) {
+          const after = reducer(s, { type: "toggleDaily", id: t.id });
+          const t2 = after.tasks.find((x) => x.id === t.id) as Daily;
+          t2.progress = Math.max(0, t.target - 1);
+          t2.progressOn = today;
+          return after;
+        }
+        t.progress = Math.max(0, t.progress - 1);
       }
       break;
     }
@@ -279,16 +638,26 @@ export function reducer(state: GameState, action: Action): GameState {
         t.completedOn = null;
         t.history = t.history.filter((d) => d !== today);
         t.streak = Math.max(0, t.streak - 1);
+        t.progress = 0;
         s.stats.tasksCompleted = Math.max(0, s.stats.tasksCompleted - 1);
+        day(s).tasks = Math.max(0, day(s).tasks - 1);
       } else {
-        const award = scaled(t.reward, 1 + streakBonus(t.streak));
+        const award = effective(s, t.reward, 1 + streakBonus(t.streak));
+        const firstToday = t.lootOn !== today;
         t.completedOn = today;
+        t.progress = t.target;
+        t.progressOn = today;
         t.history.push(today);
         t.streak++;
         t.bestStreak = Math.max(t.bestStreak, t.streak);
         t.awarded = award;
         s.stats.tasksCompleted++;
+        day(s).tasks++;
         grant(s, award, 1);
+        if (firstToday) {
+          t.lootOn = today;
+          completionBonus(s, t, award);
+        }
         if (t.streak > 1 && t.streak % 7 === 0) {
           fx(s, `🔥 ${t.streak}-day streak on "${t.title}"!`, "level");
           log(s, "🔥", `${t.streak}-day streak: ${t.title}`);
@@ -306,12 +675,18 @@ export function reducer(state: GameState, action: Action): GameState {
         t.doneAt = null;
         t.awarded = null;
         s.stats.tasksCompleted = Math.max(0, s.stats.tasksCompleted - 1);
+        day(s).tasks = Math.max(0, day(s).tasks - 1);
       } else {
         t.done = true;
         t.doneAt = Date.now();
-        t.awarded = { ...t.reward, attrs: { ...t.reward.attrs } };
+        t.awarded = effective(s, t.reward);
         s.stats.tasksCompleted++;
+        day(s).tasks++;
         grant(s, t.awarded, 1);
+        if (!t.lootOn) {
+          t.lootOn = today;
+          completionBonus(s, t, t.awarded);
+        }
         log(s, "✅", `Completed: ${t.title}`);
       }
       break;
@@ -343,11 +718,11 @@ export function reducer(state: GameState, action: Action): GameState {
     case "buy": {
       const item = s.shop.find((r) => r.id === action.id);
       if (!item) break;
-      if (s.character.gold < item.cost) {
+      if (c.gold < item.cost) {
         fx(s, `Not enough gold for ${item.title}`, "bad");
         break;
       }
-      s.character.gold -= item.cost;
+      c.gold -= item.cost;
       s.stats.goldSpent += item.cost;
       item.timesBought++;
       fx(s, `${item.icon} Bought ${item.title} (−${item.cost} gold)`, "gold");
@@ -356,10 +731,52 @@ export function reducer(state: GameState, action: Action): GameState {
     }
 
     case "updateCharacter": {
-      Object.assign(s.character, action.patch);
-      const c = s.character;
+      Object.assign(c, action.patch);
       c.maxHp = Math.max(1, Math.round(c.maxHp));
       c.hp = Math.min(c.hp, c.maxHp);
+      break;
+    }
+
+    case "setAppearance":
+      c.appearance = action.appearance;
+      break;
+
+    case "setAi": {
+      const prev = c.ai ?? { description: "", tags: "", base: { top: "", bottom: "", shoes: "" }, model: "", seed: 1, image: null, outfitKey: null, gallery: {} };
+      c.ai = { ...prev, ...action.patch };
+      if (action.reset) {
+        c.ai.gallery = {};
+        c.ai.outfitKey = null;
+      }
+      break;
+    }
+
+    case "aiImage":
+      if (!c.ai) break;
+      c.ai.gallery = { ...c.ai.gallery, [action.outfitKey]: action.image };
+      c.ai.image = action.image;
+      c.ai.outfitKey = action.outfitKey;
+      if (action.prompt) c.ai.lastPrompt = action.prompt;
+      break;
+
+    case "aiShow":
+      if (!c.ai?.gallery[action.outfitKey]) break;
+      c.ai.image = c.ai.gallery[action.outfitKey];
+      c.ai.outfitKey = action.outfitKey;
+      break;
+
+    case "addCustomItem": {
+      const it = { ...action.item, custom: true };
+      s.customItems = [...(s.customItems ?? []).filter((x) => x.id !== it.id), it];
+      registerItems([it]);
+      if (action.equip && it.slot) {
+        const old = c.equipment[it.slot];
+        if (old) c.inventory[old] = (c.inventory[old] ?? 0) + 1;
+        c.equipment[it.slot] = it.id;
+      } else {
+        c.inventory[it.id] = (c.inventory[it.id] ?? 0) + 1;
+      }
+      log(s, it.icon, `Forged ${it.name}.`);
       break;
     }
 
@@ -372,7 +789,7 @@ export function reducer(state: GameState, action: Action): GameState {
       if (i >= 0) s.attributes[i] = action.attr;
       else {
         s.attributes.push(action.attr);
-        s.character.attrs[action.attr.id] ??= 0;
+        c.attrs[action.attr.id] ??= 0;
       }
       break;
     }
@@ -380,15 +797,214 @@ export function reducer(state: GameState, action: Action): GameState {
     case "deleteAttribute": {
       const id = action.id;
       s.attributes = s.attributes.filter((a) => a.id !== id);
-      delete s.character.attrs[id];
+      delete c.attrs[id];
       for (const t of s.tasks) delete t.reward.attrs[id];
       break;
     }
+
+    case "saveSkill": {
+      const i = s.skills.findIndex((a) => a.id === action.skill.id);
+      if (i >= 0) s.skills[i] = action.skill;
+      else {
+        s.skills.push(action.skill);
+        c.skillXp[action.skill.id] ??= 0;
+      }
+      break;
+    }
+
+    case "deleteSkill": {
+      const id = action.id;
+      s.skills = s.skills.filter((a) => a.id !== id);
+      delete c.skillXp[id];
+      for (const t of s.tasks) delete t.reward.skills[id];
+      break;
+    }
+
+    case "allocate": {
+      const a = attrById(s, action.attrId);
+      if (!a || c.statPoints <= 0) break;
+      c.statPoints--;
+      grant(s, { xp: 0, gold: 0, attrs: { [a.id]: 5 }, skills: {} }, 1);
+      break;
+    }
+
+    case "promote": {
+      const p = rankProgress(s);
+      if (!p.ready || !p.next) break;
+      c.rank++;
+      c.title = p.next.title;
+      c.statPoints += 3;
+      const g = 100 * c.rank;
+      c.gold += g;
+      log(s, "🎖️", `Promoted to rank ${p.next.letter}: ${p.next.title}. +${g} gold, +3 stat points.`);
+      stockMarket(s, today); // better stock for a better rank
+      break;
+    }
+
+    case "questStep": {
+      const dq = s.dailyQuest;
+      if (dq.today.claimed) break;
+      const o = dq.objectives.find((x) => x.id === action.objectiveId);
+      if (!o || o.metric !== "manual") break;
+      dq.today.manual[o.id] = Math.max(0, Math.min(o.target, (dq.today.manual[o.id] ?? 0) + action.delta));
+      break;
+    }
+
+    case "claimQuest":
+      if (!s.dailyQuest.today.claimed && questComplete(s)) claimQuest(s);
+      break;
+
+    case "saveQuestObjectives":
+      s.dailyQuest.objectives = action.objectives;
+      break;
+
+    case "equip": {
+      const item = ITEMS[action.itemId];
+      if (!item?.slot || !c.inventory[item.id]) break;
+      const prev = c.equipment[item.slot];
+      if (prev) addItem(s, prev);
+      addItem(s, item.id, -1);
+      c.equipment[item.slot] = item.id;
+      break;
+    }
+
+    case "unequip": {
+      const prev = c.equipment[action.slot];
+      if (!prev) break;
+      addItem(s, prev);
+      delete c.equipment[action.slot];
+      break;
+    }
+
+    case "useItem": {
+      const item = ITEMS[action.itemId];
+      if (!item?.effect || !c.inventory[item.id]) break;
+      const e = item.effect;
+      if (e.heal) {
+        if (c.hp >= c.maxHp) {
+          fx(s, "Already at full health", "info");
+          break;
+        }
+        c.hp = Math.min(c.maxHp, c.hp + e.heal);
+        fx(s, `+${e.heal} HP`, "level");
+      }
+      if (e.energy) {
+        if (c.energy >= c.maxEnergy) {
+          fx(s, "Energy already full", "info");
+          break;
+        }
+        c.energy = Math.min(c.maxEnergy, c.energy + e.energy);
+        fx(s, `+${e.energy} energy`, "info");
+      }
+      if (e.boost) {
+        const now = Date.now();
+        c.boosts = c.boosts.filter((b) => b.until > now);
+        c.boosts.push({ kind: e.boost.kind, mult: e.boost.mult, until: now + e.boost.minutes * 60_000 });
+        fx(s, `${item.icon} ${item.desc}`, "level");
+      }
+      addItem(s, item.id, -1);
+      log(s, item.icon, `Used ${item.name}`);
+      break;
+    }
+
+    case "sellItem": {
+      const item = ITEMS[action.itemId];
+      if (!item || !c.inventory[item.id]) break;
+      addItem(s, item.id, -1);
+      c.gold += sellPrice(item.id);
+      fx(s, `Sold ${item.name} (+${sellPrice(item.id)} gold)`, "gold");
+      break;
+    }
+
+    case "buyMarket": {
+      const item = ITEMS[action.itemId];
+      if (!item || !s.market.items.includes(item.id)) break;
+      const p = marketPrice(item.id);
+      if (c.gold < p) {
+        fx(s, `Not enough gold for ${item.name}`, "bad");
+        break;
+      }
+      c.gold -= p;
+      s.stats.goldSpent += p;
+      addItem(s, item.id);
+      fx(s, `${item.icon} Bought ${item.name}`, "item");
+      log(s, item.icon, `Bought ${item.name} for ${p} gold`);
+      break;
+    }
+
+    case "craft": {
+      const r = RECIPES.find((x) => x.id === action.recipeId);
+      if (!r) break;
+      const ok = c.gold >= r.gold && Object.entries(r.mats).every(([id, n]) => (c.inventory[id] ?? 0) >= n);
+      if (!ok) {
+        fx(s, "Missing materials or gold", "bad");
+        break;
+      }
+      c.gold -= r.gold;
+      for (const [id, n] of Object.entries(r.mats)) addItem(s, id, -n);
+      addItem(s, r.result, r.qty);
+      s.stats.itemsCrafted++;
+      const it = ITEMS[r.result];
+      fx(s, `⚒️ Crafted ${r.qty > 1 ? r.qty + "× " : ""}${it.name}`, "item");
+      log(s, "⚒️", `Crafted ${it.name}`);
+      break;
+    }
+
+    case "startBoss": {
+      const b = BOSSES.find((x) => x.id === action.bossId);
+      if (!b || s.boss || b.minRank > c.rank) break;
+      s.boss = { bossId: b.id, hp: b.hp, startedOn: today };
+      log(s, b.emoji, `Challenged ${b.name}. Every task you finish now strikes it.`);
+      break;
+    }
+
+    case "abandonBoss":
+      if (s.boss) log(s, "🏳️", "Abandoned the boss quest.");
+      s.boss = null;
+      break;
+
+    case "battleStart":
+      if (c.energy > 0) c.energy--;
+      break;
+
+    case "battleEnd": {
+      const m = MONSTERS[action.monsterId];
+      if (!m) break;
+      if (action.potionsUsed) addItem(s, "potion", -Math.min(action.potionsUsed, c.inventory.potion ?? 0));
+      if (action.won) {
+        s.stats.battlesWon++;
+        const gold = Math.round(m.gold * combatStats(s).goldBonus);
+        const r = effective(s, { xp: m.xp, gold, attrs: {}, skills: {} });
+        grant(s, r, 1);
+        const loot: string[] = [];
+        for (const [id, chance] of m.drops) {
+          if (Math.random() < chance) {
+            addItem(s, id);
+            loot.push(`${ITEMS[id].icon} ${ITEMS[id].name}`);
+          }
+        }
+        // rare equipment drop
+        if (Math.random() < 0.06) {
+          const pool = ITEM_LIST.filter((i) => i.kind === "equip" && (i.minRank ?? 0) <= c.rank + 1 && i.rarity !== "legendary");
+          const it = pool[Math.floor(Math.random() * pool.length)];
+          addItem(s, it.id);
+          loot.push(`${it.icon} ${it.name} (${it.rarity})`);
+        }
+        log(s, m.emoji, `Defeated ${m.name}.`);
+        s.popups.push({ kind: "loot", title: `${m.emoji} ${m.name} defeated!`, lines: [`+${r.xp} XP`, `+${r.gold} gold`, ...loot] });
+      } else if (!action.fled) {
+        s.stats.battlesLost++;
+        log(s, m.emoji, `Lost a battle to ${m.name}.`);
+        hurt(s, 5);
+      }
+      break;
+    }
   }
+  checkAchievements(s);
   return s;
 }
 
-// ---------------------------------------------------------------- task factory
+// ---------------------------------------------------------------- factories
 
 export function newTask(kind: Task["kind"], title: string): Task {
   const base = {
@@ -398,6 +1014,8 @@ export function newTask(kind: Task["kind"], title: string): Task {
     difficulty: "easy" as Difficulty,
     reward: presetReward("easy"),
     createdAt: Date.now(),
+    category: "",
+    bg: null,
   };
   switch (kind) {
     case "habit":
@@ -406,7 +1024,11 @@ export function newTask(kind: Task["kind"], title: string): Task {
       return {
         ...base,
         kind,
-        schedule: { type: "weekly", days: [0, 1, 2, 3, 4, 5, 6] },
+        schedule: { type: "daily" },
+        target: 1,
+        progress: 0,
+        progressOn: null,
+        time: null,
         hpPenalty: DIFFICULTIES.easy.hp,
         checklist: [],
         completedOn: null,
@@ -432,3 +1054,5 @@ export function newTask(kind: Task["kind"], title: string): Task {
 export function newShopItem(): ShopItem {
   return { id: uid(), title: "", notes: "", cost: 20, icon: "🎁", timesBought: 0 };
 }
+
+export const RANK_OF = (s: GameState) => RANKS[s.character.rank] ?? RANKS[0];

@@ -1,0 +1,3296 @@
+{
+ "body": {
+  "material": "body",
+  "base": "light",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/body_bodies_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 10
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/body_bodies_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 10
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/body_bodies_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 10
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/body_bodies_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 10
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/body_bodies_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 10
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/body_bodies_female_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 10
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/body_bodies_female_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 10
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/body_bodies_female_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 10
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/body_bodies_female_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 10
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/body_bodies_female_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 10
+     }
+    ]
+   }
+  }
+ },
+ "head_male": {
+  "material": "body",
+  "base": "light",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/head_heads_human_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 100
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/head_heads_human_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 100
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/head_heads_human_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 100
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/head_heads_human_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 100
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/head_heads_human_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 100
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/head_heads_human_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 100
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/head_heads_human_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 100
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/head_heads_human_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 100
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/head_heads_human_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 100
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/head_heads_human_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 100
+     }
+    ]
+   }
+  }
+ },
+ "head_female": {
+  "material": "body",
+  "base": "light",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/head_heads_human_female_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 100
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/head_heads_human_female_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 100
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/head_heads_human_female_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 100
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/head_heads_human_female_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 100
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/head_heads_human_female_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 100
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/head_heads_human_female_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 100
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/head_heads_human_female_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 100
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/head_heads_human_female_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 100
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/head_heads_human_female_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 100
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/head_heads_human_female_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 100
+     }
+    ]
+   }
+  }
+ },
+ "hair_bob": {
+  "material": "hair",
+  "base": "orange",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hair_bob_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_bob_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_bob_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_bob_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_bob_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hair_bob_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_bob_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_bob_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_bob_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_bob_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   }
+  }
+ },
+ "hair_ponytail": {
+  "material": "hair",
+  "base": "orange",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hair_ponytail_adult_fg_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     },
+     {
+      "src": "sprites/hair_ponytail_adult_bg_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 9
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_ponytail_adult_fg_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     },
+     {
+      "src": "sprites/hair_ponytail_adult_bg_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_ponytail_adult_fg_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     },
+     {
+      "src": "sprites/hair_ponytail_adult_bg_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 9
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_ponytail_adult_fg_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     },
+     {
+      "src": "sprites/hair_ponytail_adult_bg_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 9
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_ponytail_adult_fg_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     },
+     {
+      "src": "sprites/hair_ponytail_adult_bg_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hair_ponytail_adult_fg_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     },
+     {
+      "src": "sprites/hair_ponytail_adult_bg_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 9
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_ponytail_adult_fg_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     },
+     {
+      "src": "sprites/hair_ponytail_adult_bg_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_ponytail_adult_fg_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     },
+     {
+      "src": "sprites/hair_ponytail_adult_bg_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 9
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_ponytail_adult_fg_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     },
+     {
+      "src": "sprites/hair_ponytail_adult_bg_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 9
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_ponytail_adult_fg_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     },
+     {
+      "src": "sprites/hair_ponytail_adult_bg_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ]
+   }
+  }
+ },
+ "hair_buzzcut": {
+  "material": "hair",
+  "base": "orange",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hair_buzzcut_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_buzzcut_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_buzzcut_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_buzzcut_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_buzzcut_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hair_buzzcut_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_buzzcut_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_buzzcut_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_buzzcut_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_buzzcut_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   }
+  }
+ },
+ "hair_messy": {
+  "material": "hair",
+  "base": "orange",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hair_messy1_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_messy1_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_messy1_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_messy1_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_messy1_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hair_messy1_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_messy1_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_messy1_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_messy1_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_messy1_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   }
+  }
+ },
+ "hair_spiked": {
+  "material": "hair",
+  "base": "orange",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hair_spiked_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_spiked_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_spiked_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_spiked_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_spiked_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hair_spiked_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_spiked_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_spiked_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_spiked_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_spiked_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   }
+  }
+ },
+ "hair_long": {
+  "material": "hair",
+  "base": "orange",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hair_long_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_long_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_long_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_long_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_long_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hair_long_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_long_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_long_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_long_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_long_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   }
+  }
+ },
+ "hair_pixie": {
+  "material": "hair",
+  "base": "orange",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hair_pixie_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_pixie_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_pixie_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_pixie_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_pixie_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hair_pixie_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_pixie_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_pixie_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_pixie_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_pixie_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   }
+  }
+ },
+ "hair_plain": {
+  "material": "hair",
+  "base": "orange",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hair_plain_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_plain_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_plain_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_plain_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_plain_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hair_plain_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hair_plain_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hair_plain_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hair_plain_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hair_plain_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   }
+  }
+ },
+ "torso_shirt": {
+  "material": "cloth",
+  "base": "white",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/torso_clothes_longsleeve_longsleeve_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 35
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/torso_clothes_longsleeve_longsleeve_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 35
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/torso_clothes_longsleeve_longsleeve_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 35
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/torso_clothes_longsleeve_longsleeve_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 35
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/torso_clothes_longsleeve_longsleeve_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 35
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/torso_clothes_longsleeve_longsleeve_female_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 35
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/torso_clothes_longsleeve_longsleeve_female_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 35
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/torso_clothes_longsleeve_longsleeve_female_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 35
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/torso_clothes_longsleeve_longsleeve_female_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 35
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/torso_clothes_longsleeve_longsleeve_female_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 35
+     }
+    ]
+   }
+  }
+ },
+ "torso_leather": {
+  "material": "cloth",
+  "base": "leather",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/torso_armour_leather_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 60
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/torso_armour_leather_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 60
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/torso_armour_leather_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 60
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/torso_armour_leather_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 60
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/torso_armour_leather_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 60
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/torso_armour_leather_female_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 60
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/torso_armour_leather_female_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 60
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/torso_armour_leather_female_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 60
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/torso_armour_leather_female_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 60
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/torso_armour_leather_female_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 60
+     }
+    ]
+   }
+  }
+ },
+ "torso_chain": {
+  "material": "metal",
+  "base": "steel",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/torso_chainmail_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 50
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/torso_chainmail_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 50
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/torso_chainmail_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 50
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/torso_chainmail_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 50
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/torso_chainmail_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 50
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/torso_chainmail_female_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 50
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/torso_chainmail_female_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 50
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/torso_chainmail_female_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 50
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/torso_chainmail_female_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 50
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/torso_chainmail_female_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 50
+     }
+    ]
+   }
+  }
+ },
+ "torso_plate": {
+  "material": "metal",
+  "base": "steel",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/torso_armour_plate_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 60
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/torso_armour_plate_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 60
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/torso_armour_plate_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 60
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/torso_armour_plate_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 60
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/torso_armour_plate_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 60
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/torso_armour_plate_female_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 60
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/torso_armour_plate_female_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 60
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/torso_armour_plate_female_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 60
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/torso_armour_plate_female_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 60
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/torso_armour_plate_female_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 60
+     }
+    ]
+   }
+  }
+ },
+ "legs_pants": {
+  "material": "cloth",
+  "base": "white",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/legs_pants_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 20
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/legs_pants_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 20
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/legs_pants_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 20
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/legs_pants_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 20
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/legs_pants_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 20
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/legs_pants_thin_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 20
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/legs_pants_thin_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 20
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/legs_pants_thin_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 20
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/legs_pants_thin_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 20
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/legs_pants_thin_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 20
+     }
+    ]
+   }
+  }
+ },
+ "legs_plate": {
+  "material": "metal",
+  "base": "steel",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/legs_armour_plate_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 20
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/legs_armour_plate_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 20
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/legs_armour_plate_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 20
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/legs_armour_plate_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 20
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/legs_armour_plate_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 20
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/legs_armour_plate_thin_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 20
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/legs_armour_plate_thin_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 20
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/legs_armour_plate_thin_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 20
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/legs_armour_plate_thin_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 20
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/legs_armour_plate_thin_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 20
+     }
+    ]
+   }
+  }
+ },
+ "feet_shoes": {
+  "material": "cloth",
+  "base": "white",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/feet_shoes_basic_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 15
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/feet_shoes_basic_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 15
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/feet_shoes_basic_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 15
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/feet_shoes_basic_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 15
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/feet_shoes_basic_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 15
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/feet_shoes_basic_thin_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 15
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/feet_shoes_basic_thin_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 15
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/feet_shoes_basic_thin_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 15
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/feet_shoes_basic_thin_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 15
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/feet_shoes_basic_thin_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 15
+     }
+    ]
+   }
+  }
+ },
+ "feet_boots": {
+  "material": "cloth",
+  "base": "white",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/feet_boots_basic_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 25
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/feet_boots_basic_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 25
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/feet_boots_basic_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 25
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/feet_boots_basic_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 25
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/feet_boots_basic_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 25
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/feet_boots_basic_thin_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 25
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/feet_boots_basic_thin_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 25
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/feet_boots_basic_thin_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 25
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/feet_boots_basic_thin_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 25
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/feet_boots_basic_thin_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 25
+     }
+    ]
+   }
+  }
+ },
+ "feet_plate": {
+  "material": "metal",
+  "base": "steel",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/feet_armour_plate_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 15
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/feet_armour_plate_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 15
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/feet_armour_plate_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 15
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/feet_armour_plate_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 15
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/feet_armour_plate_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 15
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/feet_armour_plate_thin_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 15
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/feet_armour_plate_thin_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 15
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/feet_armour_plate_thin_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 15
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/feet_armour_plate_thin_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 15
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/feet_armour_plate_thin_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 15
+     }
+    ]
+   }
+  }
+ },
+ "hat_hood": {
+  "material": "cloth",
+  "base": "white",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hat_cloth_hood_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 130
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hat_cloth_hood_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hat_cloth_hood_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 130
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hat_cloth_hood_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 130
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hat_cloth_hood_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hat_cloth_hood_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 130
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hat_cloth_hood_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hat_cloth_hood_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 130
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hat_cloth_hood_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 130
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hat_cloth_hood_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ]
+   }
+  }
+ },
+ "hat_bandana": {
+  "material": "cloth",
+  "base": "white",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hat_cloth_bandana_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hat_cloth_bandana_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hat_cloth_bandana_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hat_cloth_bandana_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hat_cloth_bandana_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hat_cloth_bandana_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 120
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hat_cloth_bandana_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hat_cloth_bandana_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 120
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hat_cloth_bandana_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 120
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hat_cloth_bandana_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 120
+     }
+    ]
+   }
+  }
+ },
+ "hat_barbuta": {
+  "material": "metal",
+  "base": "steel",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hat_helmet_barbuta_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 130
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hat_helmet_barbuta_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hat_helmet_barbuta_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 130
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hat_helmet_barbuta_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 130
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hat_helmet_barbuta_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hat_helmet_barbuta_female_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 130
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hat_helmet_barbuta_female_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hat_helmet_barbuta_female_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 130
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hat_helmet_barbuta_female_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 130
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hat_helmet_barbuta_female_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ]
+   }
+  }
+ },
+ "hat_greathelm": {
+  "material": "metal",
+  "base": "steel",
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hat_helmet_greathelm_male_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 130
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hat_helmet_greathelm_male_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hat_helmet_greathelm_male_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 130
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hat_helmet_greathelm_male_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 130
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hat_helmet_greathelm_male_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hat_helmet_greathelm_female_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 130
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hat_helmet_greathelm_female_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hat_helmet_greathelm_female_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 130
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hat_helmet_greathelm_female_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 130
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hat_helmet_greathelm_female_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ]
+   }
+  }
+ },
+ "hat_wizard": {
+  "material": null,
+  "base": null,
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hat_magic_wizard_base_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 130
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hat_magic_wizard_base_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hat_magic_wizard_base_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 130
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hat_magic_wizard_base_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 130
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hat_magic_wizard_base_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hat_magic_wizard_base_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 130
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hat_magic_wizard_base_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hat_magic_wizard_base_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 130
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hat_magic_wizard_base_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 130
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hat_magic_wizard_base_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ]
+   }
+  }
+ },
+ "hat_crown": {
+  "material": null,
+  "base": null,
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/hat_formal_crown_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 130
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hat_formal_crown_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hat_formal_crown_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 130
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hat_formal_crown_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 130
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hat_formal_crown_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/hat_formal_crown_adult_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 130
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/hat_formal_crown_adult_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/hat_formal_crown_adult_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 130
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/hat_formal_crown_adult_spellcast.png",
+      "size": 64,
+      "frames": 7,
+      "z": 130
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/hat_formal_crown_adult_hurt.png",
+      "size": 64,
+      "frames": 6,
+      "z": 130
+     }
+    ]
+   }
+  }
+ },
+ "wpn_dagger": {
+  "material": null,
+  "base": null,
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/weapon_sword_dagger_walk_dagger.png",
+      "size": 64,
+      "frames": 9,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_sword_dagger_behind_walk_dagger.png",
+      "size": 64,
+      "frames": 9,
+      "z": 9
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/weapon_sword_dagger_slash_dagger.png",
+      "size": 64,
+      "frames": 6,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_sword_dagger_behind_slash_dagger.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/weapon_sword_dagger_thrust_dagger.png",
+      "size": 64,
+      "frames": 8,
+      "z": 140
+     }
+    ],
+    "spellcast": [],
+    "hurt": [
+     {
+      "src": "sprites/weapon_sword_dagger_hurt_dagger.png",
+      "size": 64,
+      "frames": 6,
+      "z": 140
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/weapon_sword_dagger_walk_dagger.png",
+      "size": 64,
+      "frames": 9,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_sword_dagger_behind_walk_dagger.png",
+      "size": 64,
+      "frames": 9,
+      "z": 9
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/weapon_sword_dagger_slash_dagger.png",
+      "size": 64,
+      "frames": 6,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_sword_dagger_behind_slash_dagger.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/weapon_sword_dagger_thrust_dagger.png",
+      "size": 64,
+      "frames": 8,
+      "z": 140
+     }
+    ],
+    "spellcast": [],
+    "hurt": [
+     {
+      "src": "sprites/weapon_sword_dagger_hurt_dagger.png",
+      "size": 64,
+      "frames": 6,
+      "z": 140
+     }
+    ]
+   }
+  }
+ },
+ "wpn_spear": {
+  "material": null,
+  "base": null,
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/weapon_polearm_spear_foreground_walk_iron.png",
+      "size": 64,
+      "frames": 9,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_polearm_spear_background_walk_iron.png",
+      "size": 64,
+      "frames": 9,
+      "z": 9
+     }
+    ],
+    "slash": [],
+    "thrust": [
+     {
+      "src": "sprites/weapon_polearm_spear_foreground_thrust_iron.png",
+      "size": 64,
+      "frames": 8,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_polearm_spear_background_thrust_iron.png",
+      "size": 64,
+      "frames": 8,
+      "z": 9
+     }
+    ],
+    "spellcast": [],
+    "hurt": [
+     {
+      "src": "sprites/weapon_polearm_spear_foreground_hurt_iron.png",
+      "size": 64,
+      "frames": 6,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_polearm_spear_background_hurt_iron.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/weapon_polearm_spear_foreground_walk_iron.png",
+      "size": 64,
+      "frames": 9,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_polearm_spear_background_walk_iron.png",
+      "size": 64,
+      "frames": 9,
+      "z": 9
+     }
+    ],
+    "slash": [],
+    "thrust": [
+     {
+      "src": "sprites/weapon_polearm_spear_foreground_thrust_iron.png",
+      "size": 64,
+      "frames": 8,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_polearm_spear_background_thrust_iron.png",
+      "size": 64,
+      "frames": 8,
+      "z": 9
+     }
+    ],
+    "spellcast": [],
+    "hurt": [
+     {
+      "src": "sprites/weapon_polearm_spear_foreground_hurt_iron.png",
+      "size": 64,
+      "frames": 6,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_polearm_spear_background_hurt_iron.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ]
+   }
+  }
+ },
+ "wpn_staff": {
+  "material": null,
+  "base": null,
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/weapon_magic_simple_foreground_walk_simple.png",
+      "size": 64,
+      "frames": 9,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_magic_simple_background_walk_simple.png",
+      "size": 64,
+      "frames": 9,
+      "z": 9
+     }
+    ],
+    "slash": [],
+    "thrust": [
+     {
+      "src": "sprites/weapon_magic_simple_foreground_thrust_simple.png",
+      "size": 64,
+      "frames": 8,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_magic_simple_background_thrust_simple.png",
+      "size": 64,
+      "frames": 8,
+      "z": 9
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/weapon_magic_simple_foreground_spellcast_simple.png",
+      "size": 64,
+      "frames": 7,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_magic_simple_background_spellcast_simple.png",
+      "size": 64,
+      "frames": 7,
+      "z": 9
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/weapon_magic_simple_foreground_hurt_simple.png",
+      "size": 64,
+      "frames": 6,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_magic_simple_background_hurt_simple.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/weapon_magic_simple_foreground_walk_simple.png",
+      "size": 64,
+      "frames": 9,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_magic_simple_background_walk_simple.png",
+      "size": 64,
+      "frames": 9,
+      "z": 9
+     }
+    ],
+    "slash": [],
+    "thrust": [
+     {
+      "src": "sprites/weapon_magic_simple_foreground_thrust_simple.png",
+      "size": 64,
+      "frames": 8,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_magic_simple_background_thrust_simple.png",
+      "size": 64,
+      "frames": 8,
+      "z": 9
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/weapon_magic_simple_foreground_spellcast_simple.png",
+      "size": 64,
+      "frames": 7,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_magic_simple_background_spellcast_simple.png",
+      "size": 64,
+      "frames": 7,
+      "z": 9
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/weapon_magic_simple_foreground_hurt_simple.png",
+      "size": 64,
+      "frames": 6,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_magic_simple_background_hurt_simple.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ]
+   }
+  }
+ },
+ "wpn_longsword": {
+  "material": null,
+  "base": null,
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/weapon_sword_longsword_walk_longsword.png",
+      "size": 64,
+      "frames": 9,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_sword_longsword_universal_behind_walk_longsword.png",
+      "size": 64,
+      "frames": 9,
+      "z": 9
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/weapon_sword_longsword_attack_slash_behind_longsword.png",
+      "size": 192,
+      "frames": 6,
+      "z": -1
+     },
+     {
+      "src": "sprites/weapon_sword_longsword_attack_slash_longsword.png",
+      "size": 192,
+      "frames": 6,
+      "z": 150
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/weapon_sword_longsword_attack_thrust_behind_longsword.png",
+      "size": 192,
+      "frames": 8,
+      "z": -1
+     },
+     {
+      "src": "sprites/weapon_sword_longsword_attack_thrust_longsword.png",
+      "size": 192,
+      "frames": 8,
+      "z": 150
+     }
+    ],
+    "spellcast": [],
+    "hurt": [
+     {
+      "src": "sprites/weapon_sword_longsword_hurt_longsword.png",
+      "size": 64,
+      "frames": 6,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_sword_longsword_universal_behind_hurt_longsword.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/weapon_sword_longsword_walk_longsword.png",
+      "size": 64,
+      "frames": 9,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_sword_longsword_universal_behind_walk_longsword.png",
+      "size": 64,
+      "frames": 9,
+      "z": 9
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/weapon_sword_longsword_attack_slash_behind_longsword.png",
+      "size": 192,
+      "frames": 6,
+      "z": -1
+     },
+     {
+      "src": "sprites/weapon_sword_longsword_attack_slash_longsword.png",
+      "size": 192,
+      "frames": 6,
+      "z": 150
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/weapon_sword_longsword_attack_thrust_behind_longsword.png",
+      "size": 192,
+      "frames": 8,
+      "z": -1
+     },
+     {
+      "src": "sprites/weapon_sword_longsword_attack_thrust_longsword.png",
+      "size": 192,
+      "frames": 8,
+      "z": 150
+     }
+    ],
+    "spellcast": [],
+    "hurt": [
+     {
+      "src": "sprites/weapon_sword_longsword_hurt_longsword.png",
+      "size": 64,
+      "frames": 6,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_sword_longsword_universal_behind_hurt_longsword.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ]
+   }
+  }
+ },
+ "wpn_mace": {
+  "material": null,
+  "base": null,
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/weapon_blunt_mace_walk_mace.png",
+      "size": 64,
+      "frames": 9,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_blunt_mace_universal_behind_walk_mace.png",
+      "size": 64,
+      "frames": 9,
+      "z": 9
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/weapon_blunt_mace_attack_slash_behind_mace.png",
+      "size": 192,
+      "frames": 6,
+      "z": 9
+     },
+     {
+      "src": "sprites/weapon_blunt_mace_attack_slash_mace.png",
+      "size": 192,
+      "frames": 6,
+      "z": 150
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/weapon_blunt_mace_thrust_mace.png",
+      "size": 64,
+      "frames": 8,
+      "z": 140
+     }
+    ],
+    "spellcast": [],
+    "hurt": [
+     {
+      "src": "sprites/weapon_blunt_mace_hurt_mace.png",
+      "size": 64,
+      "frames": 6,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_blunt_mace_universal_behind_hurt_mace.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/weapon_blunt_mace_walk_mace.png",
+      "size": 64,
+      "frames": 9,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_blunt_mace_universal_behind_walk_mace.png",
+      "size": 64,
+      "frames": 9,
+      "z": 9
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/weapon_blunt_mace_attack_slash_behind_mace.png",
+      "size": 192,
+      "frames": 6,
+      "z": 9
+     },
+     {
+      "src": "sprites/weapon_blunt_mace_attack_slash_mace.png",
+      "size": 192,
+      "frames": 6,
+      "z": 150
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/weapon_blunt_mace_thrust_mace.png",
+      "size": 64,
+      "frames": 8,
+      "z": 140
+     }
+    ],
+    "spellcast": [],
+    "hurt": [
+     {
+      "src": "sprites/weapon_blunt_mace_hurt_mace.png",
+      "size": 64,
+      "frames": 6,
+      "z": 140
+     },
+     {
+      "src": "sprites/weapon_blunt_mace_universal_behind_hurt_mace.png",
+      "size": 64,
+      "frames": 6,
+      "z": 9
+     }
+    ]
+   }
+  }
+ },
+ "shield_round_brown": {
+  "material": null,
+  "base": null,
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/shield_round_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 110
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/shield_round_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 110
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/shield_round_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 110
+     }
+    ],
+    "spellcast": [],
+    "hurt": []
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/shield_round_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 110
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/shield_round_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 110
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/shield_round_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 110
+     }
+    ],
+    "spellcast": [],
+    "hurt": []
+   }
+  }
+ },
+ "shield_round_silver": {
+  "material": null,
+  "base": null,
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/shield_round_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 110
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/shield_round_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 110
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/shield_round_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 110
+     }
+    ],
+    "spellcast": [],
+    "hurt": []
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/shield_round_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 110
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/shield_round_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 110
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/shield_round_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 110
+     }
+    ],
+    "spellcast": [],
+    "hurt": []
+   }
+  }
+ },
+ "shield_round_gold": {
+  "material": null,
+  "base": null,
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/shield_round_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 110
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/shield_round_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 110
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/shield_round_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 110
+     }
+    ],
+    "spellcast": [],
+    "hurt": []
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/shield_round_walk.png",
+      "size": 64,
+      "frames": 9,
+      "z": 110
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/shield_round_slash.png",
+      "size": 64,
+      "frames": 6,
+      "z": 110
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/shield_round_thrust.png",
+      "size": 64,
+      "frames": 8,
+      "z": 110
+     }
+    ],
+    "spellcast": [],
+    "hurt": []
+   }
+  }
+ },
+ "shield_spartan": {
+  "material": null,
+  "base": null,
+  "layers": {
+   "male": {
+    "walk": [
+     {
+      "src": "sprites/shield_spartan_bg_walk_spartan.png",
+      "size": 64,
+      "frames": 9,
+      "z": 2
+     },
+     {
+      "src": "sprites/shield_spartan_fg_walk_spartan.png",
+      "size": 64,
+      "frames": 9,
+      "z": 110
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/shield_spartan_bg_slash_spartan.png",
+      "size": 64,
+      "frames": 6,
+      "z": 2
+     },
+     {
+      "src": "sprites/shield_spartan_fg_slash_spartan.png",
+      "size": 64,
+      "frames": 6,
+      "z": 110
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/shield_spartan_bg_thrust_spartan.png",
+      "size": 64,
+      "frames": 8,
+      "z": 2
+     },
+     {
+      "src": "sprites/shield_spartan_fg_thrust_spartan.png",
+      "size": 64,
+      "frames": 8,
+      "z": 110
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/shield_spartan_bg_spellcast_spartan.png",
+      "size": 64,
+      "frames": 7,
+      "z": 2
+     },
+     {
+      "src": "sprites/shield_spartan_fg_spellcast_spartan.png",
+      "size": 64,
+      "frames": 7,
+      "z": 110
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/shield_spartan_bg_hurt_spartan.png",
+      "size": 64,
+      "frames": 6,
+      "z": 2
+     },
+     {
+      "src": "sprites/shield_spartan_fg_hurt_spartan.png",
+      "size": 64,
+      "frames": 6,
+      "z": 110
+     }
+    ]
+   },
+   "female": {
+    "walk": [
+     {
+      "src": "sprites/shield_spartan_bg_walk_spartan.png",
+      "size": 64,
+      "frames": 9,
+      "z": 2
+     },
+     {
+      "src": "sprites/shield_spartan_fg_walk_spartan.png",
+      "size": 64,
+      "frames": 9,
+      "z": 110
+     }
+    ],
+    "slash": [
+     {
+      "src": "sprites/shield_spartan_bg_slash_spartan.png",
+      "size": 64,
+      "frames": 6,
+      "z": 2
+     },
+     {
+      "src": "sprites/shield_spartan_fg_slash_spartan.png",
+      "size": 64,
+      "frames": 6,
+      "z": 110
+     }
+    ],
+    "thrust": [
+     {
+      "src": "sprites/shield_spartan_bg_thrust_spartan.png",
+      "size": 64,
+      "frames": 8,
+      "z": 2
+     },
+     {
+      "src": "sprites/shield_spartan_fg_thrust_spartan.png",
+      "size": 64,
+      "frames": 8,
+      "z": 110
+     }
+    ],
+    "spellcast": [
+     {
+      "src": "sprites/shield_spartan_bg_spellcast_spartan.png",
+      "size": 64,
+      "frames": 7,
+      "z": 2
+     },
+     {
+      "src": "sprites/shield_spartan_fg_spellcast_spartan.png",
+      "size": 64,
+      "frames": 7,
+      "z": 110
+     }
+    ],
+    "hurt": [
+     {
+      "src": "sprites/shield_spartan_bg_hurt_spartan.png",
+      "size": 64,
+      "frames": 6,
+      "z": 2
+     },
+     {
+      "src": "sprites/shield_spartan_fg_hurt_spartan.png",
+      "size": 64,
+      "frames": 6,
+      "z": 110
+     }
+    ]
+   }
+  }
+ }
+}

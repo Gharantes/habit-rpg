@@ -1,51 +1,74 @@
 import { useGame } from "../context";
-import { attrLevel, xpToNext } from "../game";
-import { Avatar, Bar } from "./ui";
+import { RANK_OF, multipliers, xpToNext } from "../game";
+import { useAiImage } from "../ai/images";
+import { Bar } from "./ui";
 
-export type View = "board" | "character" | "settings";
+export type View = "board" | "hero" | "battle" | "status" | "analytics" | "settings";
+
+export const NAV: [View, string][] = [
+  ["board", "⚔️ Quests"],
+  ["hero", "🛡️ Hero"],
+  ["battle", "🐉 Battle"],
+  ["status", "📊 Status"],
+  ["analytics", "📈 Analytics"],
+  ["settings", "⚙️ Settings"],
+];
 
 export function Header({ view, setView }: { view: View; setView: (v: View) => void }) {
   const { state } = useGame();
   const c = state.character;
+  const rank = RANK_OF(state);
+  const m = multipliers(state);
+  const aiImg = useAiImage(c.ai?.image);
   return (
     <header className="hero">
       <div
         className="banner"
-        style={c.banner ? { backgroundImage: `linear-gradient(180deg, transparent 40%, #191919), url(${c.banner})` } : undefined}
+        style={c.banner ? { backgroundImage: `linear-gradient(180deg, transparent 40%, #16171b), url(${c.banner})` } : undefined}
       />
       <div className="hero-row">
         <div className="hero-avatar">
-          <Avatar src={c.avatar} name={c.name} size={112} />
+          {c.avatar ? (
+            <img className="avatar" src={c.avatar} alt="" style={{ width: 112, height: 112 }} />
+          ) : (
+            <div className="avatar hero-portrait">{aiImg ? <div className="ai-portrait" style={{ backgroundImage: `url(${aiImg})` }} /> : <span className="portrait-empty">👤</span>}</div>
+          )}
           <div className="level-badge">LV {c.level}</div>
         </div>
         <div className="hero-main">
-          <h1>{c.name}</h1>
+          <div className="name-row">
+            <h1>{c.name}</h1>
+            <span className="rank-chip" style={{ color: rank.color, borderColor: rank.color + "66" }}>
+              {rank.letter} Rank
+            </span>
+            {c.title && <span className="title-chip">{c.title}</span>}
+          </div>
           {c.motto && <p className="motto">“{c.motto}”</p>}
-          <div className="bars">
+          <div className="bars three">
             <Bar icon="❤️" label="Health" value={c.hp} max={c.maxHp} color="var(--hp)" />
             <Bar icon="⭐" label="Experience" value={c.xp} max={xpToNext(c.level)} color="var(--xp)" />
+            <Bar icon="⚡" label="Energy" value={c.energy} max={c.maxEnergy} color="var(--energy)" />
           </div>
         </div>
         <div className="hero-side">
           <div className="gold-pill">💰 {c.gold}</div>
-          <div className="attr-mini">
-            {state.attributes.map((a) => (
-              <span key={a.id} title={`${a.name}: ${c.attrs[a.id] ?? 0} points`} style={{ color: a.color }}>
-                {a.icon} {a.short} <b>{attrLevel(c.attrs[a.id] ?? 0).level}</b>
-              </span>
-            ))}
-          </div>
+          {c.statPoints > 0 && (
+            <button className="points-pill" onClick={() => setView("status")}>
+              ✦ {c.statPoints} stat point{c.statPoints > 1 ? "s" : ""} to spend
+            </button>
+          )}
+          {state.penalty && <div className="penalty-pill">⛓️ Penalty: ½ XP & gold until today's Daily Quest is cleared</div>}
+          {(m.xp > 1 || m.gold > 1) && !state.penalty && (
+            <div className="boost-pill">
+              🧪 Boost active{m.xp > 1 ? ` · XP ×${m.xp}` : ""}
+              {m.gold > 1 ? ` · Gold ×${m.gold}` : ""}
+            </div>
+          )}
           {state.settings.restMode && <div className="rest-pill">💤 Resting: dailies can't hurt you</div>}
         </div>
       </div>
       <nav className="nav">
-        {(
-          [
-            ["board", "⚔️ Quests"],
-            ["character", "🛡️ Character"],
-            ["settings", "⚙️ Settings"],
-          ] as [View, string][]
-        ).map(([v, label]) => (
+        {NAV.map(([v, label]) => (
           <button key={v} className={view === v ? "on" : ""} onClick={() => setView(v)}>
             {label}
           </button>

@@ -1,13 +1,13 @@
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useGame } from "../context";
 import { DIFFICULTIES, presetReward, uid } from "../game";
-import type { ChecklistItem, Difficulty, Priority, Task } from "../types";
-import { Modal } from "./ui";
+import type { ChecklistItem, Daily, Difficulty, Priority, Schedule, Task } from "../types";
+import { Modal, readImage } from "./ui";
 
 const KIND_LABEL = { habit: "Habit", daily: "Daily", todo: "To-Do" } as const;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-function Num({
+export function Num({
   value,
   onChange,
   min = 0,
@@ -45,10 +45,7 @@ function Checklist({ items, onChange }: { items: ChecklistItem[]; onChange: (i: 
       <label>Checklist</label>
       {items.map((it, i) => (
         <div key={it.id} className="check-edit">
-          <input
-            value={it.text}
-            onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
-          />
+          <input value={it.text} onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} />
           <button className="icon-btn" onClick={() => onChange(items.filter((_, j) => j !== i))} title="Remove">
             ✕
           </button>
@@ -69,27 +66,127 @@ function Checklist({ items, onChange }: { items: ChecklistItem[]; onChange: (i: 
   );
 }
 
+const SCHEDULES: { type: Schedule["type"]; icon: string; label: string; sub: string }[] = [
+  { type: "daily", icon: "☀️", label: "Daily", sub: "Every day" },
+  { type: "weekly", icon: "📅", label: "Weekly", sub: "Chosen weekdays" },
+  { type: "monthly", icon: "🗓️", label: "Monthly", sub: "Chosen dates" },
+  { type: "interval", icon: "⚙️", label: "Custom", sub: "Every N days" },
+];
+
+function ScheduleEditor({ t, patch, today }: { t: Daily; patch: (p: Partial<Daily>) => void; today: string }) {
+  const s = t.schedule;
+  const set = (type: Schedule["type"]) => {
+    const next: Schedule =
+      type === "daily"
+        ? { type }
+        : type === "weekly"
+          ? { type, days: [1, 2, 3, 4, 5] }
+          : type === "monthly"
+            ? { type, dates: [Number(today.slice(8))] }
+            : { type, every: 2, start: today };
+    patch({ schedule: next });
+  };
+  return (
+    <div className="field">
+      <label>Repeat</label>
+      <div className="sched-grid">
+        {SCHEDULES.map((x) => (
+          <button key={x.type} className={`sched ${s.type === x.type ? "on" : ""}`} onClick={() => set(x.type)}>
+            <span className="sched-icon">{x.icon}</span>
+            <b>{x.label}</b>
+            <small>{x.sub}</small>
+          </button>
+        ))}
+      </div>
+      {s.type === "weekly" && (
+        <div className="days">
+          {WEEKDAYS.map((w, i) => {
+            const on = s.days.includes(i);
+            return (
+              <button
+                key={w}
+                className={`day ${on ? "on" : ""}`}
+                onClick={() => patch({ schedule: { type: "weekly", days: on ? s.days.filter((d) => d !== i) : [...s.days, i].sort() } })}
+              >
+                {w}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {s.type === "monthly" && (
+        <div className="month-grid">
+          {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => {
+            const on = s.dates.includes(d);
+            return (
+              <button
+                key={d}
+                className={`day ${on ? "on" : ""}`}
+                onClick={() =>
+                  patch({ schedule: { type: "monthly", dates: on ? s.dates.filter((x) => x !== d) : [...s.dates, d].sort((a, b) => a - b) } })
+                }
+              >
+                {d}
+              </button>
+            );
+          })}
+          <p className="hint">Dates past the end of a short month fall on its last day.</p>
+        </div>
+      )}
+      {s.type === "interval" && (
+        <div className="row gap" style={{ marginTop: 8 }}>
+          <span>Every</span>
+          <Num value={s.every} min={1} max={365} onChange={(every) => patch({ schedule: { ...s, every } })} />
+          <span>days, starting</span>
+          <input type="date" value={s.start} onChange={(e) => e.target.value && patch({ schedule: { ...s, start: e.target.value } })} />
+        </div>
+      )}
+      <div className="row gap wrap" style={{ marginTop: 12 }}>
+        <div className="row gap">
+          <span className="muted">Times per due day</span>
+          <Num value={t.target} min={1} max={50} onChange={(target) => patch({ target })} />
+        </div>
+        <div className="row gap">
+          <span className="muted">Working time</span>
+          <input type="time" value={t.time ?? ""} onChange={(e) => patch({ time: e.target.value || null })} />
+          {t.time && (
+            <button className="icon-btn" onClick={() => patch({ time: null })} title="Clear">
+              ✕
+            </button>
+          )}
+        </div>
+      </div>
+      {t.target > 1 && <p className="hint">Tap the card's counter {t.target}× to complete it. Rewards are paid on the last tap.</p>}
+    </div>
+  );
+}
+
 export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolean; onClose: () => void }) {
   const { state, dispatch, today } = useGame();
   const [t, setT] = useState<Task>(() => structuredClone(task));
+  const bgIn = useRef<HTMLInputElement>(null);
   const patch = (p: Partial<Task>) => setT((cur) => ({ ...cur, ...p }) as Task);
-  const setAttr = (id: string, n: number) =>
+  const setGain = (key: "attrs" | "skills", id: string, n: number) =>
     setT((cur) => {
-      const attrs = { ...cur.reward.attrs, [id]: n };
-      if (!n) delete attrs[id];
-      return { ...cur, reward: { ...cur.reward, attrs } } as Task;
+      const m = { ...cur.reward[key], [id]: n };
+      if (!n) delete m[id];
+      return { ...cur, reward: { ...cur.reward, [key]: m } } as Task;
     });
+  const categories = useMemo(
+    () => [...new Set(state.tasks.map((x) => x.category).filter(Boolean))].sort(),
+    [state.tasks],
+  );
 
   const applyDifficulty = (d: Difficulty) =>
     setT((cur) => {
-      const next = { ...cur, difficulty: d, reward: presetReward(d, cur.reward.attrs) } as Task;
+      const next = { ...cur, difficulty: d, reward: presetReward(d, cur.reward.attrs, cur.reward.skills) } as Task;
       if (next.kind !== "todo") next.hpPenalty = DIFFICULTIES[d].hp;
       return next;
     });
 
   const save = () => {
     if (!t.title.trim()) return;
-    dispatch({ type: "saveTask", task: { ...t, title: t.title.trim() } });
+    dispatch({ type: "saveTask", task: { ...t, title: t.title.trim(), category: t.category.trim() } });
     onClose();
   };
   const remove = () => {
@@ -124,16 +221,47 @@ export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolea
         <div>
           <div className="field">
             <label>Title</label>
-            <input
-              autoFocus
-              value={t.title}
-              onChange={(e) => patch({ title: e.target.value })}
-              onKeyDown={(e) => e.key === "Enter" && save()}
-            />
+            <input autoFocus value={t.title} onChange={(e) => patch({ title: e.target.value })} onKeyDown={(e) => e.key === "Enter" && save()} />
           </div>
           <div className="field">
-            <label>Notes</label>
-            <textarea rows={3} value={t.notes} onChange={(e) => patch({ notes: e.target.value })} />
+            <label>Description</label>
+            <textarea rows={2} value={t.notes} onChange={(e) => patch({ notes: e.target.value })} />
+          </div>
+          <div className="row gap top">
+            <div className="field grow">
+              <label>Category</label>
+              <input list="cat-list" placeholder="e.g. Health, Work…" value={t.category} onChange={(e) => patch({ category: e.target.value })} />
+              <datalist id="cat-list">
+                {categories.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </div>
+            <div className="field">
+              <label>Card background</label>
+              <div className="row gap">
+                {t.bg && <img src={t.bg} className="bg-thumb" alt="" />}
+                <button className="btn small" onClick={() => bgIn.current?.click()}>
+                  {t.bg ? "Change" : "Upload"}
+                </button>
+                {t.bg && (
+                  <button className="icon-btn" onClick={() => patch({ bg: null })} title="Remove">
+                    ✕
+                  </button>
+                )}
+              </div>
+              <input
+                ref={bgIn}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f) patch({ bg: await readImage(f, 640, 200) });
+                }}
+              />
+            </div>
           </div>
 
           {t.kind === "habit" && (
@@ -148,74 +276,12 @@ export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolea
                 </button>
               </div>
               <p className="hint">
-                Positive taps grant the rewards. Negative taps cost health. A habit can be both, e.g. “Ate
-                healthy / ate junk”.
+                Habits are counters with no schedule: tap whenever it happens. Positive taps grant rewards; negative taps cost health.
               </p>
             </div>
           )}
 
-          {t.kind === "daily" && (
-            <div className="field">
-              <label>Repeats</label>
-              <div className="seg">
-                <button
-                  className={t.schedule.type === "weekly" ? "on" : ""}
-                  onClick={() => patch({ schedule: { type: "weekly", days: [0, 1, 2, 3, 4, 5, 6] } })}
-                >
-                  On weekdays
-                </button>
-                <button
-                  className={t.schedule.type === "interval" ? "on" : ""}
-                  onClick={() => patch({ schedule: { type: "interval", every: 2, start: today } })}
-                >
-                  Every N days
-                </button>
-              </div>
-              {t.schedule.type === "weekly" ? (
-                <div className="days">
-                  {WEEKDAYS.map((w, i) => {
-                    const sch = t.schedule as { type: "weekly"; days: number[] };
-                    const on = sch.days.includes(i);
-                    return (
-                      <button
-                        key={w}
-                        className={`day ${on ? "on" : ""}`}
-                        onClick={() =>
-                          patch({
-                            schedule: {
-                              type: "weekly",
-                              days: on ? sch.days.filter((d) => d !== i) : [...sch.days, i].sort(),
-                            },
-                          })
-                        }
-                      >
-                        {w}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="row gap">
-                  <span>Every</span>
-                  <Num
-                    value={t.schedule.every}
-                    min={1}
-                    max={365}
-                    onChange={(every) => patch({ schedule: { ...(t.schedule as { type: "interval"; every: number; start: string }), every } })}
-                  />
-                  <span>days, starting</span>
-                  <input
-                    type="date"
-                    value={t.schedule.start}
-                    onChange={(e) =>
-                      e.target.value &&
-                      patch({ schedule: { ...(t.schedule as { type: "interval"; every: number; start: string }), start: e.target.value } })
-                    }
-                  />
-                </div>
-              )}
-            </div>
-          )}
+          {t.kind === "daily" && <ScheduleEditor t={t} patch={patch as (p: Partial<Daily>) => void} today={today} />}
 
           {t.kind === "todo" && (
             <div className="row gap wrap">
@@ -243,9 +309,7 @@ export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolea
             </div>
           )}
 
-          {t.kind !== "habit" && (
-            <Checklist items={t.checklist} onChange={(checklist) => patch({ checklist })} />
-          )}
+          {t.kind !== "habit" && <Checklist items={t.checklist} onChange={(checklist) => patch({ checklist })} />}
         </div>
 
         <div className="reward-panel">
@@ -258,7 +322,7 @@ export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolea
                 </button>
               ))}
             </div>
-            <p className="hint">Picking a difficulty fills in suggested rewards. You can fine-tune them below.</p>
+            <p className="hint">Picks suggested rewards and loot chance. Fine-tune below.</p>
           </div>
 
           {(t.kind !== "habit" || t.up) && (
@@ -272,24 +336,31 @@ export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolea
                 <span className="reward-label gold">💰 Gold</span>
                 <Num value={t.reward.gold} onChange={(gold) => patch({ reward: { ...t.reward, gold } })} />
               </div>
-              <h3 className="panel-title">Attribute gains</h3>
+              <h3 className="panel-title">Attribute points</h3>
               {state.attributes.map((a) => {
                 const v = t.reward.attrs[a.id] ?? 0;
                 return (
                   <div key={a.id} className={`reward-row ${v ? "" : "dim"}`}>
-                    <button
-                      className="attr-toggle"
-                      style={{ color: a.color }}
-                      onClick={() => setAttr(a.id, v ? 0 : DIFFICULTIES[t.difficulty].attr)}
-                      title={v ? "Remove" : "Add"}
-                    >
+                    <button className="attr-toggle" style={{ color: a.color }} onClick={() => setGain("attrs", a.id, v ? 0 : DIFFICULTIES[t.difficulty].attr)}>
                       {a.icon} {a.name}
                     </button>
-                    <Num value={v} onChange={(n) => setAttr(a.id, n)} />
+                    <Num value={v} onChange={(n) => setGain("attrs", a.id, n)} />
                   </div>
                 );
               })}
-              {state.attributes.length === 0 && <p className="hint">No attributes. Add some in Settings.</p>}
+              <h3 className="panel-title">Skill XP</h3>
+              {state.skills.map((k) => {
+                const v = t.reward.skills[k.id] ?? 0;
+                return (
+                  <div key={k.id} className={`reward-row ${v ? "" : "dim"}`}>
+                    <button className="attr-toggle" style={{ color: k.color }} onClick={() => setGain("skills", k.id, v ? 0 : DIFFICULTIES[t.difficulty].skill)}>
+                      {k.icon} {k.name}
+                    </button>
+                    <Num value={v} onChange={(n) => setGain("skills", k.id, n)} />
+                  </div>
+                );
+              })}
+              {!state.skills.length && <p className="hint">No skills yet. Add some in Settings.</p>}
             </>
           )}
 

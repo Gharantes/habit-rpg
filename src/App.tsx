@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Board } from "./components/Board";
-import { CharacterView } from "./components/CharacterView";
+import { AnalyticsView } from "./components/AnalyticsView";
+import { BattleView } from "./components/BattleView";
+import { HeroView } from "./components/HeroView";
+import { PopupLayer } from "./components/PopupLayer";
+import { AiWatcher } from "./components/AiHero";
+import { StatusView } from "./components/StatusView";
 import { FxLayer } from "./components/FxLayer";
 import { Header, type View } from "./components/Header";
 import { SettingsView } from "./components/SettingsView";
@@ -14,7 +19,7 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const [view, setView] = useState<View>("board");
+  const [view, setView] = useState<View>(() => (location.hash.slice(1) as View) || "board");
 
   // Load once, then settle any day change since last launch.
   useEffect(() => {
@@ -77,10 +82,15 @@ export default function App() {
         <Header view={view} setView={setView} />
         <main className="content">
           {view === "board" && <Board />}
-          {view === "character" && <CharacterView />}
+          {view === "hero" && <HeroView />}
+          {view === "battle" && <BattleView />}
+          {view === "status" && <StatusView />}
+          {view === "analytics" && <AnalyticsView />}
           {view === "settings" && <SettingsView />}
         </main>
         <FxLayer />
+        <PopupLayer />
+        <AiWatcher />
       </div>
     </Game.Provider>
   );

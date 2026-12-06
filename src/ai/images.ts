@@ -1,0 +1,46 @@
+// Generated pictures live as files in the app data folder (ai/), referenced by name.
+import { invoke } from "@tauri-apps/api/core";
+import { useEffect, useState } from "react";
+import { inTauri } from "../storage";
+
+const cache = new Map<string, string>(); // name -> data URL
+
+export async function saveAiImage(name: string, base64: string): Promise<void> {
+  if (inTauri) await invoke("save_image", { name, data: base64 });
+  cache.set(name, `data:image/png;base64,${base64}`); // browser dev mode: memory only
+}
+
+export async function loadAiImage(name: string): Promise<string | null> {
+  const hit = cache.get(name);
+  if (hit) return hit;
+  if (!inTauri) return null;
+  const b64 = await invoke<string | null>("load_image", { name });
+  if (!b64) return null;
+  const url = `data:image/png;base64,${b64}`;
+  cache.set(name, url);
+  return url;
+}
+
+export function newImageName(kind: "hero" | "icon") {
+  return `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.png`;
+}
+
+/** data URL of a stored image, or null while loading / if missing. */
+export function useAiImage(name: string | null | undefined): string | null {
+  const [url, setUrl] = useState<string | null>(() => (name ? (cache.get(name) ?? null) : null));
+  useEffect(() => {
+    let alive = true;
+    if (!name) {
+      setUrl(null);
+      return;
+    }
+    setUrl(cache.get(name) ?? null);
+    loadAiImage(name)
+      .then((u) => alive && setUrl(u))
+      .catch(() => alive && setUrl(null));
+    return () => {
+      alive = false;
+    };
+  }, [name]);
+  return url;
+}

@@ -1,6 +1,6 @@
 # Habit RPG
 
-A desktop habit tracker / to-do list with RPG progression. Built with Tauri 2, React and TypeScript.
+A desktop habit tracker and to-do list with RPG progression. Built with Tauri 2, React and TypeScript.
 
 ## Run
 
@@ -13,23 +13,33 @@ npm test          # game-rule checks
 
 ## How it plays
 
-| Thing      | What it is                                      | Reward / penalty                                        |
-|------------|-------------------------------------------------|---------------------------------------------------------|
-| Habits     | Repeatable actions: tap **+** or **−** any time  | + grants XP/gold/attributes; − costs HP                  |
-| Dailies    | Recurring (chosen weekdays or every N days)      | Rewards on completion; streak bonus +2%/day (max +50%); missing one on a due day costs HP at rollover |
-| To-Dos     | One-offs with due date, priority, checklist      | Rewards on completion                                   |
-| Rewards    | Your own real-life treats                        | Cost gold                                               |
+| Thing      | What it is                                                     | Reward / penalty |
+|------------|----------------------------------------------------------------|------------------|
+| Habits     | Repeatable actions: tap **+** or **−** any time                | + grants XP, gold, attribute and skill points; − costs HP |
+| Dailies    | Recurring tasks: daily, weekly, monthly or every N days. A daily can need several completions (counter) and can have a time window | Rewards on completion. Streak bonus +2% per day (max +50%). A missed due day costs HP at rollover |
+| To-Dos     | One-off tasks with a due date, priority and checklist          | Rewards on completion |
+| Rewards    | Your own real-life treats                                      | Cost gold |
+| Daily Quest| Objectives such as "complete 3 tasks", "earn 50 XP" or manual counters | Bonus when cleared. Failing it costs 10 HP and halves XP & gold until the next quest is cleared |
 
-* Every task has its own XP, gold and per-attribute gains. Picking a difficulty fills in suggested values.
-* Attributes (Strength, Intellect, Vitality, Spirit, Charisma by default) can be renamed, recolored, added or removed in Settings.
-* Unchecking a task refunds exactly what it granted.
-* Level up restores HP. At 0 HP you faint: you lose the current level's XP and 10% of your gold.
-* Settings: day-start hour (for night owls), rest mode (no damage), max HP, portrait/banner, export/import.
+* **Tasks:** each task has its own XP, gold, attribute and skill gains. Picking a difficulty fills in suggested values. Tasks can also have a category and a background image. Unchecking a task refunds exactly what it granted.
+* **Character:** a 2D paper-doll hero (LPC sprites) that you can customise and dress in the gear you equip. Each level-up gives 3 stat points to spend on attributes.
+* **Gear and items:** finished tasks can drop materials. Use them in crafting recipes, or buy gear and potions at the daily market, which restocks every day.
+* **Battles:** fights cost energy, which you earn by doing tasks. They are turn-based (attack, power strike, bolt, defend, potion, flee) and take place across five zones that unlock by level.
+* **Boss quests:** you damage a boss by finishing real tasks over several days. Every daily you miss lets the boss hit you back.
+* **Ranks F → S:** promote after an evaluation of your level, tasks, streaks and achievements. A higher rank unlocks tougher bosses and better market stock.
+* **Achievements:** 30 of them, with gold rewards and titles you can display.
+* **Analytics:** XP and tasks per day, completion rates and habit tallies, viewable by day, week, 2 weeks or month.
+* **Settings:** day-start hour, rest mode, max HP, portrait and banner, attributes, skills, Daily Quest objectives, export and import.
 
-Save file: `%APPDATA%\com.local.habitrpg\save.json`. The previous version is kept as `save.bak.json` alongside it.
+The save file is `%APPDATA%\com.local.habitrpg\save.json`. The previous version is kept as `save.bak.json` alongside it. Saves from older versions are migrated automatically.
 
 ## Code map
 
-* `src/game.ts`: all rules (reducer, XP curve, day rollover). Pure and tested in `tests/logic.test.ts`.
-* `src/components/`: UI (Board, TaskEditor, CharacterView, SettingsView…).
-* `src-tauri/src/lib.rs`: file save/load/export commands.
+* `src/game.ts`: all rules (reducer, XP curve, day rollover, quests, loot, ranks). Pure functions, tested in `tests/logic.test.ts`.
+* `src/battle.ts`: turn-based combat engine.
+* `src/data/`: items, recipes, zones, monsters, bosses, ranks and achievements.
+* `src/sprites/`: baked LPC sprite layers plus the runtime palette recolouring. `tools/bake_sprites.py` regenerates them.
+* `src/components/`: UI (Board, TaskEditor, HeroView, BattleView, StatusView, AnalyticsView, SettingsView…).
+* `src-tauri/src/lib.rs`: file save, load and export commands.
+
+Sprite credits: see `CREDITS-SPRITES.md` (LPC artists, CC-BY-SA / GPL / OGA-BY).

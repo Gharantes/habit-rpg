@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useGame } from "../context";
 import { uid } from "../game";
 import { makeInitialState } from "../seed";
-import { exportFile, normalize, saveLocation, serialize } from "../storage";
-import type { Attribute } from "../types";
+import { exportFile, normalize, saveLocation, serializeForExport } from "../storage";
+import type { Attribute, QuestMetric, QuestObjective } from "../types";
 import { Avatar, readImage } from "./ui";
+import { AiSettingsCard } from "./AiSettings";
 
 const PALETTE = ["#e0685f", "#5fa8e0", "#6fd39a", "#b48ae6", "#e9b44c", "#e58fc0", "#4fd1c5", "#c0c0c0"];
 
@@ -103,6 +104,7 @@ export function SettingsView() {
             <span>Rest mode: missed dailies don't cost health (holidays, sick days)</span>
           </label>
         </div>
+
         <div className="field">
           <label>Max health</label>
           <input
@@ -168,6 +170,93 @@ export function SettingsView() {
         </button>
       </section>
 
+      <section className="card">
+        <h3 className="card-title">🛠️ Skills</h3>
+        <p className="hint">Skills level up from the skill XP your tasks grant (Programming, Cooking, Guitar…).</p>
+        <div className="attr-edit-list">
+          {state.skills.map((k) => (
+            <div key={k.id} className="attr-edit">
+              <input className="icon-custom" value={k.icon} maxLength={4} onChange={(e) => dispatch({ type: "saveSkill", skill: { ...k, icon: e.target.value } })} />
+              <input value={k.name} onChange={(e) => dispatch({ type: "saveSkill", skill: { ...k, name: e.target.value } })} placeholder="Name" />
+              <input type="color" value={k.color} onChange={(e) => dispatch({ type: "saveSkill", skill: { ...k, color: e.target.value } })} />
+              <span className="muted">{c.skillXp[k.id] ?? 0} XP</span>
+              <button
+                className="icon-btn"
+                title="Delete skill"
+                onClick={() => confirm(`Delete ${k.name}? Its XP and task rewards for it are removed.`) && dispatch({ type: "deleteSkill", id: k.id })}
+              >
+                🗑
+              </button>
+            </div>
+          ))}
+        </div>
+        <button
+          className="btn small"
+          onClick={() =>
+            dispatch({ type: "saveSkill", skill: { id: uid(), name: "New Skill", icon: "🔸", color: PALETTE[state.skills.length % PALETTE.length] } })
+          }
+        >
+          ＋ Add skill
+        </button>
+      </section>
+
+      <section className="card">
+        <h3 className="card-title">📜 Daily Quest</h3>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={state.settings.dailyQuestEnabled}
+            onChange={(e) => dispatch({ type: "updateSettings", patch: { dailyQuestEnabled: e.target.checked } })}
+          />
+          <span>Enabled: failing it costs 10 HP and halves XP & gold until the next one is cleared</span>
+        </label>
+        <div className="attr-edit-list">
+          {state.dailyQuest.objectives.map((o, i) => {
+            const set = (p: Partial<QuestObjective>) =>
+              dispatch({ type: "saveQuestObjectives", objectives: state.dailyQuest.objectives.map((x, j) => (j === i ? { ...x, ...p } : x)) });
+            return (
+              <div key={o.id} className="attr-edit">
+                <input value={o.title} onChange={(e) => set({ title: e.target.value })} placeholder="Objective" />
+                <select value={o.metric} onChange={(e) => set({ metric: e.target.value as QuestMetric })} style={{ width: 150 }}>
+                  <option value="tasks">Tasks completed</option>
+                  <option value="xp">XP earned</option>
+                  <option value="habitUps">Good habit taps</option>
+                  <option value="manual">Manual counter</option>
+                </select>
+                <input
+                  type="number"
+                  className="num"
+                  min={1}
+                  value={o.target}
+                  onChange={(e) => set({ target: Math.max(1, Math.round(Number(e.target.value) || 1)) })}
+                />
+                <button
+                  className="icon-btn"
+                  title="Remove"
+                  onClick={() => dispatch({ type: "saveQuestObjectives", objectives: state.dailyQuest.objectives.filter((_, j) => j !== i) })}
+                >
+                  🗑
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <button
+          className="btn small"
+          onClick={() =>
+            dispatch({
+              type: "saveQuestObjectives",
+              objectives: [...state.dailyQuest.objectives, { id: uid(), title: "Push-ups", metric: "manual", target: 20 }],
+            })
+          }
+        >
+          ＋ Add objective
+        </button>
+        <p className="hint">Tracked objectives fill in by themselves; manual counters get +/− buttons on the Quests tab.</p>
+      </section>
+
+      <AiSettingsCard />
+
       <section className="card span2">
         <h3 className="card-title">💾 Save Data</h3>
         <p className="hint">
@@ -178,7 +267,7 @@ export function SettingsView() {
             className="btn"
             onClick={async () => {
               try {
-                const p = await exportFile(serialize(state), `habit-rpg-${today}.json`);
+                const p = await exportFile(serializeForExport(state), `habit-rpg-${today}.json`);
                 setMsg(`Exported to ${p}`);
               } catch (e) {
                 setMsg(`Export failed: ${e}`);
