@@ -199,34 +199,9 @@ export interface AiSettings {
 export interface Settings {
   /** Hour (0-23) at which a new day starts, for night owls. */
   dayStartHour: number;
-  /** While resting, missed dailies/daily quest cost no HP. */
+  /** While resting, missed dailies cost no HP. */
   restMode: boolean;
-  dailyQuestEnabled: boolean;
   ai?: AiSettings;
-}
-
-// ------------------------------------------------------------ daily quest
-
-/** auto kinds are tracked from what you do; "manual" is a counter you bump. */
-export type QuestMetric = "tasks" | "xp" | "habitUps" | "manual";
-
-export interface QuestObjective {
-  id: string;
-  title: string;
-  metric: QuestMetric;
-  target: number;
-}
-
-export interface DailyQuestState {
-  date: string;
-  /** manual objective id -> count */
-  manual: Record<string, number>;
-  claimed: boolean;
-}
-
-/** Set when yesterday's daily quest failed; halves rewards until today's is cleared. */
-export interface Penalty {
-  since: string;
 }
 
 // ------------------------------------------------------------ bosses
@@ -267,7 +242,6 @@ export interface Stats {
   battlesLost: number;
   bossesDefeated: number;
   itemsCrafted: number;
-  dailyQuestsCleared: number;
   /** date key -> totals */
   byDay: Record<string, DayStats>;
 }
@@ -299,8 +273,6 @@ export interface GameState {
   lastCron: string | null;
   log: LogEntry[];
   stats: Stats;
-  dailyQuest: { objectives: QuestObjective[]; today: DailyQuestState };
-  penalty: Penalty | null;
   boss: ActiveBoss | null;
   /** achievement id -> unlocked at */
   achievements: Record<string, number>;

@@ -203,7 +203,6 @@ export function StatusView() {
           <Rec label="Best streak" value={Math.max(0, ...dailies.map((d) => d.bestStreak))} />
           <Rec label="Battles won" value={s.battlesWon} />
           <Rec label="Bosses slain" value={s.bossesDefeated} />
-          <Rec label="Daily Quests" value={s.dailyQuestsCleared} />
           <Rec label="Items crafted" value={s.itemsCrafted} />
           <Rec label="Faints" value={s.faints} />
         </div>

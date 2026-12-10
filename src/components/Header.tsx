@@ -3,10 +3,13 @@ import { RANK_OF, multipliers, xpToNext } from "../game";
 import { useAiImage } from "../ai/images";
 import { Bar } from "./ui";
 
-export type View = "board" | "hero" | "battle" | "status" | "analytics" | "settings";
+export type View = "habits" | "dailies" | "todos" | "rewards" | "hero" | "battle" | "status" | "analytics" | "settings";
 
 export const NAV: [View, string][] = [
-  ["board", "⚔️ Quests"],
+  ["habits", "🔁 Habits"],
+  ["dailies", "📅 Dailies"],
+  ["todos", "📝 To-Dos"],
+  ["rewards", "🎁 Rewards"],
   ["hero", "🛡️ Hero"],
   ["battle", "🐉 Battle"],
   ["status", "📊 Status"],
@@ -57,8 +60,7 @@ export function Header({ view, setView }: { view: View; setView: (v: View) => vo
               ✦ {c.statPoints} stat point{c.statPoints > 1 ? "s" : ""} to spend
             </button>
           )}
-          {state.penalty && <div className="penalty-pill">⛓️ Penalty: ½ XP & gold until today's Daily Quest is cleared</div>}
-          {(m.xp > 1 || m.gold > 1) && !state.penalty && (
+          {(m.xp > 1 || m.gold > 1) && (
             <div className="boost-pill">
               🧪 Boost active{m.xp > 1 ? ` · XP ×${m.xp}` : ""}
               {m.gold > 1 ? ` · Gold ×${m.gold}` : ""}

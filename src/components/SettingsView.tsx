@@ -3,7 +3,7 @@ import { useGame } from "../context";
 import { uid } from "../game";
 import { makeInitialState } from "../seed";
 import { exportFile, normalize, saveLocation, serializeForExport } from "../storage";
-import type { Attribute, QuestMetric, QuestObjective } from "../types";
+import type { Attribute } from "../types";
 import { Avatar, readImage } from "./ui";
 import { AiSettingsCard } from "./AiSettings";
 
@@ -198,61 +198,6 @@ export function SettingsView() {
         >
           ＋ Add skill
         </button>
-      </section>
-
-      <section className="card">
-        <h3 className="card-title">📜 Daily Quest</h3>
-        <label className="toggle">
-          <input
-            type="checkbox"
-            checked={state.settings.dailyQuestEnabled}
-            onChange={(e) => dispatch({ type: "updateSettings", patch: { dailyQuestEnabled: e.target.checked } })}
-          />
-          <span>Enabled: failing it costs 10 HP and halves XP & gold until the next one is cleared</span>
-        </label>
-        <div className="attr-edit-list">
-          {state.dailyQuest.objectives.map((o, i) => {
-            const set = (p: Partial<QuestObjective>) =>
-              dispatch({ type: "saveQuestObjectives", objectives: state.dailyQuest.objectives.map((x, j) => (j === i ? { ...x, ...p } : x)) });
-            return (
-              <div key={o.id} className="attr-edit">
-                <input value={o.title} onChange={(e) => set({ title: e.target.value })} placeholder="Objective" />
-                <select value={o.metric} onChange={(e) => set({ metric: e.target.value as QuestMetric })} style={{ width: 150 }}>
-                  <option value="tasks">Tasks completed</option>
-                  <option value="xp">XP earned</option>
-                  <option value="habitUps">Good habit taps</option>
-                  <option value="manual">Manual counter</option>
-                </select>
-                <input
-                  type="number"
-                  className="num"
-                  min={1}
-                  value={o.target}
-                  onChange={(e) => set({ target: Math.max(1, Math.round(Number(e.target.value) || 1)) })}
-                />
-                <button
-                  className="icon-btn"
-                  title="Remove"
-                  onClick={() => dispatch({ type: "saveQuestObjectives", objectives: state.dailyQuest.objectives.filter((_, j) => j !== i) })}
-                >
-                  🗑
-                </button>
-              </div>
-            );
-          })}
-        </div>
-        <button
-          className="btn small"
-          onClick={() =>
-            dispatch({
-              type: "saveQuestObjectives",
-              objectives: [...state.dailyQuest.objectives, { id: uid(), title: "Push-ups", metric: "manual", target: 20 }],
-            })
-          }
-        >
-          ＋ Add objective
-        </button>
-        <p className="hint">Tracked objectives fill in by themselves; manual counters get +/− buttons on the Quests tab.</p>
       </section>
 
       <AiSettingsCard />

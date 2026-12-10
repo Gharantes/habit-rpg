@@ -7,7 +7,7 @@ import { PopupLayer } from "./components/PopupLayer";
 import { AiWatcher } from "./components/AiHero";
 import { StatusView } from "./components/StatusView";
 import { FxLayer } from "./components/FxLayer";
-import { Header, type View } from "./components/Header";
+import { Header, NAV, type View } from "./components/Header";
 import { SettingsView } from "./components/SettingsView";
 import { Game } from "./context";
 import { gameToday, reducer } from "./game";
@@ -19,7 +19,10 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const [view, setView] = useState<View>(() => (location.hash.slice(1) as View) || "board");
+  const [view, setView] = useState<View>(() => {
+    const h = location.hash.slice(1);
+    return (NAV.some(([v]) => v === h) ? h : "habits") as View;
+  });
 
   // Load once, then settle any day change since last launch.
   useEffect(() => {
@@ -81,7 +84,7 @@ export default function App() {
         )}
         <Header view={view} setView={setView} />
         <main className="content">
-          {view === "board" && <Board />}
+          {(view === "habits" || view === "dailies" || view === "todos" || view === "rewards") && <Board key={view} page={view} />}
           {view === "hero" && <HeroView />}
           {view === "battle" && <BattleView />}
           {view === "status" && <StatusView />}

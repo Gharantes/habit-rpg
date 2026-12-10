@@ -1,6 +1,6 @@
 import { STARTER_EQUIPMENT } from "./data/items";
 import { DIFFICULTIES, newTask, presetReward, uid } from "./game";
-import type { Attribute, Daily, GameState, Habit, QuestObjective, Skill, Task, Todo } from "./types";
+import type { Attribute, Daily, GameState, Habit, Skill, Task, Todo } from "./types";
 
 export const DEFAULT_ATTRIBUTES: Attribute[] = [
   { id: "str", name: "Strength", short: "STR", color: "#e0685f", icon: "💪" },
@@ -16,12 +16,6 @@ export const DEFAULT_SKILLS: Skill[] = [
   { id: "mindfulness", name: "Mindfulness", icon: "🧘", color: "#b48ae6" },
   { id: "productivity", name: "Productivity", icon: "⏱️", color: "#e9b44c" },
   { id: "creativity", name: "Creativity", icon: "🎨", color: "#e58fc0" },
-];
-
-export const DEFAULT_QUEST: QuestObjective[] = [
-  { id: "dq_tasks", title: "Complete tasks", metric: "tasks", target: 3 },
-  { id: "dq_xp", title: "Earn XP", metric: "xp", target: 50 },
-  { id: "dq_move", title: "Move your body (minutes)", metric: "manual", target: 20 },
 ];
 
 function habit(title: string, attr: string | null, skill: string | null, up = true, down = false): Habit {
@@ -93,7 +87,7 @@ export function makeInitialState(): GameState {
       { id: uid(), title: "Order takeout", notes: "", cost: 80, icon: "🍜", timesBought: 0 },
       { id: uid(), title: "Lazy afternoon", notes: "Guilt-free.", cost: 150, icon: "🛋️", timesBought: 0 },
     ],
-    settings: { dayStartHour: 0, restMode: false, dailyQuestEnabled: true },
+    settings: { dayStartHour: 0, restMode: false },
     lastCron: null,
     log: [],
     stats: {
@@ -108,11 +102,8 @@ export function makeInitialState(): GameState {
       battlesLost: 0,
       bossesDefeated: 0,
       itemsCrafted: 0,
-      dailyQuestsCleared: 0,
       byDay: {},
     },
-    dailyQuest: { objectives: DEFAULT_QUEST.map((o) => ({ ...o })), today: { date: "", manual: {}, claimed: false } },
-    penalty: null,
     boss: null,
     achievements: {},
     market: { date: "", items: [] },

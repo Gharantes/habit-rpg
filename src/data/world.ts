@@ -174,8 +174,6 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "crafter", name: "Tinkerer", icon: "⚒️", desc: "Craft an item.", gold: 15, check: (s) => s.stats.itemsCrafted >= 1 },
   { id: "crafter10", name: "Artisan", icon: "🏺", desc: "Craft 10 items.", gold: 60, check: (s) => s.stats.itemsCrafted >= 10 },
   { id: "hoarder", name: "Hoarder", icon: "🎒", desc: "Hold 50 items at once.", gold: 30, check: (s) => owned(s) >= 50 },
-  { id: "dq1", name: "Quest Accepted", icon: "📜", desc: "Clear a Daily Quest.", gold: 15, check: (s) => s.stats.dailyQuestsCleared >= 1 },
-  { id: "dq30", name: "Dutiful", icon: "🗓️", desc: "Clear 30 Daily Quests.", gold: 150, check: (s) => s.stats.dailyQuestsCleared >= 30 },
   { id: "rankD", name: "Rank D", icon: "🎖️", desc: "Get promoted to rank D.", gold: 50, check: (s) => s.character.rank >= 2 },
   { id: "rankB", name: "Rank B", icon: "🏅", desc: "Get promoted to rank B.", gold: 200, check: (s) => s.character.rank >= 4 },
   { id: "survivor", name: "Back on Your Feet", icon: "💀", desc: "Faint once and keep going.", gold: 10, check: (s) => s.stats.faints >= 1 },

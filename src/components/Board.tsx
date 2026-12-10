@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "../context";
 import { BOSSES } from "../data/world";
-import { daysBetween, isDueOn, newShopItem, newTask, questComplete, questProgress, questReward, scheduleLabel, streakBonus } from "../game";
+import { daysBetween, isDueOn, newShopItem, newTask, scheduleLabel, streakBonus } from "../game";
 import type { ChecklistItem, Daily, Habit, ShopItem, Task, TaskKind, Todo } from "../types";
 import { ShopEditor } from "./ShopEditor";
 import { TaskEditor } from "./TaskEditor";
@@ -20,7 +20,9 @@ function Column({
   onAdd,
   addLabel,
   footer,
+  plain,
 }: {
+  plain?: boolean;
   icon: string;
   title: string;
   count: number;
@@ -32,6 +34,19 @@ function Column({
   footer?: ReactNode;
 }) {
   const [text, setText] = useState("");
+  if (plain)
+    return (
+      <section className="column plain">
+        <div className="plain-head">
+          {tabs}
+          <button className="icon-btn" onClick={onAdd} title={`New ${addLabel}`}>
+            ＋
+          </button>
+        </div>
+        <div className="col-list">{children}</div>
+        {footer}
+      </section>
+    );
   return (
     <section className="column">
       <div className="col-head">
@@ -236,70 +251,6 @@ function ShopCard({ r, onEdit }: { r: ShopItem; onEdit: () => void }) {
   );
 }
 
-/** Today's Daily Quest: clear every objective before the day ends, or suffer the penalty. */
-function DailyQuestPanel() {
-  const { state, dispatch } = useGame();
-  if (!state.settings.dailyQuestEnabled || !state.dailyQuest.objectives.length) return null;
-  const dq = state.dailyQuest;
-  const complete = questComplete(state);
-  const rw = questReward(state);
-  return (
-    <section className={`dq ${dq.today.claimed ? "cleared" : ""} ${state.penalty ? "penalized" : ""}`}>
-      <div className="dq-head">
-        <div>
-          <h2>📜 Daily Quest</h2>
-          <p className="hint">
-            {dq.today.claimed
-              ? "Cleared. Come back tomorrow."
-              : state.penalty
-                ? "⛓️ Penalty active: clear this quest to lift it."
-                : "Clear every objective before the day ends. Failing costs 10 HP and halves rewards until the next one is cleared."}
-          </p>
-        </div>
-        <div className="dq-reward">
-          Reward: <b className="xp-t">+{rw.xp} XP</b> · <b className="gold-t">+{rw.gold}g</b> · +{rw.energy}⚡ · +1 ✦
-        </div>
-      </div>
-      <div className="dq-list">
-        {dq.objectives.map((o) => {
-          const v = Math.min(o.target, questProgress(state, o));
-          const ok = v >= o.target;
-          return (
-            <div key={o.id} className={`dq-obj ${ok ? "ok" : ""}`}>
-              <div className="dq-obj-head">
-                <span>
-                  {ok ? "✅" : "▫️"} {o.title}
-                </span>
-                <span className="dq-num">
-                  {o.metric === "manual" && !dq.today.claimed && (
-                    <>
-                      <button className="mini" onClick={() => dispatch({ type: "questStep", objectiveId: o.id, delta: -1 })}>
-                        −
-                      </button>
-                      <button className="mini" onClick={() => dispatch({ type: "questStep", objectiveId: o.id, delta: 1 })}>
-                        +
-                      </button>
-                    </>
-                  )}
-                  {v}/{o.target}
-                </span>
-              </div>
-              <div className="bar-track thin">
-                <div className="bar-fill" style={{ width: `${(v / o.target) * 100}%`, background: ok ? "var(--accent)" : "var(--blue)" }} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {complete && !dq.today.claimed && (
-        <button className="btn primary claim" onClick={() => dispatch({ type: "claimQuest" })}>
-          Claim reward
-        </button>
-      )}
-    </section>
-  );
-}
-
 function BossBanner() {
   const { state } = useGame();
   if (!state.boss) return null;
@@ -326,7 +277,9 @@ function BossBanner() {
 
 const PRIO = { high: 0, medium: 1, low: 2 } as const;
 
-export function Board() {
+export type BoardPage = "habits" | "dailies" | "todos" | "rewards";
+
+export function Board({ page }: { page: BoardPage }) {
   const { state, dispatch, today } = useGame();
   const [editing, setEditing] = useState<Editing>(null);
   const [editingShop, setEditingShop] = useState<EditingShop>(null);
@@ -365,11 +318,12 @@ export function Board() {
 
   return (
     <>
-      <div className="board-top">
-        <DailyQuestPanel />
-        <BossBanner />
-      </div>
-      {categories.length > 0 && (
+      {page !== "rewards" && (
+        <div className="board-top">
+          <BossBanner />
+        </div>
+      )}
+      {page !== "rewards" && page !== "todos" && categories.length > 0 && (
         <div className="cat-filter">
           <button className={!cat ? "on" : ""} onClick={() => setCat("")}>
             All
@@ -381,67 +335,76 @@ export function Board() {
           ))}
         </div>
       )}
-      <div className="board">
-        <Column icon="🔁" title="Habits" count={habits.length} addLabel="habit" onQuickAdd={quick("habit")} onAdd={open("habit")}>
-          {habits.map((t) => (
-            <HabitCard key={t.id} t={t} onEdit={edit(t)} />
-          ))}
-          {!habits.length && <Empty text="Counters with no schedule. Tap + every time you do something good, − when you slip." />}
-        </Column>
+      <div className="board single">
+        {page === "habits" && (
+          <Column icon="🔁" title="Habits" count={habits.length} addLabel="habit" onQuickAdd={quick("habit")} onAdd={open("habit")}>
+            {habits.map((t) => (
+              <HabitCard key={t.id} t={t} onEdit={edit(t)} />
+            ))}
+            {!habits.length && <Empty text="Counters with no schedule. Tap + every time you do something good, − when you slip." />}
+          </Column>
+        )}
 
-        <Column
-          icon="📅"
-          title="Dailies"
-          count={dueCount}
-          addLabel="daily"
-          onQuickAdd={quick("daily")}
-          onAdd={open("daily")}
-          tabs={<Tabs value={dailyTab} onChange={setDailyTab} options={[["due", "Due today"], ["all", "All"]]} />}
-        >
-          {shownDailies.map((t) => (
-            <DailyCard key={t.id} t={t} onEdit={edit(t)} />
-          ))}
-          {!shownDailies.length && <Empty text={dailies.length ? "Nothing due today. Enjoy it!" : "Recurring tasks: daily, weekly, monthly or every N days."} />}
-        </Column>
+        {page === "dailies" && (
+          <Column
+            icon="📅"
+            title="Dailies"
+            count={dueCount}
+            addLabel="daily"
+            onQuickAdd={quick("daily")}
+            onAdd={open("daily")}
+            tabs={<Tabs value={dailyTab} onChange={setDailyTab} options={[["due", "Due today"], ["all", "All"]]} />}
+          >
+            {shownDailies.map((t) => (
+              <DailyCard key={t.id} t={t} onEdit={edit(t)} />
+            ))}
+            {!shownDailies.length && <Empty text={dailies.length ? "Nothing due today. Enjoy it!" : "Recurring tasks: daily, weekly, monthly or every N days."} />}
+          </Column>
+        )}
 
-        <Column
-          icon="📝"
-          title="To-Dos"
-          count={todos.filter((t) => !t.done).length}
-          addLabel="to-do"
-          onQuickAdd={quick("todo")}
-          onAdd={open("todo")}
-          tabs={<Tabs value={todoTab} onChange={setTodoTab} options={[["active", "Active"], ["done", "Completed"]]} />}
-          footer={
-            todoTab === "done" && shownTodos.length > 0 ? (
-              <button className="btn ghost small clear" onClick={() => confirm("Remove all completed to-dos?") && dispatch({ type: "clearDoneTodos" })}>
-                Clear completed
-              </button>
-            ) : undefined
-          }
-        >
-          {shownTodos.map((t) => (
-            <TodoCard key={t.id} t={t} onEdit={edit(t)} />
-          ))}
-          {!shownTodos.length && <Empty text={todoTab === "active" ? "All clear. Add a quest!" : "Nothing completed yet."} />}
-        </Column>
+        {page === "todos" && (
+          <Column
+            icon="📝"
+            title="To-Dos"
+            plain
+            count={todos.filter((t) => !t.done).length}
+            addLabel="to-do"
+            onQuickAdd={quick("todo")}
+            onAdd={open("todo")}
+            tabs={<Tabs value={todoTab} onChange={setTodoTab} options={[["active", "Active"], ["done", "Completed"]]} />}
+            footer={
+              todoTab === "done" && shownTodos.length > 0 ? (
+                <button className="btn ghost small clear" onClick={() => confirm("Remove all completed to-dos?") && dispatch({ type: "clearDoneTodos" })}>
+                  Clear completed
+                </button>
+              ) : undefined
+            }
+          >
+            {shownTodos.map((t) => (
+              <TodoCard key={t.id} t={t} onEdit={edit(t)} />
+            ))}
+            {!shownTodos.length && <Empty text={todoTab === "active" ? "All clear. Add a quest!" : "Nothing completed yet."} />}
+          </Column>
+        )}
 
-        <Column
-          icon="🎁"
-          title="Rewards"
-          count={state.shop.length}
-          addLabel="reward"
-          onQuickAdd={(title) => dispatch({ type: "saveShopItem", item: { ...newShopItem(), title } })}
-          onAdd={() => setEditingShop({ item: newShopItem(), isNew: true })}
-        >
-          <div className="purse">
-            💰 <b>{state.character.gold}</b> gold to spend on real-life treats
-          </div>
-          {state.shop.map((r) => (
-            <ShopCard key={r.id} r={r} onEdit={() => setEditingShop({ item: r, isNew: false })} />
-          ))}
-          {!state.shop.length && <Empty text="Treat yourself. Add real-life rewards to spend your gold on." />}
-        </Column>
+        {page === "rewards" && (
+          <Column
+            icon="🎁"
+            title="Rewards"
+            count={state.shop.length}
+            addLabel="reward"
+            onQuickAdd={(title) => dispatch({ type: "saveShopItem", item: { ...newShopItem(), title } })}
+            onAdd={() => setEditingShop({ item: newShopItem(), isNew: true })}
+          >
+            <div className="purse">
+              💰 <b>{state.character.gold}</b> gold to spend on real-life treats
+            </div>
+            {state.shop.map((r) => (
+              <ShopCard key={r.id} r={r} onEdit={() => setEditingShop({ item: r, isNew: false })} />
+            ))}
+            {!state.shop.length && <Empty text="Treat yourself. Add real-life rewards to spend your gold on." />}
+          </Column>
+        )}
       </div>
 
       {editing && <TaskEditor task={editing.task} isNew={editing.isNew} onClose={() => setEditing(null)} />}

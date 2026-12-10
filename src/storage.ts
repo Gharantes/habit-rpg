@@ -71,11 +71,6 @@ export function normalize(raw: unknown): GameState {
     lastCron: typeof r.lastCron === "string" ? r.lastCron : null,
     log: Array.isArray(r.log) ? r.log : [],
     stats: { ...d.stats, ...r.stats, byDay: { ...(r.stats?.byDay ?? {}) } },
-    dailyQuest: {
-      objectives: Array.isArray(r.dailyQuest?.objectives) ? r.dailyQuest.objectives : d.dailyQuest.objectives,
-      today: { ...d.dailyQuest.today, ...r.dailyQuest?.today },
-    },
-    penalty: r.penalty ?? null,
     boss: r.boss ?? null,
     achievements: { ...(r.achievements ?? {}) },
     market: r.market && Array.isArray(r.market.items) ? r.market : d.market,

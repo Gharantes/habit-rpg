@@ -10,7 +10,6 @@ import type {
   Difficulty,
   FxKind,
   GameState,
-  QuestObjective,
   Reward,
   Settings,
   ShopItem,
@@ -148,7 +147,7 @@ export function day(s: GameState, k = gameToday(s.settings)): DayStats {
 const attrById = (s: GameState, id: string): Attribute | undefined => s.attributes.find((a) => a.id === id);
 const skillById = (s: GameState, id: string): Skill | undefined => s.skills.find((a) => a.id === id);
 
-/** Current XP / gold multipliers from boosts and the failed-quest penalty. */
+/** Current XP / gold multipliers from boosts. */
 export function multipliers(s: GameState, now = Date.now()) {
   let xp = 1;
   let gold = 1;
@@ -156,10 +155,6 @@ export function multipliers(s: GameState, now = Date.now()) {
     if (b.until <= now) continue;
     if (b.kind === "xp") xp *= b.mult;
     else gold *= b.mult;
-  }
-  if (s.penalty) {
-    xp *= 0.5;
-    gold *= 0.5;
   }
   return { xp, gold };
 }
@@ -333,47 +328,6 @@ function damageBoss(s: GameState, amount: number) {
   s.boss = null;
 }
 
-// ---------------------------------------------------------------- daily quest
-
-export function questProgress(s: GameState, o: QuestObjective, k = s.dailyQuest.today.date) {
-  const d = s.stats.byDay[k];
-  switch (o.metric) {
-    case "tasks":
-      return d?.tasks ?? 0;
-    case "xp":
-      return d?.xp ?? 0;
-    case "habitUps":
-      return d?.ups ?? 0;
-    case "manual":
-      return s.dailyQuest.today.date === k ? s.dailyQuest.today.manual[o.id] ?? 0 : 0;
-  }
-}
-
-export const questComplete = (s: GameState, k = s.dailyQuest.today.date) =>
-  s.dailyQuest.objectives.length > 0 && s.dailyQuest.objectives.every((o) => questProgress(s, o, k) >= o.target);
-
-export function questReward(s: GameState) {
-  const r = s.character.rank;
-  return { xp: 40 + 15 * r, gold: 20 + 10 * r, energy: 2, statPoints: 1 };
-}
-
-function claimQuest(s: GameState) {
-  const q = questReward(s);
-  s.dailyQuest.today.claimed = true;
-  s.stats.dailyQuestsCleared++;
-  const hadPenalty = !!s.penalty;
-  s.penalty = null; // cleared before granting so the reward is not halved
-  grant(s, { xp: q.xp, gold: q.gold, attrs: {}, skills: {} }, 1);
-  gainEnergy(s, q.energy);
-  s.character.statPoints += q.statPoints;
-  log(s, "📜", `Daily Quest cleared${hadPenalty ? " (penalty lifted)" : ""}.`);
-  s.popups.push({
-    kind: "loot",
-    title: "📜 Daily Quest complete!",
-    lines: [`+${q.xp} XP`, `+${q.gold} gold`, `+${q.energy} energy`, `+${q.statPoints} stat point`, ...(hadPenalty ? ["Penalty lifted"] : [])],
-  });
-}
-
 // ---------------------------------------------------------------- market
 
 function seeded(seed: string) {
@@ -407,20 +361,18 @@ export const sellPrice = (id: string) => Math.max(1, Math.floor(ITEMS[id].price 
 
 /**
  * Runs once per new day: dailies due on the last active day that weren't done
- * cost HP (more while a boss rages); an incomplete Daily Quest costs HP and
- * applies a penalty; streaks break; checklists reset; the market restocks.
+ * cost HP (more while a boss rages);
+ * streaks break; checklists reset; the market restocks.
  */
 export function cron(s: GameState, now = Date.now()) {
   const today = gameToday(s.settings, now);
   if (!s.lastCron) {
     s.lastCron = today;
-    s.dailyQuest.today = { date: today, manual: {}, claimed: false };
     stockMarket(s, today);
     log(s, "🗺️", "Your adventure begins.");
     return;
   }
-  // saves migrated from v1 have no quest day / market yet
-  if (!s.dailyQuest.today.date) s.dailyQuest.today = { date: s.lastCron, manual: {}, claimed: false };
+  // saves migrated from v1 have no market yet
   if (!s.market.date) stockMarket(s, s.lastCron);
   if (s.lastCron >= today) return;
 
@@ -467,19 +419,6 @@ export function cron(s: GameState, now = Date.now()) {
     log(s, "🌅", s.settings.restMode ? "New day (resting)." : "New day. No dailies missed.");
   }
 
-  // Daily quest settlement for the last active day.
-  const dq = s.dailyQuest;
-  if (s.settings.dailyQuestEnabled && dq.today.date === last && !dq.today.claimed) {
-    if (questComplete(s, last)) {
-      claimQuest(s);
-    } else if (!s.settings.restMode && dq.objectives.length) {
-      s.penalty = { since: today };
-      fx(s, "Daily Quest failed: penalty active (½ XP & gold) until you clear today's.", "bad");
-      log(s, "⛓️", "Daily Quest failed. Penalty applied until today's quest is cleared.");
-      hurt(s, 10);
-    }
-  }
-  s.dailyQuest.today = { date: today, manual: {}, claimed: false };
   s.character.boosts = s.character.boosts.filter((b) => b.until > now);
   for (const k of Object.keys(s.stats.byDay)) if (daysBetween(k, today) > 400) delete s.stats.byDay[k];
   stockMarket(s, today);
@@ -530,9 +469,6 @@ export type Action =
   | { type: "deleteSkill"; id: string }
   | { type: "allocate"; attrId: string }
   | { type: "promote" }
-  | { type: "questStep"; objectiveId: string; delta: 1 | -1 }
-  | { type: "claimQuest" }
-  | { type: "saveQuestObjectives"; objectives: QuestObjective[] }
   | { type: "equip"; itemId: string }
   | { type: "unequip"; slot: Slot }
   | { type: "useItem"; itemId: string }
@@ -840,23 +776,6 @@ export function reducer(state: GameState, action: Action): GameState {
       stockMarket(s, today); // better stock for a better rank
       break;
     }
-
-    case "questStep": {
-      const dq = s.dailyQuest;
-      if (dq.today.claimed) break;
-      const o = dq.objectives.find((x) => x.id === action.objectiveId);
-      if (!o || o.metric !== "manual") break;
-      dq.today.manual[o.id] = Math.max(0, Math.min(o.target, (dq.today.manual[o.id] ?? 0) + action.delta));
-      break;
-    }
-
-    case "claimQuest":
-      if (!s.dailyQuest.today.claimed && questComplete(s)) claimQuest(s);
-      break;
-
-    case "saveQuestObjectives":
-      s.dailyQuest.objectives = action.objectives;
-      break;
 
     case "equip": {
       const item = ITEMS[action.itemId];
