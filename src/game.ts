@@ -13,6 +13,7 @@ import type {
   Reward,
   Settings,
   ShopItem,
+  TodoSection,
   Skill,
   Slot,
   Task,
@@ -450,6 +451,9 @@ export type Action =
   | { type: "toggleTodo"; id: string }
   | { type: "toggleCheck"; taskId: string; itemId: string }
   | { type: "clearDoneTodos" }
+  | { type: "saveSection"; section: TodoSection }
+  | { type: "deleteSection"; id: string }
+  | { type: "moveTodo"; id: string; section: string }
   | { type: "saveShopItem"; item: ShopItem }
   | { type: "deleteShopItem"; id: string }
   | { type: "buy"; id: string }
@@ -639,6 +643,26 @@ export function reducer(state: GameState, action: Action): GameState {
     case "clearDoneTodos":
       s.tasks = s.tasks.filter((t) => !(t.kind === "todo" && t.done));
       break;
+
+    case "saveSection": {
+      const list = (s.todoSections ??= []);
+      const i = list.findIndex((x) => x.id === action.section.id);
+      if (i >= 0) list[i] = action.section;
+      else list.push(action.section);
+      break;
+    }
+
+    case "deleteSection":
+      // its to-dos are kept and drop back to "no section"
+      s.todoSections = (s.todoSections ?? []).filter((x) => x.id !== action.id);
+      for (const t of s.tasks) if (t.kind === "todo" && t.section === action.id) t.section = "";
+      break;
+
+    case "moveTodo": {
+      const t = find(action.id);
+      if (t && t.kind === "todo") t.section = action.section;
+      break;
+    }
 
     case "saveShopItem": {
       const i = s.shop.findIndex((r) => r.id === action.item.id);

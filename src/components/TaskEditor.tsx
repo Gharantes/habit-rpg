@@ -285,6 +285,19 @@ export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolea
 
           {t.kind === "todo" && (
             <div className="row gap wrap">
+              {(state.todoSections ?? []).length > 0 && (
+                <div className="field">
+                  <label>Section</label>
+                  <select value={t.section ?? ""} onChange={(e) => patch({ section: e.target.value })}>
+                    <option value="">No section</option>
+                    {(state.todoSections ?? []).map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="field">
                 <label>Due date</label>
                 <div className="row gap">

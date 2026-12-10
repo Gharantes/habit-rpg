@@ -97,6 +97,15 @@ export interface Todo extends TaskBase {
   done: boolean;
   doneAt: number | null;
   awarded: Reward | null;
+  /** id of the TodoSection it sits under; "" = no section */
+  section?: string;
+}
+
+/** A foldable heading on the To-Dos page that groups to-dos. */
+export interface TodoSection {
+  id: string;
+  title: string;
+  collapsed: boolean;
 }
 
 export type Task = Habit | Daily | Todo;
@@ -280,6 +289,8 @@ export interface GameState {
   market: { date: string; items: string[] };
   /** equipment the player designed with AI */
   customItems?: ItemDef[];
+  /** headings on the To-Dos page, in display order */
+  todoSections?: TodoSection[];
   fx: Fx[];
   popups: Popup[];
 }

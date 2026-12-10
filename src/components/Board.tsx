@@ -1,10 +1,11 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "../context";
 import { BOSSES } from "../data/world";
-import { daysBetween, isDueOn, newShopItem, newTask, scheduleLabel, streakBonus } from "../game";
+import { isDueOn, newShopItem, newTask, scheduleLabel, streakBonus } from "../game";
 import type { ChecklistItem, Daily, Habit, ShopItem, Task, TaskKind, Todo } from "../types";
 import { ShopEditor } from "./ShopEditor";
 import { TaskEditor } from "./TaskEditor";
+import { TodoList } from "./TodoList";
 import { RewardChips } from "./ui";
 
 type Editing = { task: Task; isNew: boolean } | null;
@@ -195,44 +196,6 @@ function DailyCard({ t, onEdit }: { t: Daily; onEdit: () => void }) {
   );
 }
 
-function TodoCard({ t, onEdit }: { t: Todo; onEdit: () => void }) {
-  const { state, dispatch, today } = useGame();
-  const overdue = !t.done && t.due && t.due < today;
-  const dueLabel = t.due
-    ? (() => {
-        const d = daysBetween(today, t.due);
-        if (d === 0) return "due today";
-        if (d === 1) return "due tomorrow";
-        if (d < 0) return `${-d}d overdue`;
-        return `due in ${d}d`;
-      })()
-    : null;
-  const doneCount = t.checklist.filter((i) => i.done).length;
-  return (
-    <div className={`task todo ${t.done ? "is-done" : ""}`} style={bgStyle(t)}>
-      <button className={`check ${t.done ? "on" : ""}`} onClick={() => dispatch({ type: "toggleTodo", id: t.id })}>
-        {t.done ? "✓" : ""}
-      </button>
-      <div className="task-body" onClick={onEdit}>
-        <div className="task-title">{t.title}</div>
-        {t.notes && <div className="task-notes">{t.notes}</div>}
-        {!t.done && <Checks task={t} />}
-        <div className="task-meta">
-          <Cat t={t} />
-          <RewardChips reward={t.reward} attributes={state.attributes} skills={state.skills} />
-          <span className={`chip prio-${t.priority}`}>{t.priority}</span>
-          {dueLabel && !t.done && <span className={`chip ${overdue ? "hp" : "muted"}`}>{dueLabel}</span>}
-          {t.checklist.length > 0 && (
-            <span className="chip muted">
-              ☑ {doneCount}/{t.checklist.length}
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function ShopCard({ r, onEdit }: { r: ShopItem; onEdit: () => void }) {
   const { state, dispatch } = useGame();
   const afford = state.character.gold >= r.cost;
@@ -275,8 +238,6 @@ function BossBanner() {
   );
 }
 
-const PRIO = { high: 0, medium: 1, low: 2 } as const;
-
 export type BoardPage = "habits" | "dailies" | "todos" | "rewards";
 
 export function Board({ page }: { page: BoardPage }) {
@@ -301,16 +262,6 @@ export function Board({ page }: { page: BoardPage }) {
         (a.time ?? "99").localeCompare(b.time ?? "99"),
     );
   const dueCount = dailies.filter((t) => isDueOn(t, today) && t.completedOn !== today).length;
-
-  const shownTodos =
-    todoTab === "active"
-      ? todos
-          .filter((t) => !t.done)
-          .sort(
-            (a, b) =>
-              (a.due ?? "9999").localeCompare(b.due ?? "9999") || PRIO[a.priority] - PRIO[b.priority] || a.createdAt - b.createdAt,
-          )
-      : todos.filter((t) => t.done).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));
 
   const quick = (kind: TaskKind) => (title: string) => dispatch({ type: "saveTask", task: { ...newTask(kind, title), category: cat } });
   const open = (kind: TaskKind) => () => setEditing({ task: { ...newTask(kind, ""), category: cat }, isNew: true });
@@ -372,18 +323,12 @@ export function Board({ page }: { page: BoardPage }) {
             onQuickAdd={quick("todo")}
             onAdd={open("todo")}
             tabs={<Tabs value={todoTab} onChange={setTodoTab} options={[["active", "Active"], ["done", "Completed"]]} />}
-            footer={
-              todoTab === "done" && shownTodos.length > 0 ? (
-                <button className="btn ghost small clear" onClick={() => confirm("Remove all completed to-dos?") && dispatch({ type: "clearDoneTodos" })}>
-                  Clear completed
-                </button>
-              ) : undefined
-            }
           >
-            {shownTodos.map((t) => (
-              <TodoCard key={t.id} t={t} onEdit={edit(t)} />
-            ))}
-            {!shownTodos.length && <Empty text={todoTab === "active" ? "All clear. Add a quest!" : "Nothing completed yet."} />}
+            <TodoList
+              tab={todoTab}
+              onEdit={(t) => setEditing({ task: t, isNew: false })}
+              onNew={(section, title) => setEditing({ task: { ...(newTask("todo", title) as Todo), section }, isNew: true })}
+            />
           </Column>
         )}
 

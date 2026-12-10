@@ -75,6 +75,7 @@ export function normalize(raw: unknown): GameState {
     achievements: { ...(r.achievements ?? {}) },
     market: r.market && Array.isArray(r.market.items) ? r.market : d.market,
     customItems: Array.isArray(r.customItems) ? r.customItems : [],
+    todoSections: Array.isArray(r.todoSections) ? r.todoSections : [],
     fx: [],
     popups: [],
   };
@@ -108,6 +109,7 @@ export function normalize(raw: unknown): GameState {
     if (t.kind === "todo") {
       t.checklist ??= [];
       t.awarded ??= null;
+      if (!t.section || !s.todoSections!.some((x) => x.id === t.section)) t.section = "";
     }
   }
   return s;
