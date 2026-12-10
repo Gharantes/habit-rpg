@@ -161,8 +161,9 @@ function TodoRow({ t, onEdit }: { t: Todo; onEdit: () => void }) {
   const subs = t.checklist;
   const doneSubs = subs.filter((i) => i.done).length;
 
+  const showSubs = open && !t.done && subs.length > 0;
   return (
-    <>
+    <div className={`titem ${showSubs ? "has-subs" : ""}`}>
       <div
         className={`trow ${t.done ? "is-done" : ""}`}
         draggable={!t.done}
@@ -196,8 +197,7 @@ function TodoRow({ t, onEdit }: { t: Todo; onEdit: () => void }) {
           </div>
         </div>
       </div>
-      {open &&
-        !t.done &&
+      {showSubs &&
         subs.map((i) => (
           <div key={i.id} className={`trow sub ${i.done ? "is-done" : ""}`}>
             <span className="fold-space" />
@@ -209,7 +209,7 @@ function TodoRow({ t, onEdit }: { t: Todo; onEdit: () => void }) {
             </div>
           </div>
         ))}
-    </>
+    </div>
   );
 }
 

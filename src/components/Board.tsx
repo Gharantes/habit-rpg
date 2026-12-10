@@ -322,13 +322,28 @@ export function Board({ page }: { page: BoardPage }) {
             addLabel="to-do"
             onQuickAdd={quick("todo")}
             onAdd={open("todo")}
-            tabs={<Tabs value={todoTab} onChange={setTodoTab} options={[["active", "Active"], ["done", "Completed"]]} />}
+            tabs={
+              <div className="todo-tabs">
+                <Tabs value={todoTab} onChange={setTodoTab} options={[["active", "Active"], ["done", "Completed"]]} />
+              </div>
+            }
           >
-            <TodoList
-              tab={todoTab}
-              onEdit={(t) => setEditing({ task: t, isNew: false })}
-              onNew={(section, title) => setEditing({ task: { ...(newTask("todo", title) as Todo), section }, isNew: true })}
-            />
+            {/* wide screens show both panes side by side; narrow ones show the selected tab */}
+            <div className={`todo-split show-${todoTab}`}>
+              {(["active", "done"] as const).map((tab) => (
+                <div key={tab} className={`todo-pane ${tab}`}>
+                  <h3 className="todo-pane-title">
+                    {tab === "active" ? "Active" : "Completed"}{" "}
+                    <span className="tsec-count">{todos.filter((t) => t.done === (tab === "done")).length}</span>
+                  </h3>
+                  <TodoList
+                    tab={tab}
+                    onEdit={(t) => setEditing({ task: t, isNew: false })}
+                    onNew={(section, title) => setEditing({ task: { ...(newTask("todo", title) as Todo), section }, isNew: true })}
+                  />
+                </div>
+              ))}
+            </div>
           </Column>
         )}
 

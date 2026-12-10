@@ -616,3 +616,20 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .tadd-section span { color: var(--accent); font-weight: 600; }
 .tadd-section:hover { opacity: 1; }
 .tlist .clear { margin-top: 18px; }
+
+/* a to-do with open sub-tasks is set apart from the next one */
+.titem.has-subs { margin-bottom: 18px; }
+
+/* Active / Completed: tabs when narrow, side by side when there's room */
+.board.single .col-list > .todo-split { grid-column: 1 / -1; }
+.todo-split { display: grid; grid-template-columns: minmax(0, 1fr); }
+.todo-split.show-active .todo-pane.done, .todo-split.show-done .todo-pane.active { display: none; }
+.todo-pane-title { display: none; margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; align-items: baseline; gap: 4px; }
+.todo-tabs { flex: 1; }
+@media (min-width: 1200px) {
+  .todo-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; max-width: 1700px; }
+  .todo-split .todo-pane.active, .todo-split .todo-pane.done { display: block; }
+  .todo-pane-title { display: flex; padding-left: 22px; }
+  .todo-tabs { display: none; }
+  .todo-pane .tlist { max-width: none; }
+}
