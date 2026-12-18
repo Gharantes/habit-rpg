@@ -457,7 +457,8 @@ export type Action =
   | { type: "clearDoneTodos" }
   | { type: "saveSection"; section: TodoSection }
   | { type: "deleteSection"; id: string }
-  | { type: "moveTodo"; id: string; section: string }
+  /** before: id of the to-do to land in front of, null = end of the list; done: move between Active and Completed */
+  | { type: "moveTodo"; id: string; section: string; before?: string | null; done?: boolean }
   | { type: "saveShopItem"; item: ShopItem }
   | { type: "deleteShopItem"; id: string }
   | { type: "buy"; id: string }
@@ -669,8 +670,17 @@ export function reducer(state: GameState, action: Action): GameState {
       break;
 
     case "moveTodo": {
-      const t = find(action.id);
-      if (t && t.kind === "todo") t.section = action.section;
+      const i = s.tasks.findIndex((t) => t.id === action.id);
+      const t = s.tasks[i];
+      if (!t || t.kind !== "todo") break;
+      t.section = action.section;
+      if (action.before !== undefined && action.before !== t.id) {
+        s.tasks.splice(i, 1);
+        const j = action.before ? s.tasks.findIndex((x) => x.id === action.before) : -1;
+        s.tasks.splice(j < 0 ? s.tasks.length : j, 0, t);
+      }
+      // crossing panes completes / un-completes it, with the usual rewards
+      if (action.done !== undefined && action.done !== t.done) return reducer(s, { type: "toggleTodo", id: t.id });
       break;
     }
 

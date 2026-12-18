@@ -4,7 +4,6 @@ import { daysBetween, newTask, uid } from "../game";
 import type { Todo, TodoSection } from "../types";
 import { RewardChips } from "./ui";
 
-const PRIO = { high: 0, medium: 1, low: 2 } as const;
 const DRAG_TYPE = "application/x-todo-id";
 
 /** Todoist-style list: one row per to-do, grouped under foldable sections. */
@@ -13,24 +12,25 @@ export function TodoList({ tab, onEdit, onNew }: { tab: "active" | "done"; onEdi
   const sections = state.todoSections ?? [];
   const active = tab === "active";
 
-  const todos = state.tasks
-    .filter((t): t is Todo => t.kind === "todo" && t.done === !active)
-    .sort(
-      active
-        ? (a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999") || PRIO[a.priority] - PRIO[b.priority] || a.createdAt - b.createdAt
-        : (a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0),
-    );
+  // manual order: position in state.tasks, set by dragging
+  const todos = state.tasks.filter((t): t is Todo => t.kind === "todo" && t.done === !active);
   const inSection = (id: string) => todos.filter((t) => (t.section ?? "") === id);
   const loose = inSection("");
 
-  const rows = (list: Todo[]) => list.map((t) => <TodoRow key={t.id} t={t} onEdit={() => onEdit(t)} />);
+  const rows = (list: Todo[], section: string) =>
+    list.map((t, i) => <TodoRow key={t.id} t={t} section={section} done={!active} next={list[i + 1]?.id ?? null} onEdit={() => onEdit(t)} />);
 
-  if (!active && !todos.length) return <p className="empty">Nothing completed yet.</p>;
+  if (!active && !todos.length)
+    return (
+      <DropZone section="" done>
+        <p className="empty">Nothing completed yet.</p>
+      </DropZone>
+    );
 
   return (
     <div className="tlist">
-      <DropZone section="">
-        {rows(loose)}
+      <DropZone section="" done={!active}>
+        {rows(loose, "")}
         {active && <AddRow section="" onMore={(title) => onNew("", title)} />}
       </DropZone>
 
@@ -39,7 +39,7 @@ export function TodoList({ tab, onEdit, onNew }: { tab: "active" | "done"; onEdi
         if (!active && !list.length) return null;
         return (
           <SectionBlock key={sec.id} sec={sec} count={list.length} editable={active}>
-            {rows(list)}
+            {rows(list, sec.id)}
             {active && <AddRow section={sec.id} onMore={(title) => onNew(sec.id, title)} />}
           </SectionBlock>
         );
@@ -56,8 +56,8 @@ export function TodoList({ tab, onEdit, onNew }: { tab: "active" | "done"; onEdi
   );
 }
 
-/** Wraps a group so to-dos dragged onto it move into that section. */
-function DropZone({ section, children, className = "" }: { section: string; children: ReactNode; className?: string }) {
+/** Wraps a group so to-dos dragged onto it move to the end of that section (and pane). */
+function DropZone({ section, done, children, className = "" }: { section: string; done: boolean; children: ReactNode; className?: string }) {
   const { dispatch } = useGame();
   const [over, setOver] = useState(false);
   const accepts = (e: DragEvent) => e.dataTransfer.types.includes(DRAG_TYPE);
@@ -75,7 +75,7 @@ function DropZone({ section, children, className = "" }: { section: string; chil
       onDrop={(e) => {
         setOver(false);
         const id = e.dataTransfer.getData(DRAG_TYPE);
-        if (id) dispatch({ type: "moveTodo", id, section });
+        if (id) dispatch({ type: "moveTodo", id, section, before: null, done });
       }}
     >
       {children}
@@ -95,7 +95,7 @@ function SectionBlock({ sec, count, editable, children }: { sec: TodoSection; co
   };
 
   return (
-    <DropZone section={sec.id} className="tsec">
+    <DropZone section={sec.id} done={!editable} className="tsec">
       <div className="tsec-head">
         <button className={`fold ${sec.collapsed ? "" : "open"}`} onClick={() => save({ collapsed: !sec.collapsed })} title={sec.collapsed ? "Expand" : "Collapse"}>
           ›
@@ -144,9 +144,14 @@ function SectionBlock({ sec, count, editable, children }: { sec: TodoSection; co
   );
 }
 
-function TodoRow({ t, onEdit }: { t: Todo; onEdit: () => void }) {
+function TodoRow({ t, section, done, next, onEdit }: { t: Todo; section: string; done: boolean; next: string | null; onEdit: () => void }) {
   const { state, dispatch, today } = useGame();
   const [open, setOpen] = useState(true);
+  const [drop, setDrop] = useState<"above" | "below" | null>(null);
+  const half = (e: DragEvent) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return e.clientY < r.top + r.height / 2 ? "above" : "below";
+  };
   const overdue = !t.done && t.due && t.due < today;
   const dueLabel =
     t.due && !t.done
@@ -163,10 +168,29 @@ function TodoRow({ t, onEdit }: { t: Todo; onEdit: () => void }) {
 
   const showSubs = open && !t.done && subs.length > 0;
   return (
-    <div className={`titem ${showSubs ? "has-subs" : ""}`}>
+    <div
+      className={`titem ${showSubs ? "has-subs" : ""} ${drop ? `drop-${drop}` : ""}`}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setDrop(half(e));
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrop(null);
+      }}
+      onDrop={(e) => {
+        const id = e.dataTransfer.getData(DRAG_TYPE);
+        if (!id) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setDrop(null);
+        dispatch({ type: "moveTodo", id, section, before: half(e) === "above" ? t.id : next, done });
+      }}
+    >
       <div
         className={`trow ${t.done ? "is-done" : ""}`}
-        draggable={!t.done}
+        draggable
         onDragStart={(e) => {
           e.dataTransfer.setData(DRAG_TYPE, t.id);
           e.dataTransfer.effectAllowed = "move";

@@ -619,6 +619,11 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 
 /* a to-do with open sub-tasks is set apart from the next one */
 .titem.has-subs { margin-bottom: 18px; }
+/* where a dragged to-do will land */
+.titem { position: relative; }
+.titem.drop-above::before, .titem.drop-below::after { content: ""; position: absolute; left: -22px; right: 0; height: 2px; background: var(--accent); pointer-events: none; }
+.titem.drop-above::before { top: -1px; }
+.titem.drop-below::after { bottom: -1px; }
 
 /* Active / Completed: tabs when narrow, side by side when there's room */
 .board.single .col-list > .todo-split { grid-column: 1 / -1; }
@@ -629,7 +634,8 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .todo-pane-title { display: none; margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; align-items: baseline; gap: 4px; }
 .todo-tabs { flex: 1; }
 @media (min-width: 1200px) {
-  .todo-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; max-width: 1700px; }
+  .todo-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; max-width: 1700px; }
+  .todo-pane.done { border-left: 1px solid var(--line); padding-left: 32px; }
   .todo-pane-title { display: flex; padding-left: 22px; }
   .todo-tabs { display: none; }
   .todo-pane .tlist { max-width: none; }
