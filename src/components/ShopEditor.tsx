@@ -1,3 +1,4 @@
+import { ask } from "../ask";
 import { useState } from "react";
 import { useGame } from "../context";
 import type { ShopItem } from "../types";
@@ -22,8 +23,8 @@ export function ShopEditor({ item, isNew, onClose }: { item: ShopItem; isNew: bo
           {!isNew && (
             <button
               className="btn danger"
-              onClick={() => {
-                if (!confirm(`Delete "${r.title}"?`)) return;
+              onClick={async () => {
+                if (!await ask(`Delete "${r.title}"?`)) return;
                 dispatch({ type: "deleteShopItem", id: r.id });
                 onClose();
               }}

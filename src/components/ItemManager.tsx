@@ -1,3 +1,4 @@
+import { ask } from "../ask";
 import { useMemo, useState } from "react";
 import { claudeReady, expandItem } from "../ai/claude";
 import { useAiImage } from "../ai/images";
@@ -200,15 +201,15 @@ export function ItemEditor({ item, isNew, onClose }: { item: ItemDef; isNew: boo
     dispatch({ type: "saveItem", item: out, give });
     onClose();
   };
-  const remove = () => {
+  const remove = async () => {
     const extra = usedIn.length ? `\n\nIt is also removed from the recipes of: ${usedIn.map((x) => x.name).join(", ")}.` : "";
     const how = builtIn ? "You can restore it later from the Deleted filter." : "This can't be undone.";
-    if (!confirm(`Delete "${it.name}"? Every copy in your bag or equipment goes too. ${how}${extra}`)) return;
+    if (!await ask(`Delete "${it.name}"? Every copy in your bag or equipment goes too. ${how}${extra}`)) return;
     dispatch({ type: "deleteItem", id: it.id });
     onClose();
   };
-  const reset = () => {
-    if (!confirm(`Undo all your changes to "${it.name}"?`)) return;
+  const reset = async () => {
+    if (!await ask(`Undo all your changes to "${it.name}"?`)) return;
     dispatch({ type: "resetItem", id: it.id });
     onClose();
   };

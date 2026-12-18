@@ -1,3 +1,4 @@
+import { ask } from "../ask";
 import { useState, type DragEvent, type ReactNode } from "react";
 import { useGame } from "../context";
 import { daysBetween, newTask, uid } from "../game";
@@ -48,7 +49,7 @@ export function TodoList({ tab, onEdit, onNew }: { tab: "active" | "done"; onEdi
       {active && <AddSection />}
       {active && !todos.length && !sections.length && <p className="empty">All clear. Add a quest, or group them with a section.</p>}
       {!active && (
-        <button className="btn ghost small clear" onClick={() => confirm("Remove all completed to-dos?") && dispatch({ type: "clearDoneTodos" })}>
+        <button className="btn ghost small clear" onClick={async () => await ask("Remove all completed to-dos?") && dispatch({ type: "clearDoneTodos" })}>
           Clear completed
         </button>
       )}
@@ -131,8 +132,8 @@ function SectionBlock({ sec, count, editable, children }: { sec: TodoSection; co
             <button
               className="icon-btn"
               title="Delete section"
-              onClick={() =>
-                confirm(`Delete section "${sec.title}"?${count ? " Its to-dos are kept, without a section." : ""}`) &&
+              onClick={async () =>
+                await ask(`Delete section "${sec.title}"?${count ? " Its to-dos are kept, without a section." : ""}`) &&
                 dispatch({ type: "deleteSection", id: sec.id })
               }
             >

@@ -1,3 +1,4 @@
+import { ask } from "../ask";
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "../context";
 import { uid } from "../game";
@@ -144,8 +145,8 @@ export function SettingsView() {
               <button
                 className="icon-btn"
                 title="Delete attribute"
-                onClick={() =>
-                  confirm(`Delete ${a.name}? Its points and all task rewards for it will be removed.`) &&
+                onClick={async () =>
+                  await ask(`Delete ${a.name}? Its points and all task rewards for it will be removed.`) &&
                   dispatch({ type: "deleteAttribute", id: a.id })
                 }
               >
@@ -183,7 +184,7 @@ export function SettingsView() {
               <button
                 className="icon-btn"
                 title="Delete skill"
-                onClick={() => confirm(`Delete ${k.name}? Its XP and task rewards for it are removed.`) && dispatch({ type: "deleteSkill", id: k.id })}
+                onClick={async () => await ask(`Delete ${k.name}? Its XP and task rewards for it are removed.`) && dispatch({ type: "deleteSkill", id: k.id })}
               >
                 🗑
               </button>
@@ -235,7 +236,7 @@ export function SettingsView() {
               if (!f) return;
               try {
                 const next = normalize(JSON.parse(await f.text()));
-                if (!confirm("Replace your current progress with this save?")) return;
+                if (!await ask("Replace your current progress with this save?")) return;
                 dispatch({ type: "replace", state: next });
                 setMsg("Save imported.");
               } catch (err) {
@@ -246,9 +247,9 @@ export function SettingsView() {
           <span className="spacer" />
           <button
             className="btn danger"
-            onClick={() => {
-              if (!confirm("Start over? This erases your character, tasks and history.")) return;
-              if (!confirm("Really? Consider exporting first. This cannot be undone.")) return;
+            onClick={async () => {
+              if (!await ask("Start over? This erases your character, tasks and history.")) return;
+              if (!await ask("Really? Consider exporting first. This cannot be undone.")) return;
               dispatch({ type: "replace", state: makeInitialState() });
               setMsg("New game started.");
             }}

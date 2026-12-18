@@ -1,3 +1,4 @@
+import { ask } from "../ask";
 import { useMemo, useRef, useState } from "react";
 import { useGame } from "../context";
 import { DIFFICULTIES, presetReward, uid } from "../game";
@@ -189,8 +190,8 @@ export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolea
     dispatch({ type: "saveTask", task: { ...t, title: t.title.trim(), category: t.category.trim() } });
     onClose();
   };
-  const remove = () => {
-    if (!confirm(`Delete "${t.title || "this task"}"?`)) return;
+  const remove = async () => {
+    if (!await ask(`Delete "${t.title || "this task"}"?`)) return;
     dispatch({ type: "deleteTask", id: t.id });
     onClose();
   };

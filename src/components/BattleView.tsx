@@ -1,3 +1,4 @@
+import { ask } from "../ask";
 import { useRef, useState } from "react";
 import { canUse, MOVES, startBattle, takeTurn, type BattleState, type Move } from "../battle";
 import { useGame } from "../context";
@@ -206,7 +207,7 @@ export function BattleView() {
             <p className="hint">
               Reward: +{activeBoss.xp} XP, +{activeBoss.gold} gold, {activeBoss.loot.map((id) => ITEMS[id].icon).join(" ")}
             </p>
-            <button className="btn ghost small" onClick={() => confirm("Abandon this boss? Its progress is lost.") && dispatch({ type: "abandonBoss" })}>
+            <button className="btn ghost small" onClick={async () => await ask("Abandon this boss? Its progress is lost.") && dispatch({ type: "abandonBoss" })}>
               Abandon
             </button>
           </div>
