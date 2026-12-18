@@ -22,8 +22,11 @@ function Column({
   addLabel,
   footer,
   plain,
+  flat,
 }: {
   plain?: boolean;
+  /** keeps the header and quick-add but drops the card background */
+  flat?: boolean;
   icon: string;
   title: string;
   count: number;
@@ -49,7 +52,7 @@ function Column({
       </section>
     );
   return (
-    <section className="column">
+    <section className={flat ? "column flat" : "column"}>
       <div className="col-head">
         <h2>
           <span className="col-icon">{icon}</span> {title} <span className="count">{count}</span>
@@ -356,6 +359,7 @@ export function Board({ page }: { page: BoardPage }) {
           <Column
             icon="🎁"
             title="Rewards"
+            flat
             count={state.shop.length}
             addLabel="reward"
             onQuickAdd={(title) => dispatch({ type: "saveShopItem", item: { ...newShopItem(), title } })}

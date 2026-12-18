@@ -101,7 +101,7 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; backg
 .board { display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: 16px; align-items: start; }
 .bars.three { grid-template-columns: 1fr 1fr 1fr; max-width: 900px; }
 .column { background: var(--panel); border: 1px solid var(--line-soft); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; min-height: 220px; }
-.column.plain { background: none; border: none; padding: 0; }
+.column.plain, .column.flat { background: none; border: none; padding: 0; }
 .plain-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; max-width: 560px; }
 .plain-head .tabs-mini { flex: 1; margin-bottom: 0; }
 .col-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 8px; }
