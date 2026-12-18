@@ -557,7 +557,7 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 
 /* ------------------------------------------------------------ to-do list (rows + sections) */
 .board.single .col-list > .tlist { grid-column: 1 / -1; }
-.tlist { max-width: 800px; display: flex; flex-direction: column; padding-left: 22px; }
+.tlist { max-width: 800px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; padding-left: 22px; }
 .tdrop { border-radius: 6px; transition: background 0.1s; }
 .tdrop.over { background: var(--accent-bg); }
 .tsec { margin-top: 22px; }
@@ -627,7 +627,7 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 
 /* Active / Completed: tabs when narrow, side by side when there's room */
 .board.single .col-list > .todo-split { grid-column: 1 / -1; }
-.todo-split { display: grid; grid-template-columns: minmax(0, 1fr); }
+.todo-split { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; margin: 0 auto; }
 @media (max-width: 1199px) {
   .todo-split.show-active .todo-pane.done, .todo-split.show-done .todo-pane.active { display: none; }
 }
