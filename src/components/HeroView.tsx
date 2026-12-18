@@ -5,7 +5,6 @@ import { combatStats, marketPrice, sellPrice } from "../game";
 import type { Slot } from "../types";
 import { ItemIcon } from "./ItemIcon";
 import { AiHeroPanel } from "./AiHero";
-import { ItemEditor, newItem } from "./ItemManager";
 import { Modal } from "./ui";
 
 const SLOTS: [Slot, string, string][] = [
@@ -130,7 +129,6 @@ export function HeroView() {
   const { state, dispatch } = useGame();
   const c = state.character;
   const [open, setOpen] = useState<string | null>(null);
-  const [forge, setForge] = useState(false);
   const st = combatStats(state);
   const inv = Object.entries(c.inventory).filter(([, n]) => n > 0);
   const kinds: [string, string][] = [
@@ -185,11 +183,6 @@ export function HeroView() {
 
       <section className="card span2">
         <h3 className="card-title">🎒 Inventory</h3>
-        <div className="row" style={{ justifyContent: "flex-end", marginBottom: 6 }}>
-          <button className="btn small" onClick={() => setForge(true)} title="Create a new item; manage all items in the Items tab">
-            ⚒️ Forge an item with AI
-          </button>
-        </div>
         {inv.length ? (
           kinds.map(([k, label]) => {
             const items = inv.filter(([id]) => ITEMS[id]?.kind === k);
@@ -211,7 +204,6 @@ export function HeroView() {
       </section>
 
       {open && <ItemModal id={open} onClose={() => setOpen(null)} />}
-      {forge && <ItemEditor item={newItem()} isNew onClose={() => setForge(false)} />}
     </div>
   );
 }
