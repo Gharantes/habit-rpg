@@ -66,14 +66,16 @@ function DropZone({ section, done, children, className = "" }: { section: string
       className={`tdrop ${className} ${over ? "over" : ""}`}
       onDragOver={(e) => {
         if (!accepts(e)) return;
+        // a row underneath already took it: no zone highlight
+        setOver(!e.defaultPrevented);
         e.preventDefault();
-        setOver(true);
       }}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false);
       }}
       onDrop={(e) => {
         setOver(false);
+        if (e.defaultPrevented) return; // dropped on a row, which placed it
         const id = e.dataTransfer.getData(DRAG_TYPE);
         if (id) dispatch({ type: "moveTodo", id, section, before: null, done });
       }}
@@ -173,7 +175,6 @@ function TodoRow({ t, section, done, next, onEdit }: { t: Todo; section: string;
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
         e.preventDefault();
-        e.stopPropagation();
         setDrop(half(e));
       }}
       onDragLeave={(e) => {
@@ -183,7 +184,6 @@ function TodoRow({ t, section, done, next, onEdit }: { t: Todo; section: string;
         const id = e.dataTransfer.getData(DRAG_TYPE);
         if (!id) return;
         e.preventDefault();
-        e.stopPropagation();
         setDrop(null);
         dispatch({ type: "moveTodo", id, section, before: half(e) === "above" ? t.id : next, done });
       }}
