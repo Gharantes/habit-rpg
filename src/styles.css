@@ -561,6 +561,11 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .tdrop { border-radius: 6px; transition: background 0.1s; }
 .tdrop.over { background: var(--accent-bg); }
 .tsec { margin-top: 22px; }
+.tsec-wrap { position: relative; }
+.tsec-wrap.drop-above::before, .tsec-wrap.drop-below::after { content: ""; position: absolute; left: -22px; right: 0; height: 2px; background: var(--accent); pointer-events: none; }
+.tsec-wrap.drop-above::before { top: 10px; }
+.tsec-wrap.drop-below::after { bottom: -1px; }
+.tsec-head[draggable="true"] { cursor: grab; }
 .tsec-head { display: flex; align-items: center; gap: 4px; padding: 4px 0 6px; border-bottom: 1px solid var(--line); margin-left: -22px; }
 .tsec-title { font-weight: 700; font-size: 15px; cursor: pointer; user-select: none; }
 .tsec-count { color: var(--muted); font-size: 13px; margin-left: 6px; }

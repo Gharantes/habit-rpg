@@ -458,6 +458,8 @@ export type Action =
   | { type: "saveSection"; section: TodoSection }
   | { type: "deleteSection"; id: string }
   | { type: "foldLoose" }
+  /** before: id of the section to land in front of, null = last */
+  | { type: "moveSection"; id: string; before: string | null }
   /** before: id of the to-do to land in front of, null = end of the list; done: move between Active and Completed */
   | { type: "moveTodo"; id: string; section: string; before?: string | null; done?: boolean }
   | { type: "saveShopItem"; item: ShopItem }
@@ -667,6 +669,16 @@ export function reducer(state: GameState, action: Action): GameState {
     case "foldLoose":
       s.looseCollapsed = !s.looseCollapsed;
       break;
+
+    case "moveSection": {
+      const list = (s.todoSections ??= []);
+      const i = list.findIndex((x) => x.id === action.id);
+      if (i < 0 || action.before === action.id) break;
+      const [sec] = list.splice(i, 1);
+      const j = action.before ? list.findIndex((x) => x.id === action.before) : -1;
+      list.splice(j < 0 ? list.length : j, 0, sec);
+      break;
+    }
 
     case "deleteSection":
       // its to-dos are kept and drop back to "no section"

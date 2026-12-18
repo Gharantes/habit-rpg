@@ -6,20 +6,41 @@ import type { Todo, TodoSection } from "../types";
 import { RewardChips } from "./ui";
 
 const DRAG_TYPE = "application/x-todo-id";
+const SEC_TYPE = "application/x-todo-section";
 
 /** Todoist-style list: one row per to-do, grouped under foldable sections. */
-export function TodoList({ tab, onEdit, onNew }: { tab: "active" | "done"; onEdit: (t: Todo) => void; onNew: (section: string, title: string) => void }) {
+export function TodoList({
+  tab,
+  onEdit,
+  onNew,
+}: {
+  tab: "active" | "done";
+  onEdit: (t: Todo) => void;
+  onNew: (section: string, title: string) => void;
+}) {
   const { state, dispatch } = useGame();
   const sections = state.todoSections ?? [];
   const active = tab === "active";
 
   // manual order: position in state.tasks, set by dragging
-  const todos = state.tasks.filter((t): t is Todo => t.kind === "todo" && t.done === !active);
-  const inSection = (id: string) => todos.filter((t) => (t.section ?? "") === id);
+  const todos = state.tasks.filter(
+    (t): t is Todo => t.kind === "todo" && t.done === !active,
+  );
+  const inSection = (id: string) =>
+    todos.filter((t) => (t.section ?? "") === id);
   const loose = inSection("");
 
   const rows = (list: Todo[], section: string) =>
-    list.map((t, i) => <TodoRow key={t.id} t={t} section={section} done={!active} next={list[i + 1]?.id ?? null} onEdit={() => onEdit(t)} />);
+    list.map((t, i) => (
+      <TodoRow
+        key={t.id}
+        t={t}
+        section={section}
+        done={!active}
+        next={list[i + 1]?.id ?? null}
+        onEdit={() => onEdit(t)}
+      />
+    ));
 
   if (!active && !todos.length)
     return (
@@ -30,26 +51,58 @@ export function TodoList({ tab, onEdit, onNew }: { tab: "active" | "done"; onEdi
 
   return (
     <div className="tlist">
-      {(active || loose.length > 0) && <SectionBlock sec={{ id: "", title: "No section", collapsed: !!state.looseCollapsed }} count={loose.length} editable={active} fixed>
-        {rows(loose, "")}
-        {active && <AddRow section="" onMore={(title) => onNew("", title)} />}
-      </SectionBlock>}
+      {(active || loose.length > 0) && (
+        <SectionBlock
+          sec={{
+            id: "",
+            title: "No section",
+            collapsed: !!state.looseCollapsed,
+          }}
+          count={loose.length}
+          editable={active}
+          fixed
+        >
+          {rows(loose, "")}
+          {active && <AddRow section="" onMore={(title) => onNew("", title)} />}
+        </SectionBlock>
+      )}
 
-      {sections.map((sec) => {
+      {sections.map((sec, i) => {
         const list = inSection(sec.id);
         if (!active && !list.length) return null;
         return (
-          <SectionBlock key={sec.id} sec={sec} count={list.length} editable={active}>
+          <SectionBlock
+            key={sec.id}
+            sec={sec}
+            count={list.length}
+            editable={active}
+            next={sections[i + 1]?.id ?? null}
+          >
             {rows(list, sec.id)}
-            {active && <AddRow section={sec.id} onMore={(title) => onNew(sec.id, title)} />}
+            {active && (
+              <AddRow
+                section={sec.id}
+                onMore={(title) => onNew(sec.id, title)}
+              />
+            )}
           </SectionBlock>
         );
       })}
 
       {active && <AddSection />}
-      {active && !todos.length && !sections.length && <p className="empty">All clear. Add a quest, or group them with a section.</p>}
+      {active && !todos.length && !sections.length && (
+        <p className="empty">
+          All clear. Add a quest, or group them with a section.
+        </p>
+      )}
       {!active && (
-        <button className="btn ghost small clear" onClick={async () => await ask("Remove all completed to-dos?") && dispatch({ type: "clearDoneTodos" })}>
+        <button
+          className="btn ghost small clear"
+          onClick={async () =>
+            (await ask("Remove all completed to-dos?")) &&
+            dispatch({ type: "clearDoneTodos" })
+          }
+        >
           Clear completed
         </button>
       )}
@@ -58,7 +111,17 @@ export function TodoList({ tab, onEdit, onNew }: { tab: "active" | "done"; onEdi
 }
 
 /** Wraps a group so to-dos dragged onto it move to the end of that section (and pane). */
-function DropZone({ section, done, children, className = "" }: { section: string; done: boolean; children: ReactNode; className?: string }) {
+function DropZone({
+  section,
+  done,
+  children,
+  className = "",
+}: {
+  section: string;
+  done: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
   const { dispatch } = useGame();
   const [over, setOver] = useState(false);
   const accepts = (e: DragEvent) => e.dataTransfer.types.includes(DRAG_TYPE);
@@ -87,12 +150,35 @@ function DropZone({ section, done, children, className = "" }: { section: string
 }
 
 /** fixed: the built-in "No section" group, which folds but can't be renamed or deleted */
-function SectionBlock({ sec, count, editable, fixed = false, children }: { sec: TodoSection; count: number; editable: boolean; fixed?: boolean; children: ReactNode }) {
+function SectionBlock({
+  sec,
+  count,
+  editable,
+  fixed = false,
+  next = null,
+  children,
+}: {
+  sec: TodoSection;
+  count: number;
+  editable: boolean;
+  fixed?: boolean;
+  next?: string | null;
+  children: ReactNode;
+}) {
   const { dispatch } = useGame();
   const [renaming, setRenaming] = useState(false);
+  const [drop, setDrop] = useState<"above" | "below" | null>(null);
+  const half = (e: DragEvent) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return e.clientY < r.top + r.height / 2 ? "above" : "below";
+  };
   const [name, setName] = useState(sec.title);
-  const save = (patch: Partial<TodoSection>) => dispatch({ type: "saveSection", section: { ...sec, ...patch } });
-  const fold = () => (fixed ? dispatch({ type: "foldLoose" }) : save({ collapsed: !sec.collapsed }));
+  const save = (patch: Partial<TodoSection>) =>
+    dispatch({ type: "saveSection", section: { ...sec, ...patch } });
+  const fold = () =>
+    fixed
+      ? dispatch({ type: "foldLoose" })
+      : save({ collapsed: !sec.collapsed });
   const renamable = editable && !fixed;
   const commit = () => {
     setRenaming(false);
@@ -100,57 +186,114 @@ function SectionBlock({ sec, count, editable, fixed = false, children }: { sec: 
     else setName(sec.title);
   };
 
+  // sections reorder among themselves; "No section" stays on top
+  const sortable = editable && !fixed;
   return (
-    <DropZone section={sec.id} done={!editable} className="tsec">
-      <div className="tsec-head">
-        <button className={`fold ${sec.collapsed ? "" : "open"}`} onClick={fold} title={sec.collapsed ? "Expand" : "Collapse"}>
-          ›
-        </button>
-        {renaming ? (
-          <input
-            className="tsec-input"
-            autoFocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") commit();
-              if (e.key === "Escape") {
-                setName(sec.title);
-                setRenaming(false);
-              }
-            }}
-          />
-        ) : (
-          <span className="tsec-title" onClick={fold} onDoubleClick={() => renamable && setRenaming(true)}>
-            {sec.title}
-          </span>
-        )}
-        <span className="tsec-count">{count}</span>
-        {renamable && !renaming && (
-          <span className="tsec-tools">
-            <button className="icon-btn" title="Rename" onClick={() => setRenaming(true)}>
-              ✎
-            </button>
-            <button
-              className="icon-btn"
-              title="Delete section"
-              onClick={async () =>
-                await ask(`Delete section "${sec.title}"?${count ? " Its to-dos are kept, without a section." : ""}`) &&
-                dispatch({ type: "deleteSection", id: sec.id })
-              }
+    <div
+      className={`tsec-wrap ${drop ? `drop-${drop}` : ""}`}
+      onDragOver={(e) => {
+        if (!sortable || !e.dataTransfer.types.includes(SEC_TYPE)) return;
+        e.preventDefault();
+        setDrop(half(e));
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrop(null);
+      }}
+      onDrop={(e) => {
+        const id = e.dataTransfer.getData(SEC_TYPE);
+        setDrop(null);
+        if (!id || !sortable) return;
+        e.preventDefault();
+        dispatch({
+          type: "moveSection",
+          id,
+          before: half(e) === "above" ? sec.id : next,
+        });
+      }}
+    >
+      <DropZone section={sec.id} done={!editable} className="tsec">
+        <div
+          className="tsec-head"
+          draggable={sortable && !renaming}
+          onDragStart={(e) => {
+            e.dataTransfer.setData(SEC_TYPE, sec.id);
+            e.dataTransfer.effectAllowed = "move";
+          }}
+        >
+          <button
+            className={`fold ${sec.collapsed ? "" : "open"}`}
+            onClick={fold}
+            title={sec.collapsed ? "Expand" : "Collapse"}
+          >
+            ›
+          </button>
+          {renaming ? (
+            <input
+              className="tsec-input"
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={commit}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") commit();
+                if (e.key === "Escape") {
+                  setName(sec.title);
+                  setRenaming(false);
+                }
+              }}
+            />
+          ) : (
+            <span
+              className="tsec-title"
+              onClick={fold}
+              onDoubleClick={() => renamable && setRenaming(true)}
             >
-              🗑
-            </button>
-          </span>
-        )}
-      </div>
-      {!sec.collapsed && <div className="tsec-body">{children}</div>}
-    </DropZone>
+              {sec.title}
+            </span>
+          )}
+          <span className="tsec-count">{count}</span>
+          {renamable && !renaming && (
+            <span className="tsec-tools">
+              <button
+                className="icon-btn"
+                title="Rename"
+                onClick={() => setRenaming(true)}
+              >
+                ✎
+              </button>
+              <button
+                className="icon-btn"
+                title="Delete section"
+                onClick={async () =>
+                  (await ask(
+                    `Delete section "${sec.title}"?${count ? " Its to-dos are kept, without a section." : ""}`,
+                  )) && dispatch({ type: "deleteSection", id: sec.id })
+                }
+              >
+                🗑
+              </button>
+            </span>
+          )}
+        </div>
+        {!sec.collapsed && <div className="tsec-body">{children}</div>}
+      </DropZone>
+    </div>
   );
 }
 
-function TodoRow({ t, section, done, next, onEdit }: { t: Todo; section: string; done: boolean; next: string | null; onEdit: () => void }) {
+function TodoRow({
+  t,
+  section,
+  done,
+  next,
+  onEdit,
+}: {
+  t: Todo;
+  section: string;
+  done: boolean;
+  next: string | null;
+  onEdit: () => void;
+}) {
   const { state, dispatch, today } = useGame();
   const [open, setOpen] = useState(true);
   const [drop, setDrop] = useState<"above" | "below" | null>(null);
@@ -189,7 +332,13 @@ function TodoRow({ t, section, done, next, onEdit }: { t: Todo; section: string;
         if (!id) return;
         e.preventDefault();
         setDrop(null);
-        dispatch({ type: "moveTodo", id, section, before: half(e) === "above" ? t.id : next, done });
+        dispatch({
+          type: "moveTodo",
+          id,
+          section,
+          before: half(e) === "above" ? t.id : next,
+          done,
+        });
       }}
     >
       <div
@@ -201,27 +350,41 @@ function TodoRow({ t, section, done, next, onEdit }: { t: Todo; section: string;
         }}
       >
         {subs.length > 0 ? (
-          <button className={`fold ${open ? "open" : ""}`} onClick={() => setOpen(!open)} title={open ? "Hide sub-tasks" : "Show sub-tasks"}>
+          <button
+            className={`fold ${open ? "open" : ""}`}
+            onClick={() => setOpen(!open)}
+            title={open ? "Hide sub-tasks" : "Show sub-tasks"}
+          >
             ›
           </button>
         ) : (
           <span className="fold-space" />
         )}
-        <button className={`circle prio-${t.priority} ${t.done ? "on" : ""}`} onClick={() => dispatch({ type: "toggleTodo", id: t.id })} title={t.done ? "Mark not done" : "Complete"}>
+        <button
+          className={`circle prio-${t.priority} ${t.done ? "on" : ""}`}
+          onClick={() => dispatch({ type: "toggleTodo", id: t.id })}
+          title={t.done ? "Mark not done" : "Complete"}
+        >
           ✓
         </button>
         <div className="trow-body" onClick={onEdit}>
           <div className="trow-title">{t.title}</div>
           {t.notes && <div className="trow-notes">{t.notes}</div>}
           <div className="trow-meta">
-            {dueLabel && <span className={overdue ? "bad" : "due"}>📅 {dueLabel}</span>}
+            {dueLabel && (
+              <span className={overdue ? "bad" : "due"}>📅 {dueLabel}</span>
+            )}
             {subs.length > 0 && (
               <span>
                 ☑ {doneSubs}/{subs.length}
               </span>
             )}
             {t.category && <span># {t.category}</span>}
-            <RewardChips reward={t.reward} attributes={state.attributes} skills={state.skills} />
+            <RewardChips
+              reward={t.reward}
+              attributes={state.attributes}
+              skills={state.skills}
+            />
           </div>
         </div>
       </div>
@@ -229,7 +392,12 @@ function TodoRow({ t, section, done, next, onEdit }: { t: Todo; section: string;
         subs.map((i) => (
           <div key={i.id} className={`trow sub ${i.done ? "is-done" : ""}`}>
             <span className="fold-space" />
-            <button className={`circle small ${i.done ? "on" : ""}`} onClick={() => dispatch({ type: "toggleCheck", taskId: t.id, itemId: i.id })}>
+            <button
+              className={`circle small ${i.done ? "on" : ""}`}
+              onClick={() =>
+                dispatch({ type: "toggleCheck", taskId: t.id, itemId: i.id })
+              }
+            >
               ✓
             </button>
             <div className="trow-body" onClick={onEdit}>
@@ -242,7 +410,13 @@ function TodoRow({ t, section, done, next, onEdit }: { t: Todo; section: string;
 }
 
 /** "+ Add to-do" row that turns into an inline input. */
-function AddRow({ section, onMore }: { section: string; onMore: (title: string) => void }) {
+function AddRow({
+  section,
+  onMore,
+}: {
+  section: string;
+  onMore: (title: string) => void;
+}) {
   const { dispatch } = useGame();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
@@ -253,7 +427,11 @@ function AddRow({ section, onMore }: { section: string; onMore: (title: string) 
       </button>
     );
   const add = () => {
-    if (text.trim()) dispatch({ type: "saveTask", task: { ...(newTask("todo", text.trim()) as Todo), section } });
+    if (text.trim())
+      dispatch({
+        type: "saveTask",
+        task: { ...(newTask("todo", text.trim()) as Todo), section },
+      });
     setText("");
   };
   return (
@@ -272,7 +450,12 @@ function AddRow({ section, onMore }: { section: string; onMore: (title: string) 
         }}
         onBlur={() => !text.trim() && setEditing(false)}
       />
-      <button className="btn small" onMouseDown={(e) => e.preventDefault()} onClick={() => onMore(text.trim())} title="Open the full editor">
+      <button
+        className="btn small"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => onMore(text.trim())}
+        title="Open the full editor"
+      >
         More…
       </button>
     </div>
@@ -284,7 +467,11 @@ function AddSection() {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const add = () => {
-    if (text.trim()) dispatch({ type: "saveSection", section: { id: uid(), title: text.trim(), collapsed: false } });
+    if (text.trim())
+      dispatch({
+        type: "saveSection",
+        section: { id: uid(), title: text.trim(), collapsed: false },
+      });
     setText("");
     setEditing(false);
   };
