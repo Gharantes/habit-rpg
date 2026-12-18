@@ -5,6 +5,7 @@ import { BattleView } from "./components/BattleView";
 import { HeroView } from "./components/HeroView";
 import { ItemManager } from "./components/ItemManager";
 import { PopupLayer } from "./components/PopupLayer";
+import { AskHost } from "./ask";
 import { AiWatcher } from "./components/AiHero";
 import { StatusView } from "./components/StatusView";
 import { FxLayer } from "./components/FxLayer";
@@ -96,6 +97,7 @@ export default function App() {
         <FxLayer />
         <PopupLayer />
         <AiWatcher />
+        <AskHost />
       </div>
     </Game.Provider>
   );
