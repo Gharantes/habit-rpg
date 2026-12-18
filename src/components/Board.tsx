@@ -248,10 +248,10 @@ export function Board({ page }: { page: BoardPage }) {
   const { state, dispatch, today } = useGame();
   const [editing, setEditing] = useState<Editing>(null);
   const [editingShop, setEditingShop] = useState<EditingShop>(null);
-  const [dailyTab, setDailyTab] = useState<"due" | "all">("due");
   const [todoTab, setTodoTab] = useState<"active" | "done">("active");
   const [shopTab, setShopTab] = useState<"rewards" | "market" | "crafting">("rewards");
-  const [cat, setCat] = useState<string>("");
+  const [catSel, setCat] = useState<string>("");
+  const cat = page === "dailies" ? "" : catSel; // dailies has no category filter
 
   const categories = [...new Set(state.tasks.map((t) => t.category).filter(Boolean))].sort();
   const inCat = (t: Task) => !cat || t.category === cat;
@@ -260,7 +260,7 @@ export function Board({ page }: { page: BoardPage }) {
   const todos = state.tasks.filter((t): t is Todo => t.kind === "todo" && inCat(t));
 
   const shownDailies = dailies
-    .filter((t) => dailyTab === "all" || isDueOn(t, today) || t.completedOn === today)
+    .filter((t) => isDueOn(t, today) || t.completedOn === today)
     .sort(
       (a, b) =>
         Number(a.completedOn === today) - Number(b.completedOn === today) ||
@@ -279,7 +279,7 @@ export function Board({ page }: { page: BoardPage }) {
           <BossBanner />
         </div>
       )}
-      {page !== "rewards" && page !== "todos" && categories.length > 0 && (
+      {page === "habits" && categories.length > 0 && (
         <div className="cat-filter">
           <button className={!cat ? "on" : ""} onClick={() => setCat("")}>
             All
@@ -319,7 +319,6 @@ export function Board({ page }: { page: BoardPage }) {
             flat
             onQuickAdd={quick("daily")}
             onAdd={open("daily")}
-            tabs={<Tabs value={dailyTab} onChange={setDailyTab} options={[["due", "Due today"], ["all", "All"]]} />}
           >
             {shownDailies.map((t) => (
               <DailyCard key={t.id} t={t} onEdit={edit(t)} />
