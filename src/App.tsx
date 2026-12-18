@@ -9,7 +9,7 @@ import { AskHost } from "./ask";
 import { AiWatcher } from "./components/AiHero";
 import { StatusView } from "./components/StatusView";
 import { FxLayer } from "./components/FxLayer";
-import { Header, NAV, type View } from "./components/Header";
+import { Header, NAV, Ribbon, type View } from "./components/Header";
 import { SettingsView } from "./components/SettingsView";
 import { Game } from "./context";
 import { gameToday, reducer } from "./game";
@@ -78,22 +78,25 @@ export default function App() {
   return (
     <Game.Provider value={ctx}>
       <div className="app">
-        {loadError && (
-          <div className="error-banner">
-            Couldn't read your save file ({loadError}). Autosave is <b>off</b> so nothing gets overwritten. Fix or
-            restore <code>save.bak.json</code>, then restart.
-          </div>
-        )}
-        <Header view={view} setView={setView} />
-        <main className="content">
-          {(view === "habits" || view === "dailies" || view === "todos" || view === "rewards") && <Board key={view} page={view} />}
-          {view === "hero" && <HeroView />}
-          {view === "items" && <ItemManager />}
-          {view === "battle" && <BattleView />}
-          {view === "status" && <StatusView />}
-          {view === "analytics" && <AnalyticsView />}
-          {view === "settings" && <SettingsView />}
-        </main>
+        <Ribbon view={view} setView={setView} />
+        <div className="main-col">
+          {loadError && (
+            <div className="error-banner">
+              Couldn't read your save file ({loadError}). Autosave is <b>off</b> so nothing gets overwritten. Fix or
+              restore <code>save.bak.json</code>, then restart.
+            </div>
+          )}
+          <Header setView={setView} />
+          <main className="content">
+            {(view === "habits" || view === "dailies" || view === "todos" || view === "rewards") && <Board key={view} page={view} />}
+            {view === "hero" && <HeroView />}
+            {view === "items" && <ItemManager />}
+            {view === "battle" && <BattleView />}
+            {view === "status" && <StatusView />}
+            {view === "analytics" && <AnalyticsView />}
+            {view === "settings" && <SettingsView />}
+          </main>
+        </div>
         <FxLayer />
         <PopupLayer />
         <AiWatcher />

@@ -5,20 +5,40 @@ import { Bar } from "./ui";
 
 export type View = "habits" | "dailies" | "todos" | "rewards" | "hero" | "items" | "battle" | "status" | "analytics" | "settings";
 
-export const NAV: [View, string][] = [
-  ["habits", "🔁 Habits"],
-  ["dailies", "📅 Dailies"],
-  ["todos", "📝 To-Dos"],
-  ["rewards", "🛒 Shop"],
-  ["hero", "🛡️ Hero"],
-  ["items", "🗂️ Items"],
-  ["battle", "🐉 Battle"],
-  ["status", "📊 Status"],
-  ["analytics", "📈 Analytics"],
-  ["settings", "⚙️ Settings"],
+// Gamer tabs sit at the top of the ribbon, Manager tabs at the bottom.
+const GAMER: [View, string, string][] = [
+  ["habits", "🔁", "Habits"],
+  ["dailies", "📅", "Dailies"],
+  ["todos", "📝", "To-Dos"],
+  ["rewards", "🛒", "Shop"],
+  ["hero", "🛡️", "Hero"],
+  ["battle", "🐉", "Battle"],
+  ["status", "📊", "Status"],
 ];
+const MANAGER: [View, string, string][] = [
+  ["items", "🗂️", "Items"],
+  ["analytics", "📈", "Analytics"],
+  ["settings", "⚙️", "Settings"],
+];
+export const NAV = [...GAMER, ...MANAGER];
 
-export function Header({ view, setView }: { view: View; setView: (v: View) => void }) {
+export function Ribbon({ view, setView }: { view: View; setView: (v: View) => void }) {
+  const tab = ([v, icon, label]: [View, string, string]) => (
+    <button key={v} className={view === v ? "on" : ""} onClick={() => setView(v)} title={label}>
+      <span className="ribbon-icon">{icon}</span>
+      {label}
+    </button>
+  );
+  return (
+    <nav className="ribbon">
+      {GAMER.map(tab)}
+      <div className="ribbon-split" />
+      {MANAGER.map(tab)}
+    </nav>
+  );
+}
+
+export function Header({ setView }: { setView: (v: View) => void }) {
   const { state } = useGame();
   const c = state.character;
   const rank = RANK_OF(state);
@@ -70,13 +90,6 @@ export function Header({ view, setView }: { view: View; setView: (v: View) => vo
           {state.settings.restMode && <div className="rest-pill">💤 Resting: dailies can't hurt you</div>}
         </div>
       </div>
-      <nav className="nav">
-        {NAV.map(([v, label]) => (
-          <button key={v} className={view === v ? "on" : ""} onClick={() => setView(v)}>
-            {label}
-          </button>
-        ))}
-      </nav>
     </header>
   );
 }
