@@ -216,7 +216,7 @@ function DailyCard({ t, onEdit }: { t: Daily; onEdit: () => void }) {
     <div className={`task daily ${done ? "is-done" : ""} ${due ? "" : "not-due"}`} style={bgStyle(t)}>
       {t.target > 1 ? (
         <div className="counter">
-          <button className={`check ${done ? "on" : ""}`} onClick={() => dispatch({ type: "dailyStep", id: t.id, delta: 1 })} title="+1">
+          <button className={`check ${done ? "on" : ""}`} onClick={() => dispatch(done ? { type: "toggleDaily", id: t.id } : { type: "dailyStep", id: t.id, delta: 1 })} title={done ? "Mark unfinished" : "+1"}>
             {done ? "✓" : `${progress}`}
           </button>
           <span className="counter-of">/{t.target}</span>
