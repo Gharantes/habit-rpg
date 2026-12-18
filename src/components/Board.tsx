@@ -6,6 +6,7 @@ import type { ChecklistItem, Daily, Habit, ShopItem, Task, TaskKind, Todo } from
 import { ShopEditor } from "./ShopEditor";
 import { TaskEditor } from "./TaskEditor";
 import { TodoList } from "./TodoList";
+import { Crafting, Market } from "./HeroView";
 import { RewardChips } from "./ui";
 
 type Editing = { task: Task; isNew: boolean } | null;
@@ -249,6 +250,7 @@ export function Board({ page }: { page: BoardPage }) {
   const [editingShop, setEditingShop] = useState<EditingShop>(null);
   const [dailyTab, setDailyTab] = useState<"due" | "all">("due");
   const [todoTab, setTodoTab] = useState<"active" | "done">("active");
+  const [shopTab, setShopTab] = useState<"rewards" | "market" | "crafting">("rewards");
   const [cat, setCat] = useState<string>("");
 
   const categories = [...new Set(state.tasks.map((t) => t.category).filter(Boolean))].sort();
@@ -289,7 +291,16 @@ export function Board({ page }: { page: BoardPage }) {
           ))}
         </div>
       )}
+      {page === "rewards" && (
+        <div className="shop-tabs">
+          <Tabs value={shopTab} onChange={setShopTab} options={[["rewards", "🎁 Rewards"], ["market", "🏪 Daily Market"], ["crafting", "⚒️ Crafting"]]} />
+        </div>
+      )}
       <div className="board single">
+        {page === "rewards" && shopTab === "market" && <div>
+            <Market />
+          </div>}
+        {page === "rewards" && shopTab === "crafting" && <Crafting />}
         {page === "habits" && (
           <Column icon="🔁" title="Habits" count={habits.length} addLabel="habit" onQuickAdd={quick("habit")} onAdd={open("habit")}>
             {habits.map((t) => (
@@ -355,7 +366,7 @@ export function Board({ page }: { page: BoardPage }) {
           </Column>
         )}
 
-        {page === "rewards" && (
+        {page === "rewards" && shopTab === "rewards" && (
           <Column
             icon="🎁"
             title="Rewards"

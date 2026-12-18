@@ -129,7 +129,6 @@ function ItemModal({ id, onClose }: { id: string; onClose: () => void }) {
 export function HeroView() {
   const { state, dispatch } = useGame();
   const c = state.character;
-  const [tab, setTab] = useState<"inventory" | "market" | "crafting">("inventory");
   const [open, setOpen] = useState<string | null>(null);
   const [forge, setForge] = useState(false);
   const st = combatStats(state);
@@ -185,95 +184,99 @@ export function HeroView() {
       </section>
 
       <section className="card span2">
-        <div className="tabs-mini wide">
-          {(["inventory", "market", "crafting"] as const).map((t) => (
-            <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-              {t === "inventory" ? "🎒 Inventory" : t === "market" ? "🏪 Daily Market" : "⚒️ Crafting"}
-            </button>
-          ))}
-        </div>
-
+        <h3 className="card-title">🎒 Inventory</h3>
         <div className="row" style={{ justifyContent: "flex-end", marginBottom: 6 }}>
           <button className="btn small" onClick={() => setForge(true)} title="Create a new item; manage all items in the Items tab">
             ⚒️ Forge an item with AI
           </button>
         </div>
-        {tab === "inventory" &&
-          (inv.length ? (
-            kinds.map(([k, label]) => {
-              const items = inv.filter(([id]) => ITEMS[id]?.kind === k);
-              if (!items.length) return null;
-              return (
-                <div key={k}>
-                  <h4 className="sub">{label}</h4>
-                  <div className="item-grid">
-                    {items.map(([id, n]) => (
-                      <ItemTile key={id} id={id} count={n} onClick={() => setOpen(id)} />
-                    ))}
-                  </div>
+        {inv.length ? (
+          kinds.map(([k, label]) => {
+            const items = inv.filter(([id]) => ITEMS[id]?.kind === k);
+            if (!items.length) return null;
+            return (
+              <div key={k}>
+                <h4 className="sub">{label}</h4>
+                <div className="item-grid">
+                  {items.map(([id, n]) => (
+                    <ItemTile key={id} id={id} count={n} onClick={() => setOpen(id)} />
+                  ))}
                 </div>
-              );
-            })
-          ) : (
-            <p className="empty">Your bag is empty. Finish tasks and win battles to find loot.</p>
-          ))}
-
-        {tab === "market" && (
-          <>
-            <p className="hint">
-              Restocks every day. Better gear shows up as your rank rises. You have <b className="gold-t">💰 {c.gold}</b>.
-            </p>
-            <div className="item-grid">
-              {state.market.items.map((id) => (
-                <div key={id} className="market-cell">
-                  <ItemTile id={id} price={marketPrice(id)} onClick={() => setOpen(id)} />
-                  <button className="btn small primary" disabled={c.gold < marketPrice(id)} onClick={() => dispatch({ type: "buyMarket", itemId: id })}>
-                    Buy
-                  </button>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        {tab === "crafting" && (
-          <div className="recipes">
-            {!craftable().length && <p className="empty">Nothing can be crafted. Give items a recipe in the Items tab.</p>}
-            {craftable().map((it) => {
-              const r = it.recipe!;
-              const ok = c.gold >= r.gold && Object.entries(r.mats).every(([id, n]) => (c.inventory[id] ?? 0) >= n);
-              return (
-                <div key={it.id} className={`recipe ${ok ? "" : "dim"}`}>
-                  <ItemIcon id={it.id} size={36} bodyType={c.appearance.bodyType} />
-                  <div className="grow">
-                    <div>
-                      <b style={{ color: RARITY_COLOR[it.rarity] }}>{it.name}</b>
-                      {r.qty > 1 && ` ×${r.qty}`} <span className="hint">{statLine(it) || it.desc}</span>
-                    </div>
-                    <div className="mats">
-                      {Object.entries(r.mats).map(([id, n]) => {
-                        const have = c.inventory[id] ?? 0;
-                        return (
-                          <span key={id} className={`mat ${have >= n ? "ok" : ""}`}>
-                            {ITEMS[id].icon} {ITEMS[id].name} {have}/{n}
-                          </span>
-                        );
-                      })}
-                      <span className={`mat ${c.gold >= r.gold ? "ok" : ""}`}>💰 {r.gold}</span>
-                    </div>
-                  </div>
-                  <button className="btn small primary" disabled={!ok} onClick={() => dispatch({ type: "craft", itemId: it.id })}>
-                    Craft
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+              </div>
+            );
+          })
+        ) : (
+          <p className="empty">Your bag is empty. Finish tasks and win battles to find loot.</p>
         )}
       </section>
 
       {open && <ItemModal id={open} onClose={() => setOpen(null)} />}
       {forge && <ItemEditor item={newItem()} isNew onClose={() => setForge(false)} />}
+    </div>
+  );
+}
+
+/** Daily market, shown on the Shop page. */
+export function Market() {
+  const { state, dispatch } = useGame();
+  const c = state.character;
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <>
+      <p className="hint">
+        Restocks every day. Better gear shows up as your rank rises. You have <b className="gold-t">💰 {c.gold}</b>.
+      </p>
+      <div className="item-grid">
+        {state.market.items.map((id) => (
+          <div key={id} className="market-cell">
+            <ItemTile id={id} price={marketPrice(id)} onClick={() => setOpen(id)} />
+            <button className="btn small primary" disabled={c.gold < marketPrice(id)} onClick={() => dispatch({ type: "buyMarket", itemId: id })}>
+              Buy
+            </button>
+          </div>
+        ))}
+      </div>
+      {open && <ItemModal id={open} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
+/** Crafting recipes, shown on the Shop page. */
+export function Crafting() {
+  const { state, dispatch } = useGame();
+  const c = state.character;
+  return (
+    <div className="recipes">
+      {!craftable().length && <p className="empty">Nothing can be crafted. Give items a recipe in the Items tab.</p>}
+      {craftable().map((it) => {
+        const r = it.recipe!;
+        const ok = c.gold >= r.gold && Object.entries(r.mats).every(([id, n]) => (c.inventory[id] ?? 0) >= n);
+        return (
+          <div key={it.id} className={`recipe ${ok ? "" : "dim"}`}>
+            <ItemIcon id={it.id} size={36} bodyType={c.appearance.bodyType} />
+            <div className="grow">
+              <div>
+                <b style={{ color: RARITY_COLOR[it.rarity] }}>{it.name}</b>
+                {r.qty > 1 && ` ×${r.qty}`} <span className="hint">{statLine(it) || it.desc}</span>
+              </div>
+              <div className="mats">
+                {Object.entries(r.mats).map(([id, n]) => {
+                  const have = c.inventory[id] ?? 0;
+                  return (
+                    <span key={id} className={`mat ${have >= n ? "ok" : ""}`}>
+                      {ITEMS[id].icon} {ITEMS[id].name} {have}/{n}
+                    </span>
+                  );
+                })}
+                <span className={`mat ${c.gold >= r.gold ? "ok" : ""}`}>💰 {r.gold}</span>
+              </div>
+            </div>
+            <button className="btn small primary" disabled={!ok} onClick={() => dispatch({ type: "craft", itemId: it.id })}>
+              Craft
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }

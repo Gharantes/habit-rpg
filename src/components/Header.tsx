@@ -9,7 +9,7 @@ export const NAV: [View, string][] = [
   ["habits", "🔁 Habits"],
   ["dailies", "📅 Dailies"],
   ["todos", "📝 To-Dos"],
-  ["rewards", "🎁 Rewards"],
+  ["rewards", "🛒 Shop"],
   ["hero", "🛡️ Hero"],
   ["items", "🗂️ Items"],
   ["battle", "🐉 Battle"],

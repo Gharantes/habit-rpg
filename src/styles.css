@@ -104,6 +104,7 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; backg
 .column.plain, .column.flat { background: none; border: none; padding: 0; }
 .plain-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; max-width: 560px; }
 .plain-head .tabs-mini { flex: 1; margin-bottom: 0; }
+.shop-tabs .tabs-mini { margin-bottom: 14px; }
 .col-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 8px; }
 .col-head h2 { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
 .count { background: #303030; color: var(--muted); font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 600; }
@@ -370,7 +371,7 @@ input[type="time"] { width: auto; color-scheme: dark; background: #1b1b1b; borde
 .slot-icon { font-size: 22px; width: 30px; text-align: center; }
 .slot-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); }
 .slot-item { font-weight: 600; }
-.tabs-mini.wide button { padding: 7px; font-size: 13px; }
+.shop-tabs .tabs-mini button { padding: 7px; font-size: 13px; }
 h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .item-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; background: #1c1c1c; border: 1px solid #333; border-radius: 10px; padding: 12px 8px 8px; cursor: pointer; width: 100%; }
