@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "../context";
 import { BOSSES } from "../data/world";
-import { isDueOn, newShopItem, newTask, scheduleLabel, streakBonus } from "../game";
+import { addDays, isDueOn, newShopItem, newTask, parseKey, scheduleLabel, streakBonus } from "../game";
 import type { ChecklistItem, Daily, Habit, ShopItem, Task, TaskKind, Todo } from "../types";
 import { ShopEditor } from "./ShopEditor";
 import { TaskEditor } from "./TaskEditor";
@@ -154,6 +154,58 @@ function HabitCard({ t, onEdit }: { t: Habit; onEdit: () => void }) {
   );
 }
 
+const WD = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
+/** History chart: every-day → week grid (past weeks + next week), weekly → labelled day strip, monthly → this month's calendar. */
+function DailyChart({ t }: { t: Daily }) {
+  const { state, today } = useGame();
+  const type = t.schedule.type;
+  if (type === "interval") return null;
+  const color = state.attributes.find((a) => t.reward.attrs[a.id] > 0)?.color ?? "var(--accent)";
+  const done = new Set(t.history);
+  const cell = (k: string) => (
+    <i
+      key={k}
+      title={k}
+      className={`hc ${done.has(k) ? "done" : k > today ? "future" : isDueOn(t, k) ? "missed" : "off"} ${k === today ? "today" : ""}`}
+    />
+  );
+  const style = { "--c": color } as CSSProperties;
+
+  if (type === "daily") {
+    const weeks = 18; // ~4 months back (history keeps 120 days) + this week + next week
+    const end = addDays(today, 13 - parseKey(today).getDay()); // Saturday of next week
+    const start = addDays(end, -(weeks * 7 - 1));
+    return (
+      <div className="hchart grid" style={{ ...style, gridTemplateColumns: `repeat(${weeks}, 1fr)` }}>
+        {Array.from({ length: weeks * 7 }, (_, i) => cell(addDays(start, i)))}
+      </div>
+    );
+  }
+  if (type === "weekly") {
+    const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
+    return (
+      <div className="hchart strip" style={style}>
+        {days.map((k) => (
+          <span key={"l" + k} className="hl">{WD[parseKey(k).getDay()]}</span>
+        ))}
+        {days.map(cell)}
+      </div>
+    );
+  }
+  const first = parseKey(today.slice(0, 8) + "01");
+  const len = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  return (
+    <div className="hchart month" style={style}>
+      <div className="hm-label">{first.toLocaleDateString(undefined, { month: "short", year: "numeric" })}</div>
+      <div className="hm-grid">
+        {Array.from({ length: first.getDay() }, (_, i) => <span key={"p" + i} />)}
+        {Array.from({ length: len }, (_, i) => cell(today.slice(0, 8) + String(i + 1).padStart(2, "0")))}
+      </div>
+    </div>
+  );
+}
+
 function DailyCard({ t, onEdit }: { t: Daily; onEdit: () => void }) {
   const { state, dispatch, today } = useGame();
   const done = t.completedOn === today;
@@ -195,6 +247,7 @@ function DailyCard({ t, onEdit }: { t: Daily; onEdit: () => void }) {
             </span>
           )}
         </div>
+        <DailyChart t={t} />
       </div>
     </div>
   );
