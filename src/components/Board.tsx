@@ -312,10 +312,10 @@ export function Board({ page }: { page: BoardPage }) {
   const dailies = state.tasks.filter((t): t is Daily => t.kind === "daily" && inCat(t));
   const todos = state.tasks.filter((t): t is Todo => t.kind === "todo" && inCat(t));
 
-  const shownDailies = dailies
-    .filter((t) => isDueOn(t, today) || t.completedOn === today)
+  const shownDailies = [...dailies]
     .sort(
       (a, b) =>
+        Number(!isDueOn(a, today)) - Number(!isDueOn(b, today)) ||
         Number(a.completedOn === today) - Number(b.completedOn === today) ||
         (a.time ?? "99").localeCompare(b.time ?? "99"),
     );
@@ -376,7 +376,7 @@ export function Board({ page }: { page: BoardPage }) {
             {shownDailies.map((t) => (
               <DailyCard key={t.id} t={t} onEdit={edit(t)} />
             ))}
-            {!shownDailies.length && <Empty text={dailies.length ? "Nothing due today. Enjoy it!" : "Recurring tasks: daily, weekly, monthly or every N days."} />}
+            {!shownDailies.length && <Empty text="Recurring tasks: daily, weekly, monthly or every N days." />}
           </Column>
         )}
 
