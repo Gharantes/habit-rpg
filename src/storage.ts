@@ -77,6 +77,7 @@ export function normalize(raw: unknown): GameState {
     customItems: Array.isArray(r.customItems) ? r.customItems : [],
     deletedItems: Array.isArray(r.deletedItems) ? r.deletedItems : [],
     todoSections: Array.isArray(r.todoSections) ? r.todoSections : [],
+    looseCollapsed: r.looseCollapsed === true,
     fx: [],
     popups: [],
   };

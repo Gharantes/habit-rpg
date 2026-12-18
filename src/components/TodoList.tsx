@@ -30,10 +30,10 @@ export function TodoList({ tab, onEdit, onNew }: { tab: "active" | "done"; onEdi
 
   return (
     <div className="tlist">
-      <DropZone section="" done={!active}>
+      {(active || loose.length > 0) && <SectionBlock sec={{ id: "", title: "No section", collapsed: !!state.looseCollapsed }} count={loose.length} editable={active} fixed>
         {rows(loose, "")}
         {active && <AddRow section="" onMore={(title) => onNew("", title)} />}
-      </DropZone>
+      </SectionBlock>}
 
       {sections.map((sec) => {
         const list = inSection(sec.id);
@@ -86,11 +86,14 @@ function DropZone({ section, done, children, className = "" }: { section: string
   );
 }
 
-function SectionBlock({ sec, count, editable, children }: { sec: TodoSection; count: number; editable: boolean; children: ReactNode }) {
+/** fixed: the built-in "No section" group, which folds but can't be renamed or deleted */
+function SectionBlock({ sec, count, editable, fixed = false, children }: { sec: TodoSection; count: number; editable: boolean; fixed?: boolean; children: ReactNode }) {
   const { dispatch } = useGame();
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(sec.title);
   const save = (patch: Partial<TodoSection>) => dispatch({ type: "saveSection", section: { ...sec, ...patch } });
+  const fold = () => (fixed ? dispatch({ type: "foldLoose" }) : save({ collapsed: !sec.collapsed }));
+  const renamable = editable && !fixed;
   const commit = () => {
     setRenaming(false);
     if (name.trim() && name.trim() !== sec.title) save({ title: name.trim() });
@@ -100,7 +103,7 @@ function SectionBlock({ sec, count, editable, children }: { sec: TodoSection; co
   return (
     <DropZone section={sec.id} done={!editable} className="tsec">
       <div className="tsec-head">
-        <button className={`fold ${sec.collapsed ? "" : "open"}`} onClick={() => save({ collapsed: !sec.collapsed })} title={sec.collapsed ? "Expand" : "Collapse"}>
+        <button className={`fold ${sec.collapsed ? "" : "open"}`} onClick={fold} title={sec.collapsed ? "Expand" : "Collapse"}>
           ›
         </button>
         {renaming ? (
@@ -119,12 +122,12 @@ function SectionBlock({ sec, count, editable, children }: { sec: TodoSection; co
             }}
           />
         ) : (
-          <span className="tsec-title" onClick={() => save({ collapsed: !sec.collapsed })} onDoubleClick={() => editable && setRenaming(true)}>
+          <span className="tsec-title" onClick={fold} onDoubleClick={() => renamable && setRenaming(true)}>
             {sec.title}
           </span>
         )}
         <span className="tsec-count">{count}</span>
-        {editable && !renaming && (
+        {renamable && !renaming && (
           <span className="tsec-tools">
             <button className="icon-btn" title="Rename" onClick={() => setRenaming(true)}>
               ✎

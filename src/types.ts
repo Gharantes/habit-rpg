@@ -293,6 +293,8 @@ export interface GameState {
   deletedItems?: string[];
   /** headings on the To-Dos page, in display order */
   todoSections?: TodoSection[];
+  /** the "No section" group on the To-Dos page is folded */
+  looseCollapsed?: boolean;
   fx: Fx[];
   popups: Popup[];
 }
