@@ -316,6 +316,7 @@ export function Board({ page }: { page: BoardPage }) {
             title="Dailies"
             count={dueCount}
             addLabel="daily"
+            flat
             onQuickAdd={quick("daily")}
             onAdd={open("daily")}
             tabs={<Tabs value={dailyTab} onChange={setDailyTab} options={[["due", "Due today"], ["all", "All"]]} />}
