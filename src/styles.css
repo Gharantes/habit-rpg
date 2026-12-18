@@ -643,6 +643,9 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
   .todo-pane.done { border-left: 1px solid var(--line); padding-left: 32px; }
   .todo-pane-title { display: flex; padding-left: 22px; }
   .todo-tabs { display: none; }
+  /* plain-head only holds the to-do tabs and ＋; the ＋ moves into the Active title here */
+  .plain-head { display: none; }
+  .pane-new { margin-left: auto; padding: 0; font-size: 13px; text-transform: none; letter-spacing: 0; font-weight: 500; }
   .todo-pane .tlist { max-width: none; }
 }
 

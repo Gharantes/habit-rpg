@@ -335,6 +335,11 @@ export function Board({ page }: { page: BoardPage }) {
                   <h3 className="todo-pane-title">
                     {tab === "active" ? "Active" : "Completed"}{" "}
                     <span className="tsec-count">{todos.filter((t) => t.done === (tab === "done")).length}</span>
+                    {tab === "active" && (
+                      <button className="tadd pane-new" onClick={open("todo")} title="New to-do (full editor)">
+                        ＋ New to-do
+                      </button>
+                    )}
                   </h3>
                   <TodoList
                     tab={tab}
