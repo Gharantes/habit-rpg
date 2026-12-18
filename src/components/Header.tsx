@@ -3,7 +3,7 @@ import { RANK_OF, multipliers, xpToNext } from "../game";
 import { useAiImage } from "../ai/images";
 import { Bar } from "./ui";
 
-export type View = "habits" | "dailies" | "todos" | "rewards" | "hero" | "battle" | "status" | "analytics" | "settings";
+export type View = "habits" | "dailies" | "todos" | "rewards" | "hero" | "items" | "battle" | "status" | "analytics" | "settings";
 
 export const NAV: [View, string][] = [
   ["habits", "🔁 Habits"],
@@ -11,6 +11,7 @@ export const NAV: [View, string][] = [
   ["todos", "📝 To-Dos"],
   ["rewards", "🎁 Rewards"],
   ["hero", "🛡️ Hero"],
+  ["items", "🗂️ Items"],
   ["battle", "🐉 Battle"],
   ["status", "📊 Status"],
   ["analytics", "📈 Analytics"],

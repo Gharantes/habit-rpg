@@ -3,6 +3,7 @@ import { Board } from "./components/Board";
 import { AnalyticsView } from "./components/AnalyticsView";
 import { BattleView } from "./components/BattleView";
 import { HeroView } from "./components/HeroView";
+import { ItemManager } from "./components/ItemManager";
 import { PopupLayer } from "./components/PopupLayer";
 import { AiWatcher } from "./components/AiHero";
 import { StatusView } from "./components/StatusView";
@@ -86,6 +87,7 @@ export default function App() {
         <main className="content">
           {(view === "habits" || view === "dailies" || view === "todos" || view === "rewards") && <Board key={view} page={view} />}
           {view === "hero" && <HeroView />}
+          {view === "items" && <ItemManager />}
           {view === "battle" && <BattleView />}
           {view === "status" && <StatusView />}
           {view === "analytics" && <AnalyticsView />}

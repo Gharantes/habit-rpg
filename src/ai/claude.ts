@@ -109,11 +109,17 @@ const SLOT_HINT: Record<Slot, string> = {
   offhand: "something held or worn on the off hand (shield, book, lantern, orb)",
 };
 
-export function expandItem(ai: AiSettings, family: Family, slot: Slot, name: string, description: string) {
+const KIND_HINT = {
+  consumable: "a consumable item (potion, food, scroll, charm) that is used up",
+  material: "a crafting material (ore, cloth, gem, monster part)",
+};
+
+/** `what` is the equipment slot, or "consumable" / "material" for other items. */
+export function expandItem(ai: AiSettings, family: Family, what: Slot | keyof typeof KIND_HINT, name: string, description: string) {
   return ask(
     ai,
     `You write prompts for a local anime/cartoon image model for an RPG's equipment. Write in ${STYLE_GUIDE[family]}
-The item is ${SLOT_HINT[slot]}. Keep the player's idea, add useful visual detail, keep each field under ~20 tags. No NSFW content.`,
+The item is ${what in KIND_HINT ? KIND_HINT[what as keyof typeof KIND_HINT] : SLOT_HINT[what as Slot]}. Keep the player's idea, add useful visual detail, keep each field under ~20 tags. No NSFW content.`,
     `Item name (may be empty): ${name || "(none)"}\nPlayer's description:\n${description}`,
     Item,
   );

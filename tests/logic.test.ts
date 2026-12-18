@@ -121,7 +121,7 @@ assert.ok(b.achievements.boss1);
 // ---- Items: craft, equip, use.
 let it = quiet(s);
 it.character.inventory.dust = 3;
-it = reducer(it, { type: "craft", recipeId: "r_potion" });
+it = reducer(it, { type: "craft", itemId: "potion" });
 assert.equal(it.character.inventory.potion, 4);
 assert.equal(it.character.inventory.dust, undefined);
 it.character.inventory.spear = 1;

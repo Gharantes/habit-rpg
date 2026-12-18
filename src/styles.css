@@ -633,3 +633,21 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
   .todo-tabs { display: none; }
   .todo-pane .tlist { max-width: none; }
 }
+
+/* ------------------------------------------------------------ item manager */
+.faint { color: var(--faint); }
+.item-manager { max-width: 1200px; }
+.im-toolbar { margin-bottom: 12px; }
+.im-search { width: 200px; }
+.im-table { display: flex; flex-direction: column; gap: 4px; }
+.im-row { display: grid; grid-template-columns: 36px minmax(220px, 2.4fr) 100px 80px 130px minmax(120px, 1.3fr) 70px; gap: 12px; align-items: center; padding: 6px 10px; border-radius: 8px; background: #1c1c1c; border: 1px solid #2a2a2a; cursor: pointer; font-size: 13px; }
+.im-row:hover { background: #242424; }
+.im-row.dim { cursor: default; opacity: 0.75; }
+.im-row.im-head { background: none; border: none; cursor: default; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); padding-top: 0; padding-bottom: 0; }
+.im-name { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; min-width: 0; }
+.im-name .hint { flex-basis: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.im-recipe { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; }
+.im-stat { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
+.im-stat input.num { width: 70px; }
+.im-recipe-edit { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding: 10px; background: #1a1a1a; border: 1px solid #2c2c2c; border-radius: 8px; }
+.forge .forge-preview .field textarea, .forge .forge-preview .field select { width: 100%; }

@@ -1,4 +1,4 @@
-import { ITEMS, ITEM_LIST, RECIPES, registerItems, type ItemDef } from "./data/items";
+import { ITEMS, ITEM_LIST, applyCatalog, baseItem, isBuiltIn, isLive, marketMode, type ItemDef } from "./data/items";
 import { ACHIEVEMENTS, BOSSES, MONSTERS, RANKS, rankProgress } from "./data/world";
 import type {
   AiLook,
@@ -263,6 +263,7 @@ function maybeDrop(s: GameState, d: Difficulty, rnd = Math.random) {
   if (rnd() > DIFFICULTIES[d].drop) return;
   const roll = rnd();
   const id = roll < 0.55 ? "dust" : roll < 0.7 ? "cloth" : roll < 0.82 ? "hide" : roll < 0.94 ? "ore" : "crystal";
+  if (!isLive(id)) return;
   addItem(s, id);
   fx(s, `${ITEMS[id].icon} Found ${ITEMS[id].name}`, "item");
 }
@@ -319,12 +320,13 @@ function damageBoss(s: GameState, amount: number) {
   s.stats.bossesDefeated++;
   const g = Math.round(boss.gold * combatStats(s).goldBonus);
   grant(s, { xp: boss.xp, gold: g, attrs: {}, skills: {} }, 1);
-  for (const id of boss.loot) addItem(s, id);
+  const bossLoot = boss.loot.filter(isLive);
+  for (const id of bossLoot) addItem(s, id);
   log(s, "🏆", `Defeated ${boss.name}!`);
   s.popups.push({
     kind: "loot",
     title: `${boss.emoji} ${boss.name} defeated!`,
-    lines: [`+${boss.xp} XP`, `+${g} gold`, ...boss.loot.map((id) => `${ITEMS[id].icon} ${ITEMS[id].name}`)],
+    lines: [`+${boss.xp} XP`, `+${g} gold`, ...bossLoot.map((id) => `${ITEMS[id].icon} ${ITEMS[id].name}`)],
   });
   s.boss = null;
 }
@@ -343,7 +345,9 @@ function seeded(seed: string) {
 
 export function stockMarket(s: GameState, today: string) {
   const rnd = seeded(today + s.character.rank);
-  const pool = ITEM_LIST.filter((i) => (i.minRank ?? 0) <= s.character.rank && i.rarity !== "legendary");
+  const open = ITEM_LIST.filter((i) => (i.minRank ?? 0) <= s.character.rank);
+  const always = open.filter((i) => marketMode(i) === "always").map((i) => i.id);
+  const pool = open.filter((i) => marketMode(i) === "random");
   const consumables = pool.filter((i) => i.kind === "consumable");
   const others = pool.filter((i) => i.kind !== "consumable");
   const pick = (arr: typeof pool, n: number) => {
@@ -352,7 +356,7 @@ export function stockMarket(s: GameState, today: string) {
     while (out.length < n && a.length) out.push(a.splice(Math.floor(rnd() * a.length), 1)[0].id);
     return out;
   };
-  s.market = { date: today, items: [...pick(consumables, 3), ...pick(others, 5)] };
+  s.market = { date: today, items: [...always, ...pick(consumables, 3), ...pick(others, 5)] };
 }
 
 export const marketPrice = (id: string) => Math.round(ITEMS[id].price * 1.25);
@@ -466,6 +470,12 @@ export type Action =
   /** show an already generated outfit picture */
   | { type: "aiShow"; outfitKey: string }
   | { type: "addCustomItem"; item: ItemDef; equip?: boolean }
+  /** create or edit an item in the catalog (built-ins are stored as an edited copy) */
+  | { type: "saveItem"; item: ItemDef; give?: boolean }
+  /** remove an item from the world: catalog, bag, equipment and other recipes */
+  | { type: "deleteItem"; id: string }
+  /** undo edits to / deletion of a built-in item */
+  | { type: "resetItem"; id: string }
   | { type: "updateSettings"; patch: Partial<Settings> }
   | { type: "saveAttribute"; attr: Attribute }
   | { type: "deleteAttribute"; id: string }
@@ -478,7 +488,7 @@ export type Action =
   | { type: "useItem"; itemId: string }
   | { type: "sellItem"; itemId: string }
   | { type: "buyMarket"; itemId: string }
-  | { type: "craft"; recipeId: string }
+  | { type: "craft"; itemId: string }
   | { type: "startBoss"; bossId: string }
   | { type: "abandonBoss" }
   | { type: "battleStart" }
@@ -728,7 +738,7 @@ export function reducer(state: GameState, action: Action): GameState {
     case "addCustomItem": {
       const it = { ...action.item, custom: true };
       s.customItems = [...(s.customItems ?? []).filter((x) => x.id !== it.id), it];
-      registerItems([it]);
+      applyCatalog(s.customItems, s.deletedItems);
       if (action.equip && it.slot) {
         const old = c.equipment[it.slot];
         if (old) c.inventory[old] = (c.inventory[old] ?? 0) + 1;
@@ -737,6 +747,51 @@ export function reducer(state: GameState, action: Action): GameState {
         c.inventory[it.id] = (c.inventory[it.id] ?? 0) + 1;
       }
       log(s, it.icon, `Forged ${it.name}.`);
+      break;
+    }
+
+    case "saveItem": {
+      const it: ItemDef = { ...action.item, custom: isBuiltIn(action.item.id) ? undefined : true };
+      if (it.recipe) {
+        const mats = { ...it.recipe.mats };
+        delete mats[it.id]; // an item can't be its own ingredient
+        it.recipe = { ...it.recipe, mats };
+      }
+      s.customItems = [...(s.customItems ?? []).filter((x) => x.id !== it.id), it];
+      applyCatalog(s.customItems, s.deletedItems);
+      stockMarket(s, today);
+      if (action.give) addItem(s, it.id);
+      break;
+    }
+
+    case "deleteItem": {
+      const id = action.id;
+      if (!ITEMS[id]) break;
+      s.customItems = (s.customItems ?? []).filter((x) => x.id !== id);
+      if (isBuiltIn(id)) s.deletedItems = [...new Set([...(s.deletedItems ?? []), id])];
+      applyCatalog(s.customItems, s.deletedItems);
+      // other recipes lose it as an ingredient
+      for (const other of ITEM_LIST) {
+        if (!other.recipe?.mats[id]) continue;
+        const mats = { ...other.recipe.mats };
+        delete mats[id];
+        const edited = { ...other, recipe: { ...other.recipe, mats } };
+        s.customItems = [...s.customItems.filter((x) => x.id !== other.id), edited];
+      }
+      applyCatalog(s.customItems, s.deletedItems);
+      delete c.inventory[id];
+      for (const slot of Object.keys(c.equipment) as Slot[]) if (c.equipment[slot] === id) delete c.equipment[slot];
+      stockMarket(s, today);
+      break;
+    }
+
+    case "resetItem": {
+      const id = action.id;
+      if (!baseItem(id)) break;
+      s.customItems = (s.customItems ?? []).filter((x) => x.id !== id);
+      s.deletedItems = (s.deletedItems ?? []).filter((x) => x !== id);
+      applyCatalog(s.customItems, s.deletedItems);
+      stockMarket(s, today);
       break;
     }
 
@@ -876,8 +931,9 @@ export function reducer(state: GameState, action: Action): GameState {
     }
 
     case "craft": {
-      const r = RECIPES.find((x) => x.id === action.recipeId);
-      if (!r) break;
+      const it = ITEMS[action.itemId];
+      const r = it && isLive(it.id) ? it.recipe : undefined;
+      if (!r || !Object.keys(r.mats).every(isLive)) break;
       const ok = c.gold >= r.gold && Object.entries(r.mats).every(([id, n]) => (c.inventory[id] ?? 0) >= n);
       if (!ok) {
         fx(s, "Missing materials or gold", "bad");
@@ -885,9 +941,8 @@ export function reducer(state: GameState, action: Action): GameState {
       }
       c.gold -= r.gold;
       for (const [id, n] of Object.entries(r.mats)) addItem(s, id, -n);
-      addItem(s, r.result, r.qty);
+      addItem(s, it.id, r.qty);
       s.stats.itemsCrafted++;
-      const it = ITEMS[r.result];
       fx(s, `⚒️ Crafted ${r.qty > 1 ? r.qty + "× " : ""}${it.name}`, "item");
       log(s, "⚒️", `Crafted ${it.name}`);
       break;
@@ -921,17 +976,19 @@ export function reducer(state: GameState, action: Action): GameState {
         grant(s, r, 1);
         const loot: string[] = [];
         for (const [id, chance] of m.drops) {
-          if (Math.random() < chance) {
+          if (isLive(id) && Math.random() < chance) {
             addItem(s, id);
             loot.push(`${ITEMS[id].icon} ${ITEMS[id].name}`);
           }
         }
         // rare equipment drop
         if (Math.random() < 0.06) {
-          const pool = ITEM_LIST.filter((i) => i.kind === "equip" && (i.minRank ?? 0) <= c.rank + 1 && i.rarity !== "legendary");
+          const pool = ITEM_LIST.filter((i) => i.kind === "equip" && (i.minRank ?? 0) <= c.rank + 1 && marketMode(i) !== "off");
           const it = pool[Math.floor(Math.random() * pool.length)];
-          addItem(s, it.id);
-          loot.push(`${it.icon} ${it.name} (${it.rarity})`);
+          if (it) {
+            addItem(s, it.id);
+            loot.push(`${it.icon} ${it.name} (${it.rarity})`);
+          }
         }
         log(s, m.emoji, `Defeated ${m.name}.`);
         s.popups.push({ kind: "loot", title: `${m.emoji} ${m.name} defeated!`, lines: [`+${r.xp} XP`, `+${r.gold} gold`, ...loot] });

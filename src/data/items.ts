@@ -32,7 +32,22 @@ export interface ItemDef {
   look?: string;
   /** AI-generated icon file (custom items) */
   img?: string;
+  /** made by the player (not one of the built-in items) */
   custom?: boolean;
+  /** "always": in stock every day; "random": can be picked for the daily market; "off": never sold */
+  market?: MarketMode;
+  /** set when the item can be crafted */
+  recipe?: Recipe;
+}
+
+export type MarketMode = "off" | "random" | "always";
+
+export interface Recipe {
+  /** how many one craft makes */
+  qty: number;
+  gold: number;
+  /** ingredient item id -> count */
+  mats: Record<string, number>;
 }
 
 export const RARITY_COLOR: Record<Rarity, string> = {
@@ -106,40 +121,73 @@ const list: ItemDef[] = [
   { id: "goldbar", name: "Gold Ingot", icon: "🥇", kind: "material", rarity: "rare", price: 60, desc: "For gilding things that deserve it." },
 ];
 
-export const ITEMS: Record<string, ItemDef> = Object.fromEntries(list.map((i) => [i.id, i]));
-export const ITEM_LIST = list;
+const BASE_RECIPES: Record<string, Recipe> = {
+  potion: { qty: 2, gold: 5, mats: { dust: 3 } },
+  tonic: { qty: 1, gold: 10, mats: { dust: 4, crystal: 1 } },
+  scroll: { qty: 1, gold: 20, mats: { dust: 6, crystal: 1 } },
+  bigpotion: { qty: 1, gold: 15, mats: { potion: 2, fang: 1 } },
+  hood: { qty: 1, gold: 10, mats: { cloth: 3 } },
+  tunic: { qty: 1, gold: 10, mats: { cloth: 4 } },
+  boots: { qty: 1, gold: 20, mats: { hide: 4 } },
+  leather: { qty: 1, gold: 30, mats: { hide: 6, cloth: 2 } },
+  spear: { qty: 1, gold: 30, mats: { ore: 4, hide: 2 } },
+  staff: { qty: 1, gold: 30, mats: { crystal: 2, dust: 5 } },
+  barbuta: { qty: 1, gold: 40, mats: { ore: 5 } },
+  chainmail: { qty: 1, gold: 80, mats: { ore: 10, hide: 3 } },
+  longsword: { qty: 1, gold: 100, mats: { ore: 8, fang: 4, crystal: 1 } },
+  greaves: { qty: 1, gold: 60, mats: { ore: 7 } },
+  goldhelm: { qty: 1, gold: 150, mats: { goldbar: 3, ore: 6 } },
+  aegis: { qty: 1, gold: 200, mats: { goldbar: 4, scale: 2 } },
+  goldplate: { qty: 1, gold: 400, mats: { goldbar: 6, scale: 4, crystal: 3 } },
+};
+for (const it of list) if (BASE_RECIPES[it.id]) it.recipe = BASE_RECIPES[it.id];
 
-/** Adds player-made (AI) items to the lookup so the rest of the game treats them like any item. */
-export function registerItems(items: ItemDef[] | undefined) {
-  for (const it of items ?? []) ITEMS[it.id] = it;
+/** The built-in items as shipped, before any of the player's edits. */
+const BASE: Record<string, ItemDef> = Object.fromEntries(list.map((i) => [i.id, i]));
+export const isBuiltIn = (id: string) => id in BASE;
+export const baseItem = (id: string): ItemDef | undefined => BASE[id];
+
+/**
+ * Every item the game knows, by id. Deleted built-ins stay in here so old
+ * references (bosses, monster drops) still render; use ITEM_LIST or isLive()
+ * for what actually exists in the player's world.
+ */
+export const ITEMS: Record<string, ItemDef> = { ...BASE };
+/** The player's item catalog: built-ins (as edited) plus their own items, minus deleted ones. */
+export const ITEM_LIST: ItemDef[] = [...list];
+const deleted = new Set<string>();
+export const isLive = (id: string) => !!ITEMS[id] && !deleted.has(id);
+
+/**
+ * Rebuilds the catalog from the save: `overrides` holds the player's own items
+ * and their edited copies of built-ins (same id), `removed` the deleted built-ins.
+ */
+export function applyCatalog(overrides: ItemDef[] | undefined, removed: string[] | undefined) {
+  for (const k of Object.keys(ITEMS)) delete ITEMS[k];
+  Object.assign(ITEMS, BASE);
+  for (const it of overrides ?? []) ITEMS[it.id] = it;
+  deleted.clear();
+  for (const id of removed ?? []) if (BASE[id]) deleted.add(id);
+  ITEM_LIST.length = 0;
+  ITEM_LIST.push(...Object.values(ITEMS).filter((i) => !deleted.has(i.id)));
 }
 
-export interface Recipe {
-  id: string;
-  result: string;
-  qty: number;
-  gold: number;
-  mats: Record<string, number>;
-}
+/** How an item is sold; items without a setting keep the old rule (built-ins sell, legendaries and player items don't). */
+export const marketMode = (it: ItemDef): MarketMode => it.market ?? (it.custom || it.rarity === "legendary" ? "off" : "random");
 
-export const RECIPES: Recipe[] = [
-  { id: "r_potion", result: "potion", qty: 2, gold: 5, mats: { dust: 3 } },
-  { id: "r_tonic", result: "tonic", qty: 1, gold: 10, mats: { dust: 4, crystal: 1 } },
-  { id: "r_scroll", result: "scroll", qty: 1, gold: 20, mats: { dust: 6, crystal: 1 } },
-  { id: "r_bigpotion", result: "bigpotion", qty: 1, gold: 15, mats: { potion: 2, fang: 1 } },
-  { id: "r_hood", result: "hood", qty: 1, gold: 10, mats: { cloth: 3 } },
-  { id: "r_tunic", result: "tunic", qty: 1, gold: 10, mats: { cloth: 4 } },
-  { id: "r_boots", result: "boots", qty: 1, gold: 20, mats: { hide: 4 } },
-  { id: "r_leather", result: "leather", qty: 1, gold: 30, mats: { hide: 6, cloth: 2 } },
-  { id: "r_spear", result: "spear", qty: 1, gold: 30, mats: { ore: 4, hide: 2 } },
-  { id: "r_staff", result: "staff", qty: 1, gold: 30, mats: { crystal: 2, dust: 5 } },
-  { id: "r_barbuta", result: "barbuta", qty: 1, gold: 40, mats: { ore: 5 } },
-  { id: "r_chainmail", result: "chainmail", qty: 1, gold: 80, mats: { ore: 10, hide: 3 } },
-  { id: "r_longsword", result: "longsword", qty: 1, gold: 100, mats: { ore: 8, fang: 4, crystal: 1 } },
-  { id: "r_greaves", result: "greaves", qty: 1, gold: 60, mats: { ore: 7 } },
-  { id: "r_goldhelm", result: "goldhelm", qty: 1, gold: 150, mats: { goldbar: 3, ore: 6 } },
-  { id: "r_aegis", result: "aegis", qty: 1, gold: 200, mats: { goldbar: 4, scale: 2 } },
-  { id: "r_goldplate", result: "goldplate", qty: 1, gold: 400, mats: { goldbar: 6, scale: 4, crystal: 3 } },
-];
+/** Items that can be crafted, with a recipe whose ingredients all still exist. */
+export const craftable = () => ITEM_LIST.filter((i) => i.recipe && Object.keys(i.recipe.mats).every(isLive));
+
+export function statLine(it: ItemDef) {
+  const s = it.stats ?? {};
+  const parts = [
+    s.atk && `+${s.atk} ATK`,
+    s.mag && `+${s.mag} MAG`,
+    s.def && `+${s.def} DEF`,
+    s.hp && `+${s.hp} HP`,
+    s.crit && `+${s.crit}% CRIT`,
+  ].filter(Boolean);
+  return parts.join(" · ");
+}
 
 export const STARTER_EQUIPMENT = { weapon: "dagger", torso: "shirt", legs: "pants", feet: "shoes" } as const;

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { registerItems } from "./data/items";
+import { applyCatalog } from "./data/items";
 import { makeInitialState } from "./seed";
 import type { Daily, GameState } from "./types";
 
@@ -75,11 +75,12 @@ export function normalize(raw: unknown): GameState {
     achievements: { ...(r.achievements ?? {}) },
     market: r.market && Array.isArray(r.market.items) ? r.market : d.market,
     customItems: Array.isArray(r.customItems) ? r.customItems : [],
+    deletedItems: Array.isArray(r.deletedItems) ? r.deletedItems : [],
     todoSections: Array.isArray(r.todoSections) ? r.todoSections : [],
     fx: [],
     popups: [],
   };
-  registerItems(s.customItems);
+  applyCatalog(s.customItems, s.deletedItems);
   s.character.attrs = { ...(rc.attrs ?? {}) };
   s.character.skillXp = { ...(rc.skillXp ?? {}) };
   for (const a of s.attributes) s.character.attrs[a.id] ??= 0;

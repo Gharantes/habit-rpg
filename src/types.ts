@@ -287,8 +287,10 @@ export interface GameState {
   achievements: Record<string, number>;
   /** date key the market was last stocked, and what it holds */
   market: { date: string; items: string[] };
-  /** equipment the player designed with AI */
+  /** the player's own items, plus their edited copies of built-in items (same id) */
   customItems?: ItemDef[];
+  /** built-in item ids the player deleted */
+  deletedItems?: string[];
   /** headings on the To-Dos page, in display order */
   todoSections?: TodoSection[];
   fx: Fx[];

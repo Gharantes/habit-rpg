@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useGame } from "../context";
-import { ITEMS, RARITY_COLOR, RECIPES, type ItemDef } from "../data/items";
+import { ITEMS, RARITY_COLOR, craftable, statLine, type ItemDef } from "../data/items";
 import { combatStats, marketPrice, sellPrice } from "../game";
 import type { Slot } from "../types";
 import { ItemIcon } from "./ItemIcon";
-import { AiHeroPanel, ForgeModal } from "./AiHero";
+import { AiHeroPanel } from "./AiHero";
+import { ItemEditor, newItem } from "./ItemManager";
 import { Modal } from "./ui";
 
 const SLOTS: [Slot, string, string][] = [
@@ -15,18 +16,6 @@ const SLOTS: [Slot, string, string][] = [
   ["weapon", "Weapon", "🗡️"],
   ["offhand", "Off-hand", "🛡️"],
 ];
-
-function statLine(it: ItemDef) {
-  const s = it.stats ?? {};
-  const parts = [
-    s.atk && `+${s.atk} ATK`,
-    s.mag && `+${s.mag} MAG`,
-    s.def && `+${s.def} DEF`,
-    s.hp && `+${s.hp} HP`,
-    s.crit && `+${s.crit}% CRIT`,
-  ].filter(Boolean);
-  return parts.join(" · ");
-}
 
 const STAT_KEYS: [keyof NonNullable<ItemDef["stats"]>, string, string][] = [
   ["atk", "ATK", ""],
@@ -204,13 +193,11 @@ export function HeroView() {
           ))}
         </div>
 
-        {tab === "inventory" && (
-          <div className="row" style={{ justifyContent: "flex-end", marginBottom: 6 }}>
-            <button className="btn small" onClick={() => setForge(true)}>
-              ⚒️ Forge an item with AI
-            </button>
-          </div>
-        )}
+        <div className="row" style={{ justifyContent: "flex-end", marginBottom: 6 }}>
+          <button className="btn small" onClick={() => setForge(true)} title="Create a new item; manage all items in the Items tab">
+            ⚒️ Forge an item with AI
+          </button>
+        </div>
         {tab === "inventory" &&
           (inv.length ? (
             kinds.map(([k, label]) => {
@@ -251,12 +238,13 @@ export function HeroView() {
 
         {tab === "crafting" && (
           <div className="recipes">
-            {RECIPES.map((r) => {
-              const it = ITEMS[r.result];
+            {!craftable().length && <p className="empty">Nothing can be crafted. Give items a recipe in the Items tab.</p>}
+            {craftable().map((it) => {
+              const r = it.recipe!;
               const ok = c.gold >= r.gold && Object.entries(r.mats).every(([id, n]) => (c.inventory[id] ?? 0) >= n);
               return (
-                <div key={r.id} className={`recipe ${ok ? "" : "dim"}`}>
-                  <ItemIcon id={r.result} size={36} bodyType={c.appearance.bodyType} />
+                <div key={it.id} className={`recipe ${ok ? "" : "dim"}`}>
+                  <ItemIcon id={it.id} size={36} bodyType={c.appearance.bodyType} />
                   <div className="grow">
                     <div>
                       <b style={{ color: RARITY_COLOR[it.rarity] }}>{it.name}</b>
@@ -274,7 +262,7 @@ export function HeroView() {
                       <span className={`mat ${c.gold >= r.gold ? "ok" : ""}`}>💰 {r.gold}</span>
                     </div>
                   </div>
-                  <button className="btn small primary" disabled={!ok} onClick={() => dispatch({ type: "craft", recipeId: r.id })}>
+                  <button className="btn small primary" disabled={!ok} onClick={() => dispatch({ type: "craft", itemId: it.id })}>
                     Craft
                   </button>
                 </div>
@@ -285,7 +273,7 @@ export function HeroView() {
       </section>
 
       {open && <ItemModal id={open} onClose={() => setOpen(null)} />}
-      {forge && <ForgeModal onClose={() => setForge(false)} />}
+      {forge && <ItemEditor item={newItem()} isNew onClose={() => setForge(false)} />}
     </div>
   );
 }
