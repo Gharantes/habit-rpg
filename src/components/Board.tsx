@@ -302,7 +302,7 @@ export function Board({ page }: { page: BoardPage }) {
           </div>}
         {page === "rewards" && shopTab === "crafting" && <Crafting />}
         {page === "habits" && (
-          <Column icon="🔁" title="Habits" count={habits.length} addLabel="habit" onQuickAdd={quick("habit")} onAdd={open("habit")}>
+          <Column icon="🔁" title="Habits" count={habits.length} addLabel="habit" flat onQuickAdd={quick("habit")} onAdd={open("habit")}>
             {habits.map((t) => (
               <HabitCard key={t.id} t={t} onEdit={edit(t)} />
             ))}
