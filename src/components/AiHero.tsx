@@ -165,7 +165,6 @@ export function AiHeroPanel() {
         )}
       </div>
       {showPrompt && ai?.lastPrompt && <p className="prompt-box">{ai.lastPrompt}</p>}
-      {comfy.alive === false && <ComfyOffline url={cfg.comfyUrl} launcher={cfg.launcher} />}
       {describe && <DescribeHeroModal models={comfy.models} onClose={() => setDescribe(false)} />}
     </>
   );
@@ -198,8 +197,6 @@ export function DescribeHeroModal({ models, onClose }: { models: string[]; onClo
   const cfg = aiSettings(state);
   const ai = state.character.ai;
   const [desc, setDesc] = useState(ai?.description ?? "");
-  const [gender, setGender] = useState(ai?.gender ?? "");
-  const [age, setAge] = useState(ai?.age ? String(ai.age) : "");
   const [model, setModel] = useState(ai?.model || models.find((m) => familyOf(m) === "animagine") || models[0] || "");
   const [tags, setTags] = useState(ai?.tags ?? "");
   const [base, setBase] = useState(ai?.base ?? { top: "", bottom: "", shoes: "" });
@@ -215,7 +212,7 @@ export function DescribeHeroModal({ models, onClose }: { models: string[]; onClo
     }
     setBusy(true);
     try {
-      const r = await expandCharacter(cfg, familyOf(model), [gender && `Gender: ${gender}`, age && `Age: ${age}`, desc].filter(Boolean).join("\n"));
+      const r = await expandCharacter(cfg, familyOf(model), [ai?.gender && `Gender: ${ai.gender}`, ai?.age && `Age: ${ai.age}`, desc].filter(Boolean).join("\n"));
       setTags(r.tags);
       setBase({ top: r.top, bottom: r.bottom, shoes: r.shoes });
     } catch (e) {
@@ -231,8 +228,6 @@ export function DescribeHeroModal({ models, onClose }: { models: string[]; onClo
       type: "setAi",
       patch: {
         description: desc,
-        gender: gender || undefined,
-        age: Math.max(0, Math.round(Number(age))) || undefined,
         tags: tags || desc,
         base: { ...base, shoes: "bare feet" },
         model,
@@ -264,20 +259,6 @@ export function DescribeHeroModal({ models, onClose }: { models: string[]; onClo
         </>
       }
     >
-      <div className="row gap wrap">
-        <div className="field grow">
-          <label>Gender</label>
-          <select value={gender} onChange={(e) => setGender(e.target.value)}>
-            <option value="">Not set</option>
-            <option value="male">Male</option>
-            <option value="female">Female</option>
-          </select>
-        </div>
-        <div className="field">
-          <label>Age</label>
-          <input type="number" min={0} value={age} onChange={(e) => setAge(e.target.value)} placeholder="e.g. 24" style={{ width: 90 }} />
-        </div>
-      </div>
       <div className="field">
         <label>In your own words</label>
         <textarea rows={4} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="e.g. a slim, cheeky young guy with messy white hair, sleepy blue eyes, a little smug" />

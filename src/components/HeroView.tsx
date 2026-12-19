@@ -120,17 +120,14 @@ function ItemModal({ id, onClose }: { id: string; onClose: () => void }) {
 
 /** Fold-out card beside the hero picture: gender, age and description, editable in the describe dialog. */
 function HeroDetails() {
-  const { state } = useGame();
+  const { state, dispatch } = useGame();
   const ai = state.character.ai;
   // polled here too so the dialog has the model list ready when it opens
   const comfy = useComfy(aiSettings(state).comfyUrl);
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState(false);
-  const rows: [string, string | number | undefined][] = [
-    ["Gender", ai?.gender && ai.gender[0].toUpperCase() + ai.gender.slice(1)],
-    ["Age", ai?.age],
-    ["Description", ai?.description],
-  ];
+  // saved as you change them; no reset, so the picture stays until you redraw from the dialog
+  const set = (patch: { gender?: string; age?: number }) => dispatch({ type: "setAi", patch });
   return (
     <div className="hero-extra">
       <button className="btn small" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
@@ -138,12 +135,28 @@ function HeroDetails() {
       </button>
       {open && (
         <div className="hero-extra-body">
-          {rows.map(([label, v]) => (
-            <div key={label}>
-              <div className="slot-label">{label}</div>
-              <div className={v ? "hero-extra-val" : "muted"}>{v || "Not set"}</div>
-            </div>
-          ))}
+          <label className="hero-extra-field">
+            <span className="slot-label">Gender</span>
+            <select value={ai?.gender ?? ""} onChange={(e) => set({ gender: e.target.value || undefined })}>
+              <option value="">Not set</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </label>
+          <label className="hero-extra-field">
+            <span className="slot-label">Age</span>
+            <input
+              type="number"
+              min={0}
+              value={ai?.age ?? ""}
+              placeholder="Not set"
+              onChange={(e) => set({ age: Math.max(0, Math.round(Number(e.target.value))) || undefined })}
+            />
+          </label>
+          <div>
+            <div className="slot-label">Description</div>
+            <div className={ai?.description ? "hero-extra-val" : "muted"}>{ai?.description || "Not set"}</div>
+          </div>
           <button className="btn small" onClick={() => setEdit(true)}>
             ✍️ Edit
           </button>
