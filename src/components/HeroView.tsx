@@ -300,6 +300,8 @@ export function Crafting() {
       {craftable().map((it) => {
         const r = it.recipe!;
         const ok = c.gold >= r.gold && Object.entries(r.mats).every(([id, n]) => (c.inventory[id] ?? 0) >= n);
+        const worn = it.slot && c.equipment[it.slot] ? ITEMS[c.equipment[it.slot]!] : undefined;
+        const diff = it.kind === "equip" ? statDiff(it, worn) : [];
         return (
           <div key={it.id} className={`recipe ${ok ? "" : "dim"}`}>
             <ItemIcon id={it.id} size={36} bodyType={c.appearance.bodyType} />
@@ -319,6 +321,24 @@ export function Crafting() {
                 })}
                 <span className={`mat ${c.gold >= r.gold ? "ok" : ""}`}>💰 {r.gold}</span>
               </div>
+              {it.kind === "equip" && (
+                <div className="compare">
+                  <span className="hint">vs {worn ? worn.name : "empty slot"}:</span>
+                  {worn?.id === it.id ? (
+                    <span className="muted">already equipped</span>
+                  ) : diff.length ? (
+                    diff.map((x) => (
+                      <span key={x.label} className={x.d > 0 ? "good" : "bad"}>
+                        {x.d > 0 ? "▲ +" : "▼ "}
+                        {x.d}
+                        {x.unit} {x.label}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="muted">No stat change</span>
+                  )}
+                </div>
+              )}
             </div>
             <button className="btn small primary" disabled={!ok} onClick={() => dispatch({ type: "craft", itemId: it.id })}>
               Craft
