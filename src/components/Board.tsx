@@ -412,9 +412,6 @@ export function Board({ page }: { page: BoardPage }) {
             flat
             count={state.shop.length}
           >
-            <div className="purse">
-              💰 <b>{state.character.gold}</b> gold to spend on real-life treats
-            </div>
             {state.shop.map((r) => (
               <ShopCard key={r.id} r={r} />
             ))}
