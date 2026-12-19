@@ -507,6 +507,15 @@ function StreaksDialog({ dailies, onClose }: { dailies: Daily[]; onClose: () => 
               <tr key={t.id}>
                 <td className="streak-name">{t.title}</td>
                 {week.map((d) => {
+                  if (perClick(t)) {
+                    // tap-counted dailies keep a per-day count, not history
+                    const n = t.counts[d] ?? 0;
+                    return (
+                      <td key={d}>
+                        <span className={`pip ${!n ? (d === today && !t.negative ? "pending" : "rest") : t.negative ? "miss" : "done"}`}>{n || ""}</span>
+                      </td>
+                    );
+                  }
                   const done = t.history.includes(d);
                   const due = d >= gameToday(state.settings, t.createdAt) && isDueOn(t, d);
                   const cls = done ? "done" : !due ? "rest" : d === today ? "pending" : "miss";
@@ -516,8 +525,8 @@ function StreaksDialog({ dailies, onClose }: { dailies: Daily[]; onClose: () => 
                     </td>
                   );
                 })}
-                <td className="num-cell">{t.streak}</td>
-                <td className="num-cell muted">{t.bestStreak}</td>
+                <td className="num-cell">{perClick(t) ? "–" : t.streak}</td>
+                <td className="num-cell muted">{perClick(t) ? "–" : t.bestStreak}</td>
               </tr>
             ))}
           </tbody>
