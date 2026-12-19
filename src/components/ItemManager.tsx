@@ -12,6 +12,7 @@ import { RANKS } from "../data/world";
 import { newShopItem, uid } from "../game";
 import type { ShopItem, Slot } from "../types";
 import { ComfyOffline, JobBar, ModelSelect } from "./AiHero";
+import { Tabs } from "./Board";
 import { ItemIcon } from "./ItemIcon";
 import { ShopEditor } from "./ShopEditor";
 import { Modal } from "./ui";
@@ -283,7 +284,7 @@ export function ItemEditor({ item, isNew, onClose }: { item: ItemDef; isNew: boo
       }
     >
       <div className="forge">
-        <AiLookPanel it={it} patch={patch} />
+        <IconPanel it={it} patch={patch} />
         <div className="grow">
           {/* ---------------- basics */}
           <div className="row gap wrap">
@@ -516,9 +517,9 @@ function RecipeEditor({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>)
   );
 }
 
-/** Left column: the icon, and drawing a new one with Claude + ComfyUI. */
-/** Click on the item's picture: pick your own image, or an emoji. */
+/** Click on the item's picture: your own image, an emoji, or one drawn with Claude + ComfyUI. */
 function IconPicker({ it, patch, onClose }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; onClose: () => void }) {
+  const [tab, setTab] = useState<"picture" | "emoji" | "ai">("picture");
   const [err, setErr] = useState("");
   const upload = async (file: File | undefined) => {
     if (!file) return;
@@ -540,20 +541,45 @@ function IconPicker({ it, patch, onClose }: { it: ItemDef; patch: (p: Partial<It
   };
   return (
     <Modal title="Item icon" onClose={onClose}>
-      <div className="field">
-        <label>Your own picture</label>
-        <input type="file" accept="image/*" onChange={(e) => upload(e.target.files?.[0])} />
-      </div>
-      <div className="field">
-        <label>Or an emoji</label>
-        <input autoFocus value={it.icon} maxLength={4} onChange={(e) => patch({ icon: e.target.value, img: undefined })} style={{ width: 70, textAlign: "center", fontSize: 24 }} />
-      </div>
+      <Tabs value={tab} onChange={setTab} options={[["picture", "Picture"], ["emoji", "Emoji"], ["ai", "Draw with AI"]]} />
+      {tab === "picture" && (
+        <div className="field">
+          <label>Your own picture</label>
+          <input type="file" accept="image/*" onChange={(e) => upload(e.target.files?.[0])} />
+        </div>
+      )}
+      {tab === "emoji" && (
+        <div className="field">
+          <label>Emoji</label>
+          <input autoFocus value={it.icon} maxLength={4} onChange={(e) => patch({ icon: e.target.value, img: undefined })} style={{ width: 70, textAlign: "center", fontSize: 24 }} />
+        </div>
+      )}
+      {tab === "ai" && <AiDraw it={it} patch={patch} />}
       {err && <p className="hint warn">{err}</p>}
     </Modal>
   );
 }
 
-function AiLookPanel({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void }) {
+/** Left column: the icon; click it to upload, pick an emoji or draw one with AI. */
+function IconPanel({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void }) {
+  const [picking, setPicking] = useState(false);
+  const preview = useAiImage(it.img);
+  return (
+    <div className="forge-preview">
+      <button className="forge-pick" onClick={() => setPicking(true)} title="Change the icon">
+        {preview ? <img src={preview} alt="" /> : <span>{it.sprite ? <ItemIcon id={it.id} size={120} /> : <span style={{ fontSize: 72 }}>{it.icon || "＋"}</span>}</span>}
+      </button>
+      {picking && <IconPicker it={it} patch={patch} onClose={() => setPicking(false)} />}
+      {it.img && (
+        <button className="btn small ghost" onClick={() => patch({ img: undefined })}>
+          Remove picture
+        </button>
+      )}
+    </div>
+  );
+}
+
+function AiDraw({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void }) {
   const { state } = useGame();
   const cfg = aiSettings(state);
   const comfy = useComfy(cfg.comfyUrl);
@@ -563,8 +589,6 @@ function AiLookPanel({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) 
   const [model, setModel] = useState(cfg.iconModel);
   const [step, setStep] = useState<"" | "claude" | "draw">("");
   const [err, setErr] = useState("");
-  const [picking, setPicking] = useState(false);
-  const preview = useAiImage(it.img);
   const ckpt = model || comfy.models.find((m) => familyOf(m) === "sd15") || comfy.models[0] || "";
   const busy = step !== "" || (!!job && !job.done && !job.error);
   const what = it.kind === "equip" ? (it.slot ?? "torso") : it.kind;
@@ -611,23 +635,14 @@ function AiLookPanel({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) 
   };
 
   return (
-    <div className="forge-preview">
-      <button className="forge-pick" onClick={() => setPicking(true)} title="Change the icon">
-        {preview ? <img src={preview} alt="" /> : <span>{it.sprite ? <ItemIcon id={it.id} size={120} /> : <span style={{ fontSize: 72 }}>{it.icon || "＋"}</span>}</span>}
-      </button>
-      {picking && <IconPicker it={it} patch={patch} onClose={() => setPicking(false)} />}
+    <div className="col-list">
       {it.img && (
-        <div className="row gap">
-          <button className="btn small" disabled={busy || !comfy.alive || !prompt} onClick={() => draw(prompt)} title={prompt ? "" : "Create once first"}>
-            🎲 Redraw
-          </button>
-          <button className="btn small ghost" onClick={() => patch({ img: undefined })}>
-            Remove picture
-          </button>
-        </div>
+        <button className="btn small" disabled={busy || !comfy.alive || !prompt} onClick={() => draw(prompt)} title={prompt ? "" : "Create once first"}>
+          🎲 Redraw
+        </button>
       )}
       <div className="field" style={{ width: "100%" }}>
-        <label>Draw it with AI</label>
+        <label>Describe it</label>
         <textarea rows={3} value={desc} onChange={(e) => (setDesc(e.target.value), setPrompt(""))} placeholder="e.g. an oversized black hoodie with a silver moon print" />
       </div>
       <div className="field" style={{ width: "100%" }}>

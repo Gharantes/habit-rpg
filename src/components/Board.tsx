@@ -92,7 +92,7 @@ function Column({
   );
 }
 
-function Tabs<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+export function Tabs<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
     <div className="tabs-mini">
       {options.map(([v, label]) => (
