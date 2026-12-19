@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { startBattle, takeTurn } from "../src/battle";
 import { MONSTERS } from "../src/data/world";
-import { addDays, attrLevel, cron, gameToday, isDueOn, questComplete, reducer, skillLevel, xpToNext } from "../src/game";
+import { addDays, attrLevel, cron, gameToday, isDueOn, reducer, skillLevel, xpToNext } from "../src/game";
 import { makeInitialState } from "../src/seed";
 import { normalize, serialize } from "../src/storage";
 import type { Daily, GameState, Todo } from "../src/types";
@@ -34,14 +34,28 @@ assert.equal(s.character.energy, 6, "re-checking doesn't farm energy");
 
 // ---- Habits: level up grants stat points.
 const water = s.tasks.find((t) => t.title.startsWith("Drink"))!;
-for (let i = 0; i < 10; i++) s = reducer(s, { type: "habit", id: water.id, dir: "up" });
+for (let i = 0; i < 10; i++) s = reducer(s, { type: "dailyStep", id: water.id, delta: 1 });
 assert.equal(s.character.level, 2);
 assert.equal(s.character.xp, 120 - xpToNext(1));
 assert.equal(s.character.statPoints, 3);
 assert.ok(s.popups.some((p) => p.kind === "levelUp"));
 const doom = s.tasks.find((t) => t.title === "Doomscrolling")!;
-s = reducer(s, { type: "habit", id: doom.id, dir: "down" });
+assert.equal((s.tasks.find((t) => t.id === water.id) as Daily).counts[today], 10);
+s = reducer(s, { type: "dailyStep", id: doom.id, delta: 1 });
 assert.equal(s.character.hp, 47);
+assert.equal(s.stats.habitDowns, 1);
+s = reducer(s, { type: "dailyStep", id: doom.id, delta: -1 });
+assert.equal(s.character.hp, 50, "undo restores HP");
+const before = s;
+s = reducer(s, { type: "dailyStep", id: doom.id, delta: -1 });
+assert.equal(s.character.hp, before.character.hp, "undo at 0 is a no-op");
+assert.equal(s.character.xp, before.character.xp);
+s = reducer(s, { type: "saveTask", task: { ...(s.tasks.find((t) => t.id === doom.id) as Daily), target: 1 } });
+s = reducer(s, { type: "dailyStep", id: doom.id, delta: 1 });
+s = reducer(s, { type: "dailyStep", id: doom.id, delta: 1 });
+assert.equal(s.character.hp, 47, "capped negative stops at target");
+s = reducer(s, { type: "dailyStep", id: doom.id, delta: -1 });
+s = reducer(s, { type: "saveTask", task: { ...(s.tasks.find((t) => t.id === doom.id) as Daily), target: 0 } });
 
 // ---- Stat points.
 s = reducer(s, { type: "allocate", attrId: "str" });
@@ -69,10 +83,9 @@ const weekly = { ...read, schedule: { type: "weekly" as const, days: [1] } };
 assert.ok(isDueOn(weekly, "2026-12-07")); // a Monday
 assert.ok(!isDueOn(weekly, "2026-12-08"));
 
-// ---- Next day: missed dailies + failed daily quest -> damage & penalty.
+// ---- Next day: missed dailies -> damage.
 const st = structuredClone(quiet(s));
 st.lastCron = yesterday;
-st.dailyQuest.today = { date: yesterday, manual: {}, claimed: false };
 for (const t of st.tasks) {
   t.createdAt -= 3 * 86_400_000;
   if (t.kind !== "daily") continue;
@@ -81,31 +94,18 @@ for (const t of st.tasks) {
 }
 const hpBefore = st.character.hp;
 cron(st);
-assert.equal(st.character.hp, hpBefore - 4 - 10, "2+2 for dailies, 10 for the quest");
-assert.ok(st.penalty, "penalty applied");
+assert.equal(st.character.hp, hpBefore - 4, "2+2 for missed dailies");
 assert.equal((st.tasks.find((t) => t.title === "Workout") as Daily).streak, 1);
 
-// Penalty halves rewards until today's quest is cleared, which lifts it.
 const plan = st.tasks.find((t) => t.kind === "todo") as Todo;
-let p = reducer(st, { type: "toggleTodo", id: plan.id });
-assert.equal((p.tasks.find((t) => t.id === plan.id) as Todo).awarded!.xp, 5, "10 XP halved");
-p.stats.byDay[today] = { xp: 100, gold: 0, tasks: 5, ups: 0, downs: 0, dmg: 0 };
-p = reducer(p, { type: "questStep", objectiveId: "dq_move", delta: 1 });
-p.dailyQuest.today.manual.dq_move = 20;
-assert.ok(questComplete(p));
-p = reducer(p, { type: "claimQuest" });
-assert.equal(p.penalty, null);
-assert.ok(p.dailyQuest.today.claimed);
 
 // Rest mode: no damage, no penalty.
 const rest = structuredClone(quiet(s));
 rest.lastCron = yesterday;
-rest.dailyQuest.today = { date: yesterday, manual: {}, claimed: false };
 rest.settings.restMode = true;
 for (const t of rest.tasks) t.createdAt -= 3 * 86_400_000;
 cron(rest);
 assert.equal(rest.character.hp, s.character.hp);
-assert.equal(rest.penalty, null);
 
 // ---- Boss quests take damage from real tasks.
 let b = reducer(quiet(s), { type: "startBoss", bossId: "hydra" });
@@ -113,7 +113,7 @@ assert.equal(b.boss!.hp, 250);
 b = reducer(b, { type: "toggleTodo", id: plan.id });
 assert.ok(b.boss!.hp < 250, "completing a task strikes the boss");
 b.boss!.hp = 1;
-b = reducer(b, { type: "habit", id: water.id, dir: "up" });
+b = reducer(b, { type: "dailyStep", id: water.id, delta: 1 });
 assert.equal(b.boss, null, "boss defeated");
 assert.equal(b.stats.bossesDefeated, 1);
 assert.ok(b.achievements.boss1);
@@ -173,5 +173,25 @@ const m2 = reducer(m, { type: "cron", now: Date.now() });
 assert.equal(m2.lastCron, today);
 assert.equal(m2.market.items.length, 8);
 assert.throws(() => normalize({ foo: 1 }));
+const old = { ...v1, tasks: [{ kind: "habit", id: "h", title: "both", reward: { xp: 5, gold: 1, attrs: {} }, up: true, down: true, hpPenalty: 4, log: { [today]: { up: 2, down: 1 } } }] };
+const mh = normalize(old).tasks as Daily[];
+assert.equal(mh.length, 2, "two-way habit splits in two");
+assert.equal(mh[0].kind, "daily");
+assert.equal(mh[0].target, 0);
+assert.equal(mh[0].counts[today], 2);
+assert.ok(mh[1].negative && mh[1].target === 0 && mh[1].hpPenalty === 4);
+assert.equal(mh[1].counts[today], 1);
+assert.notEqual(mh[0].id, mh[1].id);
+
+// ---- Per-click dailies are never "missed" and prune old counts.
+const pc = normalize(JSON.parse(serialize(st)));
+const pw = pc.tasks.find((t) => t.title.startsWith("Drink")) as Daily;
+pw.counts[addDays(today, -100)] = 1;
+pc.lastCron = yesterday;
+for (const t of pc.tasks) if (t.kind === "daily" && t.target !== 0 && !t.negative) t.history.push(yesterday);
+const hp0 = pc.character.hp;
+cron(pc);
+assert.equal(pc.character.hp, hp0, "per-click dailies never cost HP when skipped");
+assert.equal(pw.counts[addDays(today, -100)], undefined, "old counts pruned");
 
 console.log("✓ all game-logic checks passed");

@@ -94,6 +94,9 @@ export function addDays(k: string, n: number) {
 export const daysBetween = (a: string, b: string) =>
   Math.round((parseKey(b).getTime() - parseKey(a).getTime()) / 86_400_000);
 
+/** No-limit or negative dailies: every click counts on its own, skipping is free. */
+export const perClick = (t: Daily) => t.target === 0 || !!t.negative;
+
 export function isDueOn(t: Daily, k: string) {
   const s = t.schedule;
   switch (s.type) {
@@ -388,11 +391,11 @@ export function cron(s: GameState, now = Date.now()) {
   let damage = 0;
   const missed: string[] = [];
   for (const t of s.tasks) {
-    if (t.kind === "habit") {
-      for (const k of Object.keys(t.log)) if (daysBetween(k, today) > 90) delete t.log[k];
+    if (t.kind !== "daily") continue;
+    if (perClick(t)) {
+      for (const k of Object.keys(t.counts)) if (daysBetween(k, today) > 90) delete t.counts[k];
       continue;
     }
-    if (t.kind !== "daily") continue;
     const created = gameToday(s.settings, t.createdAt);
     for (let d = from; d < today; d = addDays(d, 1)) {
       if (d < created || !isDueOn(t, d) || t.history.includes(d)) continue;
@@ -449,7 +452,6 @@ export type Action =
   | { type: "cron"; now: number }
   | { type: "saveTask"; task: Task }
   | { type: "deleteTask"; id: string }
-  | { type: "habit"; id: string; dir: "up" | "down" }
   | { type: "toggleDaily"; id: string }
   | { type: "dailyStep"; id: string; delta: 1 | -1 }
   | { type: "toggleTodo"; id: string }
@@ -536,32 +538,30 @@ export function reducer(state: GameState, action: Action): GameState {
       s.tasks = s.tasks.filter((t) => t.id !== action.id);
       break;
 
-    case "habit": {
-      const t = find(action.id);
-      if (!t || t.kind !== "habit") break;
-      const d = (t.log[today] ??= { up: 0, down: 0 });
-      if (action.dir === "up") {
-        const first = d.up === 0;
-        d.up++;
-        s.stats.habitUps++;
-        day(s).ups++;
-        const r = effective(s, t.reward);
-        grant(s, r, 1);
-        if (first) gainEnergy(s, 1);
-        damageBoss(s, bossHit(s, r, 0.5));
-      } else {
-        d.down++;
-        s.stats.habitDowns++;
-        day(s).downs++;
-        hurt(s, t.hpPenalty);
-      }
-      break;
-    }
-
     case "dailyStep": {
       // multi-count dailies ("3 times a day"): step progress, complete at target
       const t = find(action.id);
       if (!t || t.kind !== "daily") break;
+      if (perClick(t)) {
+        const n = t.counts[today] ?? 0;
+        if (action.delta > 0 ? t.target > 0 && n >= t.target : n === 0) break;
+        t.counts[today] = n + action.delta;
+        if (t.negative) {
+          if (action.delta > 0) {
+            s.stats.habitDowns++;
+            day(s).downs++;
+            hurt(s, t.hpPenalty);
+          } else c.hp = Math.min(c.maxHp, c.hp + t.hpPenalty);
+        } else if (action.delta > 0) {
+          s.stats.habitUps++;
+          day(s).ups++;
+          const r = effective(s, t.reward);
+          grant(s, r, 1);
+          if (n === 0) gainEnergy(s, 1);
+          damageBoss(s, bossHit(s, r, 0.5));
+        } else grant(s, effective(s, t.reward), -1);
+        break;
+      }
       if (t.progressOn !== today) {
         t.progress = 0;
         t.progressOn = today;
@@ -648,7 +648,7 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case "toggleCheck": {
       const t = find(action.taskId);
-      if (!t || t.kind === "habit") break;
+      if (!t) break;
       const item = t.checklist.find((i) => i.id === action.itemId);
       if (item) item.done = !item.done;
       break;
@@ -1045,8 +1045,6 @@ export function newTask(kind: Task["kind"], title: string): Task {
     bg: null,
   };
   switch (kind) {
-    case "habit":
-      return { ...base, kind, up: true, down: false, hpPenalty: DIFFICULTIES.easy.hp, log: {} };
     case "daily":
       return {
         ...base,
@@ -1062,6 +1060,7 @@ export function newTask(kind: Task["kind"], title: string): Task {
         streak: 0,
         bestStreak: 0,
         history: [],
+        counts: {},
         awarded: null,
       };
     case "todo":

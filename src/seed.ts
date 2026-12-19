@@ -1,6 +1,6 @@
 import { STARTER_EQUIPMENT } from "./data/items";
 import { DIFFICULTIES, newTask, presetReward, uid } from "./game";
-import type { Attribute, Daily, GameState, Habit, Skill, Task, Todo } from "./types";
+import type { Attribute, Daily, GameState, Skill, Task, Todo } from "./types";
 
 export const DEFAULT_ATTRIBUTES: Attribute[] = [
   { id: "str", name: "Strength", short: "STR", color: "#e0685f", icon: "💪" },
@@ -18,10 +18,11 @@ export const DEFAULT_SKILLS: Skill[] = [
   { id: "creativity", name: "Creativity", icon: "🎨", color: "#e58fc0" },
 ];
 
-function habit(title: string, attr: string | null, skill: string | null, up = true, down = false): Habit {
-  const t = newTask("habit", title) as Habit;
-  t.up = up;
-  t.down = down;
+/** No-limit daily (old "habit"); bad ones are negative. */
+function habit(title: string, attr: string | null, skill: string | null, negative = false): Daily {
+  const t = newTask("daily", title) as Daily;
+  t.target = 0;
+  t.negative = negative;
   t.reward = presetReward("easy", attr ? { [attr]: 1 } : {}, skill ? { [skill]: 1 } : {});
   return t;
 }
@@ -40,7 +41,7 @@ export function makeInitialState(): GameState {
   const tasks: Task[] = [
     { ...habit("Drink a glass of water", "vit", null), category: "Health" },
     { ...habit("Practice an instrument (15 min)", "spi", "creativity"), category: "Creative" },
-    { ...habit("Doomscrolling", null, null, false, true), hpPenalty: 3, category: "Vices" },
+    { ...habit("Doomscrolling", null, null, true), hpPenalty: 3, category: "Vices" },
     daily("Workout", "str", "fitness", "medium", "Health", "Any movement counts. Bonus for sweat."),
     daily("Read 20 pages", "int", "learning", "easy", "Learning"),
     daily("Meditate 10 minutes", "spi", "mindfulness", "easy", "Mind"),

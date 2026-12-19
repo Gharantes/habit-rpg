@@ -49,17 +49,6 @@ interface TaskBase {
   lootOn?: string | null;
 }
 
-/** Repeatable action / counter: tap + for good, − for bad, as often as you like. */
-export interface Habit extends TaskBase {
-  kind: "habit";
-  up: boolean;
-  down: boolean;
-  /** HP lost when tapping − */
-  hpPenalty: number;
-  /** date key -> taps that day */
-  log: Record<string, { up: number; down: number }>;
-}
-
 export type Schedule =
   | { type: "daily" }
   | { type: "weekly"; days: number[] } // 0 = Sunday
@@ -70,8 +59,14 @@ export type Schedule =
 export interface Daily extends TaskBase {
   kind: "daily";
   schedule: Schedule;
-  /** completions needed per due day */
+  /** completions needed per due day; 0 = no limit (every click pays) */
   target: number;
+  /** each click costs hpPenalty instead of paying; never penalised for skipping */
+  negative?: boolean;
+  /** history chart for no-limit dailies, named like schedule types */
+  chart?: "daily" | "weekly" | "monthly";
+  /** date key -> clicks that day (no-limit / negative dailies) */
+  counts: Record<string, number>;
   /** completions so far on `progressOn` */
   progress: number;
   progressOn: string | null;
@@ -108,7 +103,7 @@ export interface TodoSection {
   collapsed: boolean;
 }
 
-export type Task = Habit | Daily | Todo;
+export type Task = Daily | Todo;
 export type TaskKind = Task["kind"];
 
 /** A real-life reward the player defines and buys with gold. */

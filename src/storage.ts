@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { applyCatalog } from "./data/items";
+import { newTask, uid } from "./game";
 import { makeInitialState } from "./seed";
 import type { Daily, GameState } from "./types";
 
@@ -86,6 +87,7 @@ export function normalize(raw: unknown): GameState {
   s.character.skillXp = { ...(rc.skillXp ?? {}) };
   for (const a of s.attributes) s.character.attrs[a.id] ??= 0;
   for (const k of s.skills) s.character.skillXp[k.id] ??= 0;
+  s.tasks = s.tasks.flatMap((t) => ((t.kind as string) === "habit" ? habitToDailies(t as unknown as OldHabit) : [t]));
   for (const t of s.tasks) {
     t.reward = {
       xp: t.reward?.xp ?? 0,
@@ -96,7 +98,6 @@ export function normalize(raw: unknown): GameState {
     t.notes ??= "";
     t.category ??= "";
     t.bg ??= null;
-    if (t.kind === "habit") t.log ??= {};
     if (t.kind === "daily") {
       const dt = t as Daily;
       dt.history ??= [];
@@ -107,6 +108,7 @@ export function normalize(raw: unknown): GameState {
       dt.progressOn ??= null;
       dt.time ??= null;
       dt.schedule ??= { type: "daily" };
+      dt.counts ??= {};
     }
     if (t.kind === "todo") {
       t.checklist ??= [];
@@ -115,4 +117,31 @@ export function normalize(raw: unknown): GameState {
     }
   }
   return s;
+}
+
+/** Pre-2026-12 saves had a separate "habit" kind: + / − buttons and a per-day tap log. */
+interface OldHabit {
+  id: string;
+  up?: boolean;
+  down?: boolean;
+  hpPenalty?: number;
+  log?: Record<string, { up: number; down: number }>;
+}
+
+/** A habit becomes a no-limit daily (its +) and/or a negative no-limit daily (its −). */
+function habitToDailies(h: OldHabit): Daily[] {
+  const { up = true, down = false, log = {}, ...base } = h as OldHabit & Record<string, unknown>;
+  const make = (id: string, side: "up" | "down"): Daily => ({
+    ...(newTask("daily", "") as Daily),
+    ...(base as object),
+    id,
+    kind: "daily",
+    target: 0,
+    negative: side === "down",
+    counts: Object.fromEntries(Object.entries(log).filter(([, v]) => v?.[side] > 0).map(([k, v]) => [k, v[side]])),
+  });
+  const out: Daily[] = [];
+  if (up) out.push(make(h.id, "up"));
+  if (down) out.push(make(up ? uid() : h.id, "down"));
+  return out;
 }
