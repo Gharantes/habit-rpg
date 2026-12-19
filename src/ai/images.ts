@@ -21,6 +21,11 @@ export async function loadAiImage(name: string): Promise<string | null> {
   return url;
 }
 
+export async function deleteAiImage(name: string): Promise<void> {
+  if (inTauri) await invoke("delete_image", { name });
+  cache.delete(name);
+}
+
 /** Every stored image name, newest first. */
 export async function listAiImages(): Promise<string[]> {
   if (!inTauri) return [...cache.keys()].reverse();

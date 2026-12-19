@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import { listAiImages, newImageName, saveAiImage, useAiImage } from "../ai/images";
+import { ask } from "../ask";
+import { deleteAiImage, listAiImages, newImageName, saveAiImage, useAiImage } from "../ai/images";
+import { useGame } from "../context";
+import { ITEMS } from "../data/items";
 import { Tabs } from "./Board";
 import { Modal } from "./ui";
 
@@ -7,12 +10,25 @@ type Filter = "all" | "upload" | "ai";
 // Names start with their kind: upload-…, hero-… / icon-… (drawn with AI).
 const kindOf = (name: string) => (name.startsWith("upload-") ? "upload" : "ai");
 
+/** image name -> where the game uses it, so nothing in use gets deleted by accident. */
+function useUsages(): Map<string, string[]> {
+  const { state } = useGame();
+  const uses = new Map<string, string[]>();
+  const add = (name: string | null | undefined, what: string) => name && uses.set(name, [...(uses.get(name) ?? []), what]);
+  for (const it of Object.values(ITEMS)) add(it.img, `Icon of item "${it.name}"`);
+  const ai = state.character.ai;
+  add(ai?.image, "Your hero's current look");
+  for (const name of new Set(Object.values(ai?.gallery ?? {}))) if (name !== ai?.image) add(name, "A saved hero outfit");
+  return uses;
+}
+
 /** Every picture the app keeps: your uploads and the ones drawn with AI. */
 export function GalleryView() {
   const [names, setNames] = useState<string[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<string | null>(null);
   const [err, setErr] = useState("");
+  const usages = useUsages();
   const refresh = () => listAiImages().then(setNames).catch((e) => setErr(String(e)));
   useEffect(() => void refresh(), []);
 
@@ -52,30 +68,50 @@ export function GalleryView() {
       ) : (
         <div className="gallery-grid">
           {shown.map((n) => (
-            <Thumb key={n} name={n} onClick={() => setOpen(n)} />
+            <Thumb key={n} name={n} used={usages.get(n)} onClick={() => setOpen(n)} />
           ))}
         </div>
       )}
-      {open && <Full name={open} onClose={() => setOpen(null)} />}
+      {open && (
+        <Full
+          name={open}
+          used={usages.get(open)}
+          onClose={() => setOpen(null)}
+          onDelete={async () => {
+            const used = usages.get(open);
+            const msg = used ? `This picture is in use:\n• ${used.join("\n• ")}\n\nDelete it anyway? Those places will lose their picture.` : "Delete this picture? This can't be undone.";
+            if (!(await ask(msg))) return;
+            try {
+              await deleteAiImage(open);
+              setOpen(null);
+            } catch (e) {
+              setErr(String(e));
+            }
+            refresh();
+          }}
+        />
+      )}
     </section>
   );
 }
 
-function Thumb({ name, onClick }: { name: string; onClick: () => void }) {
+function Thumb({ name, used, onClick }: { name: string; used?: string[]; onClick: () => void }) {
   const url = useAiImage(name);
   return (
     <button className="gallery-cell" onClick={onClick} title={name}>
       {url && <img src={url} alt={name} loading="lazy" />}
       <span className="chip">{kindOf(name) === "upload" ? "Uploaded" : "AI"}</span>
+      {used && <span className="chip in-use" title={used.join("\n")}>🔗 In use</span>}
     </button>
   );
 }
 
-function Full({ name, onClose }: { name: string; onClose: () => void }) {
+function Full({ name, used, onClose, onDelete }: { name: string; used?: string[]; onClose: () => void; onDelete: () => void }) {
   const url = useAiImage(name);
   return (
-    <Modal title={name} onClose={onClose} wide>
+    <Modal title={name} onClose={onClose} wide footer={<button className="btn danger" onClick={onDelete}>🗑 Delete</button>}>
       {url && <img className="gallery-full" src={url} alt={name} />}
+      <p className="hint">{used ? <>🔗 In use: {used.join(" · ")}</> : "Not used anywhere."}</p>
     </Modal>
   );
 }

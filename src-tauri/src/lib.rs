@@ -92,6 +92,16 @@ fn load_image(app: AppHandle, name: String) -> Result<Option<String>, String> {
     Ok(Some(base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 
+/// Removes a stored image (missing is fine).
+#[tauri::command]
+fn delete_image(app: AppHandle, name: String) -> Result<(), String> {
+    let p = ai_file(&app, &name)?;
+    if p.exists() {
+        fs::remove_file(p).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Names of every stored image, newest first.
 #[tauri::command]
 fn list_images(app: AppHandle) -> Result<Vec<String>, String> {
@@ -219,6 +229,7 @@ pub fn run() {
             save_image,
             load_image,
             list_images,
+            delete_image,
             start_comfy,
             claude_code
         ])
