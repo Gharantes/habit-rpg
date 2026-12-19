@@ -313,7 +313,7 @@ export function Board({ page }: { page: BoardPage }) {
   const [editing, setEditing] = useState<Editing>(null);
   const [editingShop, setEditingShop] = useState<EditingShop>(null);
   const [todoTab, setTodoTab] = useState<"active" | "done">("active");
-  const [shopTab, setShopTab] = useState<"rewards" | "market" | "crafting">("rewards");
+  const [shopTab, setShopTab] = useState<"market" | "crafting">("market");
   const dailies = state.tasks.filter((t): t is Daily => t.kind === "daily");
   const todos = state.tasks.filter((t): t is Todo => t.kind === "todo");
 
@@ -339,13 +339,20 @@ export function Board({ page }: { page: BoardPage }) {
       )}
       {page === "rewards" && (
         <div className="shop-tabs">
-          <Tabs value={shopTab} onChange={setShopTab} options={[["rewards", "🎁 Rewards"], ["market", "🏪 Daily Market"], ["crafting", "⚒️ Crafting"]]} />
+          <Tabs value={shopTab} onChange={setShopTab} options={[["market", "🏪 Market"], ["crafting", "⚒️ Crafting"]]} />
         </div>
       )}
       <div className="board single">
-        {page === "rewards" && shopTab === "market" && <div>
+        {page === "rewards" && shopTab === "market" && (
+          <section className="column flat">
+            <div className="col-head">
+              <h2>
+                <span className="col-icon">🏪</span> Daily Market
+              </h2>
+            </div>
             <Market />
-          </div>}
+          </section>
+        )}
         {page === "rewards" && shopTab === "crafting" && <Crafting />}
         {page === "dailies" && (
           <Column
@@ -403,7 +410,7 @@ export function Board({ page }: { page: BoardPage }) {
           </Column>
         )}
 
-        {page === "rewards" && shopTab === "rewards" && (
+        {page === "rewards" && shopTab === "market" && (
           <Column
             icon="🎁"
             title="Rewards"
