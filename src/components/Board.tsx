@@ -1,12 +1,12 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "../context";
 import { BOSSES } from "../data/world";
-import { addDays, isDueOn, newTask, parseKey, perClick, scheduleLabel, streakBonus } from "../game";
+import { addDays, gameToday, isDueOn, newTask, parseKey, perClick, scheduleLabel, streakBonus } from "../game";
 import type { ChecklistItem, Daily, ShopItem, Task, TaskKind, Todo } from "../types";
 import { TaskEditor } from "./TaskEditor";
 import { TodoList } from "./TodoList";
 import { Crafting, MaterialBag, Market } from "./HeroView";
-import { RewardChips } from "./ui";
+import { Modal, RewardChips } from "./ui";
 
 type Editing = { task: Task; isNew: boolean } | null;
 
@@ -32,6 +32,7 @@ function Column({
   footer,
   plain,
   flat,
+  actions,
 }: {
   plain?: boolean;
   /** keeps the header and quick-add but drops the card background */
@@ -46,6 +47,8 @@ function Column({
   onAdd?: () => void;
   addLabel?: string;
   footer?: ReactNode;
+  /** extra buttons in the header, before ＋ */
+  actions?: ReactNode;
 }) {
   const [text, setText] = useState("");
   if (plain)
@@ -67,11 +70,14 @@ function Column({
         <h2>
           <span className="col-icon">{icon}</span> {title} <span className="count">{count}</span>
         </h2>
-        {onAdd && (
-          <button className="icon-btn" onClick={onAdd} title={`New ${addLabel} (full editor)`}>
-            ＋
-          </button>
-        )}
+        <div className="row gap">
+          {actions}
+          {onAdd && (
+            <button className="icon-btn" onClick={onAdd} title={`New ${addLabel} (full editor)`}>
+              ＋
+            </button>
+          )}
+        </div>
       </div>
       {tabs}
       {onQuickAdd && <input
@@ -340,6 +346,7 @@ export function Board({ page, place, setPlace }: { page: BoardPage; place: Place
   const { state, dispatch, today } = useGame();
   const [editing, setEditing] = useState<Editing>(null);
   const [todoTab, setTodoTab] = useState<"active" | "done">("active");
+  const [streaksOpen, setStreaksOpen] = useState(false);
   const dailies = state.tasks.filter((t): t is Daily => t.kind === "daily");
   const todos = state.tasks.filter((t): t is Todo => t.kind === "todo");
 
@@ -398,6 +405,11 @@ export function Board({ page, place, setPlace }: { page: BoardPage; place: Place
             count={dueCount}
             addLabel="daily"
             flat
+            actions={
+              <button className="btn small" onClick={() => setStreaksOpen(true)}>
+                🔥 Streaks
+              </button>
+            }
             onQuickAdd={quick("daily")}
             onAdd={open("daily")}
           >
@@ -463,7 +475,57 @@ export function Board({ page, place, setPlace }: { page: BoardPage; place: Place
       </div>
 
       {editing && <TaskEditor task={editing.task} isNew={editing.isNew} onClose={() => setEditing(null)} />}
+      {streaksOpen && <StreaksDialog dailies={dailies} onClose={() => setStreaksOpen(false)} />}
     </>
+  );
+}
+
+const DOW = ["S", "M", "T", "W", "T", "F", "S"];
+
+function StreaksDialog({ dailies, onClose }: { dailies: Daily[]; onClose: () => void }) {
+  const { state, today } = useGame();
+  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  return (
+    <Modal title="🔥 Daily Streaks: last 7 days" wide onClose={onClose}>
+      {dailies.length ? (
+        <table className="streaks">
+          <thead>
+            <tr>
+              <th />
+              {week.map((d) => (
+                <th key={d} className={d === today ? "today" : ""}>
+                  {DOW[parseKey(d).getDay()]}
+                  <small>{parseKey(d).getDate()}</small>
+                </th>
+              ))}
+              <th>Streak</th>
+              <th>Best</th>
+            </tr>
+          </thead>
+          <tbody>
+            {dailies.map((t) => (
+              <tr key={t.id}>
+                <td className="streak-name">{t.title}</td>
+                {week.map((d) => {
+                  const done = t.history.includes(d);
+                  const due = d >= gameToday(state.settings, t.createdAt) && isDueOn(t, d);
+                  const cls = done ? "done" : !due ? "rest" : d === today ? "pending" : "miss";
+                  return (
+                    <td key={d}>
+                      <span className={`pip ${cls}`}>{done ? "✓" : cls === "miss" ? "✕" : ""}</span>
+                    </td>
+                  );
+                })}
+                <td className="num-cell">{t.streak}</td>
+                <td className="num-cell muted">{t.bestStreak}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="muted">No dailies yet.</p>
+      )}
+    </Modal>
   );
 }
 

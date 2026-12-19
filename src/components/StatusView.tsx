@@ -1,12 +1,9 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../context";
 import { ACHIEVEMENTS, RANKS, rankProgress } from "../data/world";
-import { addDays, attrLevel, gameToday, isDueOn, parseKey, skillLevel } from "../game";
-import type { Daily } from "../types";
+import { attrLevel, skillLevel } from "../game";
 import { RadarChart } from "./RadarChart";
 import { Modal } from "./ui";
-
-const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 
 /** Rank evaluation: score count-up, requirement breakdown, promotion. */
 function Evaluation({ onClose }: { onClose: () => void }) {
@@ -86,15 +83,13 @@ function Evaluation({ onClose }: { onClose: () => void }) {
 }
 
 export function StatusView() {
-  const { state, dispatch, today } = useGame();
+  const { state, dispatch } = useGame();
   const c = state.character;
   const [evalOpen, setEvalOpen] = useState(false);
   const levels = state.attributes.map((a) => {
     const l = attrLevel(c.attrs[a.id] ?? 0);
     return l.level + l.into / l.need;
   });
-  const dailies = state.tasks.filter((t): t is Daily => t.kind === "daily");
-  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const rp = rankProgress(state);
   const rank = RANKS[c.rank];
   const titles = [
@@ -211,48 +206,6 @@ export function StatusView() {
             );
           })}
         </div>
-      </section>
-
-      <section className="card span3">
-        <h3 className="card-title">🔥 Daily Streaks: last 7 days</h3>
-        {dailies.length ? (
-          <table className="streaks">
-            <thead>
-              <tr>
-                <th />
-                {week.map((d) => (
-                  <th key={d} className={d === today ? "today" : ""}>
-                    {DOW[parseKey(d).getDay()]}
-                    <small>{parseKey(d).getDate()}</small>
-                  </th>
-                ))}
-                <th>Streak</th>
-                <th>Best</th>
-              </tr>
-            </thead>
-            <tbody>
-              {dailies.map((t) => (
-                <tr key={t.id}>
-                  <td className="streak-name">{t.title}</td>
-                  {week.map((d) => {
-                    const done = t.history.includes(d);
-                    const due = d >= gameToday(state.settings, t.createdAt) && isDueOn(t, d);
-                    const cls = done ? "done" : !due ? "rest" : d === today ? "pending" : "miss";
-                    return (
-                      <td key={d}>
-                        <span className={`pip ${cls}`}>{done ? "✓" : cls === "miss" ? "✕" : ""}</span>
-                      </td>
-                    );
-                  })}
-                  <td className="num-cell">{t.streak}</td>
-                  <td className="num-cell muted">{t.bestStreak}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="muted">No dailies yet.</p>
-        )}
       </section>
 
       {evalOpen && <Evaluation onClose={() => setEvalOpen(false)} />}
