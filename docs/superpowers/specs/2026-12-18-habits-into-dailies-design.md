@@ -18,7 +18,7 @@ Habits and Dailies overlap. One page and one card type for everything recurring.
 - B: keep `Habit`, render it on the Dailies page. Less code, but two task kinds stay and "negative" would be habit-only.
 
 ## Design
-- `Daily` gains: `target: 0` = no limit; `negative?: boolean`; `chart?: "day" | "week" | "month"`; `counts: Record<dateKey, number>` (clicks per day).
+- `Daily` gains: `target: 0` = no limit; `negative?: boolean`; `chart?: "daily" | "weekly" | "monthly"` (same chart mapping as schedule types); `counts: Record<dateKey, number>` (clicks per day).
 - **Positive no-limit click:** grants `effective(reward)` (no streak bonus), counts++, first click of the day gives energy + loot, boss hit at half strength — same as today's habit "+". Counts toward `stats.habitUps` / day `ups`.
 - **Negative click:** `hurt(hpPenalty)`, counts++, counts toward `stats.habitDowns` / day `downs`. Capped negative stops at target.
 - **Undo (−1):** shown when today's count > 0; reverses one click (refunds reward or restores HP).
