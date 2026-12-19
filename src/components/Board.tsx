@@ -10,6 +10,16 @@ import { RewardChips } from "./ui";
 
 type Editing = { task: Task; isNew: boolean } | null;
 
+export type Place = "consumables" | "equipment" | "rewards" | "forge";
+// Banner art per place lives in public/places/<place>.jpg; places without their own art fall back to market.jpg.
+export const placeBanner = (p: Place | null) => `url(/places/${p ?? "market"}.jpg), url(/places/market.jpg)`;
+const PLACES: [Place, string, string, string][] = [
+  ["consumables", "🧪", "Apothecary", "Potions and tonics"],
+  ["equipment", "⚔️", "Armory", "Weapons and armor"],
+  ["rewards", "🎁", "Reward Store", "Your real-life treats"],
+  ["forge", "⚒️", "Forge", "Materials and crafting"],
+];
+
 function Column({
   icon,
   title,
@@ -309,11 +319,10 @@ function BossBanner() {
 
 export type BoardPage = "dailies" | "todos" | "rewards";
 
-export function Board({ page }: { page: BoardPage }) {
+export function Board({ page, place, setPlace }: { page: BoardPage; place: Place | null; setPlace: (p: Place | null) => void }) {
   const { state, dispatch, today } = useGame();
   const [editing, setEditing] = useState<Editing>(null);
   const [todoTab, setTodoTab] = useState<"active" | "done">("active");
-  const [shopTab, setShopTab] = useState<"market" | "crafting">("market");
   const dailies = state.tasks.filter((t): t is Daily => t.kind === "daily");
   const todos = state.tasks.filter((t): t is Todo => t.kind === "todo");
 
@@ -337,18 +346,32 @@ export function Board({ page }: { page: BoardPage }) {
           <BossBanner />
         </div>
       )}
-      {page === "rewards" && (
-        <div className="shop-tabs">
-          <Tabs value={shopTab} onChange={setShopTab} options={[["market", "🏪 Market"], ["crafting", "⚒️ Crafting"]]} />
+      {page === "rewards" && !place && (
+        <div className="shop-map">
+          {PLACES.map(([p, icon, name, blurb]) => (
+            <button key={p} className="shop-place" style={{ backgroundImage: `linear-gradient(180deg, transparent 35%, #000c), ${placeBanner(p)}` }} onClick={() => setPlace(p)}>
+              <span className="place-icon">{icon}</span>
+              <b>{name}</b>
+              <span className="place-blurb">{blurb}</span>
+            </button>
+          ))}
         </div>
       )}
+      {page === "rewards" && place && (
+        <button className="btn small shop-back" onClick={() => setPlace(null)}>
+          ← Back to the market square
+        </button>
+      )}
       <div className="board single">
-        {page === "rewards" && shopTab === "market" && (
-          <div>
-            <Market />
-          </div>
+        {page === "rewards" && place === "consumables" && <Market kinds={["consumable"]} />}
+        {page === "rewards" && place === "equipment" && <Market kinds={["equip"]} />}
+        {page === "rewards" && place === "forge" && (
+          <>
+            <Market kinds={["material"]} />
+            <h2 className="forge-head">⚒️ Crafting</h2>
+            <Crafting />
+          </>
         )}
-        {page === "rewards" && shopTab === "crafting" && <Crafting />}
         {page === "dailies" && (
           <Column
             icon="📅"
@@ -405,7 +428,7 @@ export function Board({ page }: { page: BoardPage }) {
           </Column>
         )}
 
-        {page === "rewards" && shopTab === "market" && (
+        {page === "rewards" && place === "rewards" && (
           <Column
             icon="🎁"
             title="Rewards"

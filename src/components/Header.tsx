@@ -37,7 +37,7 @@ export function Ribbon({ view, setView }: { view: View; setView: (v: View) => vo
   );
 }
 
-export function Header({ setView }: { setView: (v: View) => void }) {
+export function Header({ setView, banner }: { setView: (v: View) => void; banner?: string }) {
   const { state } = useGame();
   const c = state.character;
   const rank = RANK_OF(state);
@@ -47,7 +47,7 @@ export function Header({ setView }: { setView: (v: View) => void }) {
     <header className="hero">
       <div
         className="banner"
-        style={c.banner ? { backgroundImage: `linear-gradient(180deg, transparent 40%, #16171b), url(${c.banner})` } : undefined}
+        style={banner || c.banner ? { backgroundImage: `linear-gradient(180deg, transparent 40%, #16171b), ${banner ?? `url(${c.banner})`}` } : undefined}
       />
       <div className="hero-row">
         <div className="hero-avatar">

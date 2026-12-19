@@ -221,13 +221,13 @@ const MARKET_SECTIONS = [
   ["equip", "⚔️", "Equipment"],
 ] as const;
 
-export function Market() {
+export function Market({ kinds }: { kinds: string[] }) {
   const { state, dispatch } = useGame();
   const c = state.character;
   const [open, setOpen] = useState<string | null>(null);
   return (
     <>
-      {MARKET_SECTIONS.map(([kind, icon, title]) => {
+      {MARKET_SECTIONS.filter(([k]) => kinds.includes(k)).map(([kind, icon, title]) => {
         const ids = marketItems()
           .filter((it) => it.kind === kind)
           .sort((a, b) => (a.minRank ?? 0) - (b.minRank ?? 0) || a.price - b.price)

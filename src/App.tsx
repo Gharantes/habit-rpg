@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { Board } from "./components/Board";
+import { Board, placeBanner, type Place } from "./components/Board";
 import { AnalyticsView } from "./components/AnalyticsView";
 import { BattleView } from "./components/BattleView";
 import { HeroView } from "./components/HeroView";
@@ -25,6 +25,12 @@ export default function App() {
     const h = location.hash.slice(1);
     return (NAV.some(([v]) => v === h) ? h : "dailies") as View;
   });
+
+  const [place, setPlace] = useState<Place | null>(null);
+  const go = (v: View) => {
+    setView(v);
+    setPlace(null); // the Shop tab always opens on the map
+  };
 
   // Load once, then settle any day change since last launch.
   useEffect(() => {
@@ -78,7 +84,7 @@ export default function App() {
   return (
     <Game.Provider value={ctx}>
       <div className="app">
-        <Ribbon view={view} setView={setView} />
+        <Ribbon view={view} setView={go} />
         <div className="main-col">
           {loadError && (
             <div className="error-banner">
@@ -86,9 +92,9 @@ export default function App() {
               restore <code>save.bak.json</code>, then restart.
             </div>
           )}
-          <Header setView={setView} />
+          <Header setView={go} banner={view === "rewards" ? placeBanner(place) : undefined} />
           <main className="content">
-            {(view === "dailies" || view === "todos" || view === "rewards") && <Board key={view} page={view} />}
+            {(view === "dailies" || view === "todos" || view === "rewards") && <Board key={view} page={view} place={place} setPlace={setPlace} />}
             {view === "hero" && <HeroView />}
             {view === "items" && <ItemManager />}
             {view === "battle" && <BattleView />}
