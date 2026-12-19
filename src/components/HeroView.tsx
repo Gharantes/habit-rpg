@@ -102,9 +102,9 @@ function ItemModal({ id, onClose }: { id: string; onClose: () => void }) {
             <>
               <p style={{ color: RARITY_COLOR[it.rarity], textTransform: "capitalize", margin: "0 0 6px" }}>{it.kind}</p>
               {it.stats && <p className="good">{statLine(it)}</p>}
+              <p>{it.desc}</p>
             </>
           )}
-          <p>{it.desc}</p>
           <p className="muted">
             Owned: {owned}
             {equippedIn ? " (+1 equipped)" : ""}
@@ -291,6 +291,7 @@ function StatCard({ it, tag, vs, keys }: { it?: ItemDef; tag: string; vs?: ItemD
               </div>
             </div>
           </div>
+          {it.desc && <p className="hint" style={{ margin: "0 0 8px" }}>{it.desc}</p>}
           {keys.length ? (
             keys.map(([k, label, unit]) => {
               const v = it.stats?.[k] ?? 0;
