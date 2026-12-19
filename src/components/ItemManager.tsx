@@ -298,7 +298,20 @@ export function ItemEditor({ item, isNew, onClose }: { item: ItemDef; isNew: boo
           </div>
           <div className="field">
             <label>Description</label>
-            <input value={it.desc} onChange={(e) => patch({ desc: e.target.value })} placeholder="A line of flavour text" />
+            {it.kind === "equip" ? (
+              // first line is the description, the lines after it are how it looks on the hero
+              <textarea
+                rows={3}
+                value={it.look === undefined ? it.desc : `${it.desc}\n${it.look}`}
+                onChange={(e) => {
+                  const i = e.target.value.indexOf("\n");
+                  patch(i < 0 ? { desc: e.target.value, look: undefined } : { desc: e.target.value.slice(0, i), look: e.target.value.slice(i + 1) });
+                }}
+                placeholder={"A line of flavour text\n\nNew paragraphs: how it looks on your hero, e.g. " + (LOOKS[it.id] ?? "black hoodie with a silver moon print")}
+              />
+            ) : (
+              <input value={it.desc} onChange={(e) => patch({ desc: e.target.value })} placeholder="A line of flavour text" />
+            )}
           </div>
           <div className="row gap wrap">
             <div className="field">
@@ -592,12 +605,6 @@ function AiLookPanel({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) 
         <div className="field" style={{ width: "100%" }}>
           <label>Icon prompt</label>
           <textarea rows={2} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
-        </div>
-      )}
-      {it.kind === "equip" && (
-        <div className="field" style={{ width: "100%" }}>
-          <label>How it looks on your hero</label>
-          <textarea rows={2} value={it.look ?? ""} placeholder={LOOKS[it.id] ?? it.name} onChange={(e) => patch({ look: e.target.value || undefined })} />
         </div>
       )}
       <JobBar job={job} kind="icon" />

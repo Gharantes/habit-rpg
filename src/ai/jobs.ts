@@ -36,7 +36,7 @@ export function gearLooks(s: GameState): Partial<Record<Slot, string>> {
     const id = s.character.equipment[k];
     if (!id) continue;
     const it = ITEMS[id];
-    out[k] = it?.look ?? LOOKS[id] ?? it?.name ?? id;
+    out[k] = it?.look?.trim() || LOOKS[id] ?? it?.name ?? id;
   }
   return out;
 }
