@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useGame } from "../context";
-import { addDays, attrLevel, isDueOn, gameToday, parseKey, skillLevel } from "../game";
+import { addDays, attrLevel, isDueOn, gameToday, parseKey, perClick, skillLevel } from "../game";
 import type { DayStats } from "../types";
 
 const RANGES: [number, string][] = [
@@ -72,7 +72,7 @@ export function AnalyticsView() {
   const activeDays = days.filter((d) => (state.stats.byDay[d]?.tasks ?? 0) + (state.stats.byDay[d]?.ups ?? 0) > 0).length;
 
   const dailyRows = state.tasks
-    .filter((t) => t.kind === "daily")
+    .filter((t) => t.kind === "daily" && !perClick(t))
     .map((t) => {
       if (t.kind !== "daily") return null;
       const created = gameToday(state.settings, t.createdAt);
@@ -84,12 +84,11 @@ export function AnalyticsView() {
     .sort((a, b) => b.rate - a.rate);
 
   const habitRows = state.tasks
-    .filter((t) => t.kind === "habit")
+    .filter((t) => t.kind === "daily" && perClick(t))
     .map((t) => {
-      if (t.kind !== "habit") return null;
-      const up = days.reduce((a, d) => a + (t.log[d]?.up ?? 0), 0);
-      const down = days.reduce((a, d) => a + (t.log[d]?.down ?? 0), 0);
-      return { id: t.id, title: t.title, up, down };
+      if (t.kind !== "daily") return null;
+      const n = days.reduce((a, d) => a + (t.counts[d] ?? 0), 0);
+      return { id: t.id, title: t.title, up: t.negative ? 0 : n, down: t.negative ? n : 0 };
     })
     .filter((x): x is NonNullable<typeof x> => !!x)
     .sort((a, b) => b.up - a.up);

@@ -5,7 +5,13 @@ import { DIFFICULTIES, presetReward, uid } from "../game";
 import type { ChecklistItem, Daily, Difficulty, Priority, Schedule, Task } from "../types";
 import { Modal, readImage } from "./ui";
 
-const KIND_LABEL = { habit: "Habit", daily: "Daily", todo: "To-Do" } as const;
+const KIND_LABEL = { daily: "Daily", todo: "To-Do" } as const;
+
+const CHARTS = [
+  { type: "daily", icon: "▦", label: "Weeks", sub: "Grid of past weeks" },
+  { type: "weekly", icon: "▭", label: "Days", sub: "Last two weeks" },
+  { type: "monthly", icon: "🗓️", label: "Month", sub: "This month" },
+] as const;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function Num({
@@ -87,9 +93,22 @@ function ScheduleEditor({ t, patch, today }: { t: Daily; patch: (p: Partial<Dail
             : { type, every: 2, start: today };
     patch({ schedule: next });
   };
+  const unlimited = t.target === 0;
   return (
     <div className="field">
-      <label>Repeat</label>
+      <label>{unlimited ? "Chart" : "Repeat"}</label>
+      {unlimited ? (
+        <div className="sched-grid">
+          {CHARTS.map((x) => (
+            <button key={x.type} className={`sched ${(t.chart ?? "daily") === x.type ? "on" : ""}`} onClick={() => patch({ chart: x.type })}>
+              <span className="sched-icon">{x.icon}</span>
+              <b>{x.label}</b>
+              <small>{x.sub}</small>
+            </button>
+          ))}
+        </div>
+      ) : (
+      <>
       <div className="sched-grid">
         {SCHEDULES.map((x) => (
           <button key={x.type} className={`sched ${s.type === x.type ? "on" : ""}`} onClick={() => set(x.type)}>
@@ -142,11 +161,21 @@ function ScheduleEditor({ t, patch, today }: { t: Daily; patch: (p: Partial<Dail
           <input type="date" value={s.start} onChange={(e) => e.target.value && patch({ schedule: { ...s, start: e.target.value } })} />
         </div>
       )}
+      </>
+      )}
       <div className="row gap wrap" style={{ marginTop: 12 }}>
         <div className="row gap">
-          <span className="muted">Times per due day</span>
-          <Num value={t.target} min={1} max={50} onChange={(target) => patch({ target })} />
+          <span className="muted">Times per {unlimited ? "day" : "due day"}</span>
+          {!unlimited && <Num value={t.target} min={1} max={50} onChange={(target) => patch({ target })} />}
+          <label className="row gap">
+            <input type="checkbox" checked={unlimited} onChange={() => patch(unlimited ? { target: 1 } : { target: 0, schedule: { type: "daily" } })} />
+            No limit
+          </label>
         </div>
+        <label className="row gap">
+          <input type="checkbox" checked={!!t.negative} onChange={() => patch({ negative: !t.negative })} />
+          Negative
+        </label>
         <div className="row gap">
           <span className="muted">Working time</span>
           <input type="time" value={t.time ?? ""} onChange={(e) => patch({ time: e.target.value || null })} />
@@ -157,7 +186,13 @@ function ScheduleEditor({ t, patch, today }: { t: Daily; patch: (p: Partial<Dail
           )}
         </div>
       </div>
-      {t.target > 1 && <p className="hint">Tap the card's counter {t.target}× to complete it. Rewards are paid on the last tap.</p>}
+      {t.negative ? (
+        <p className="hint">Negative: each tap costs health{t.target > 0 && `, up to ${t.target}× a day`}. Skipping it never hurts.</p>
+      ) : unlimited ? (
+        <p className="hint">Tap as often as you like; every tap pays the reward. Skipping a day never hurts.</p>
+      ) : (
+        t.target > 1 && <p className="hint">Tap the card's counter {t.target}× to complete it. Rewards are paid on the last tap.</p>
+      )}
     </div>
   );
 }
@@ -265,23 +300,6 @@ export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolea
             </div>
           </div>
 
-          {t.kind === "habit" && (
-            <div className="field">
-              <label>Direction</label>
-              <div className="seg">
-                <button className={t.up ? "on" : ""} onClick={() => patch({ up: !t.up })}>
-                  ＋ Positive
-                </button>
-                <button className={t.down ? "on bad" : ""} onClick={() => patch({ down: !t.down })}>
-                  − Negative
-                </button>
-              </div>
-              <p className="hint">
-                Habits are counters with no schedule: tap whenever it happens. Positive taps grant rewards; negative taps cost health.
-              </p>
-            </div>
-          )}
-
           {t.kind === "daily" && <ScheduleEditor t={t} patch={patch as (p: Partial<Daily>) => void} today={today} />}
 
           {t.kind === "todo" && (
@@ -323,7 +341,7 @@ export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolea
             </div>
           )}
 
-          {t.kind !== "habit" && <Checklist items={t.checklist} onChange={(checklist) => patch({ checklist })} />}
+          <Checklist items={t.checklist} onChange={(checklist) => patch({ checklist })} />
         </div>
 
         <div className="reward-panel">
@@ -339,7 +357,7 @@ export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolea
             <p className="hint">Picks suggested rewards and loot chance. Fine-tune below.</p>
           </div>
 
-          {(t.kind !== "habit" || t.up) && (
+          {!(t.kind === "daily" && t.negative) && (
             <>
               <h3 className="panel-title">Rewards</h3>
               <div className="reward-row">
@@ -378,11 +396,11 @@ export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolea
             </>
           )}
 
-          {t.kind !== "todo" && (t.kind === "daily" || t.down) && (
+          {t.kind === "daily" && (t.negative || t.target > 0) && (
             <>
               <h3 className="panel-title">Penalty</h3>
               <div className="reward-row">
-                <span className="reward-label hp">❤️ Health lost {t.kind === "daily" ? "if missed" : "per tap"}</span>
+                <span className="reward-label hp">❤️ Health lost {t.negative ? "per tap" : "if missed"}</span>
                 <Num value={t.hpPenalty} onChange={(hpPenalty) => patch({ hpPenalty })} />
               </div>
             </>

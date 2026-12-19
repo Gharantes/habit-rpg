@@ -3,11 +3,10 @@ import { RANK_OF, multipliers, xpToNext } from "../game";
 import { useAiImage } from "../ai/images";
 import { Bar } from "./ui";
 
-export type View = "habits" | "dailies" | "todos" | "rewards" | "hero" | "items" | "battle" | "status" | "analytics" | "settings";
+export type View = "dailies" | "todos" | "rewards" | "hero" | "items" | "battle" | "status" | "analytics" | "settings";
 
 // Gamer tabs sit at the top of the ribbon, Manager tabs at the bottom.
 const GAMER: [View, string, string][] = [
-  ["habits", "🔁", "Habits"],
   ["dailies", "📅", "Dailies"],
   ["todos", "📝", "To-Dos"],
   ["rewards", "🛒", "Shop"],

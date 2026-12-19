@@ -1,8 +1,8 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "../context";
 import { BOSSES } from "../data/world";
-import { addDays, isDueOn, newShopItem, newTask, parseKey, scheduleLabel, streakBonus } from "../game";
-import type { ChecklistItem, Daily, Habit, ShopItem, Task, TaskKind, Todo } from "../types";
+import { addDays, isDueOn, newShopItem, newTask, parseKey, perClick, scheduleLabel, streakBonus } from "../game";
+import type { ChecklistItem, Daily, ShopItem, Task, TaskKind, Todo } from "../types";
 import { ShopEditor } from "./ShopEditor";
 import { TaskEditor } from "./TaskEditor";
 import { TodoList } from "./TodoList";
@@ -117,59 +117,69 @@ function Cat({ t }: { t: Task }) {
   return t.category ? <span className="chip cat">{t.category}</span> : null;
 }
 
-function HabitCard({ t, onEdit }: { t: Habit; onEdit: () => void }) {
+/** No-limit or negative daily: every click pays (or costs HP); no ring, no streak. */
+function ClickCard({ t, onEdit }: { t: Daily; onEdit: () => void }) {
   const { state, dispatch, today } = useGame();
-  const d = t.log[today] ?? { up: 0, down: 0 };
+  const n = t.counts[today] ?? 0;
+  const step = (delta: 1 | -1) => dispatch({ type: "dailyStep", id: t.id, delta });
   return (
-    <div className="task habit" style={bgStyle(t)}>
-      {t.up ? (
-        <button className="hbtn up" onClick={() => dispatch({ type: "habit", id: t.id, dir: "up" })} title="Did it!">
-          ＋
-        </button>
-      ) : (
-        <div className="hbtn off" />
-      )}
+    <div className={`task habit ${t.target && n >= t.target ? "is-done" : ""}`} style={bgStyle(t)}>
+      <button className={`hbtn ${t.negative ? "down" : "up"}`} onClick={() => step(1)} title={t.negative ? "Slipped" : "Did it!"}>
+        {t.negative ? "−" : "＋"}
+      </button>
       <div className="task-body" onClick={onEdit}>
         <div className="task-title">{t.title}</div>
         {t.notes && <div className="task-notes">{t.notes}</div>}
+        <Checks task={t} />
         <div className="task-meta">
           <Cat t={t} />
-          {t.up && <RewardChips reward={t.reward} attributes={state.attributes} skills={state.skills} />}
-          {t.down && <span className="chip hp">−{t.hpPenalty} HP</span>}
-          {(d.up > 0 || d.down > 0) && (
+          {t.negative ? <span className="chip hp">−{t.hpPenalty} HP</span> : <RewardChips reward={t.reward} attributes={state.attributes} skills={state.skills} />}
+          {n > 0 && (
             <span className="tally">
-              today {t.up && <b className="good">+{d.up}</b>} {t.down && <b className="bad">−{d.down}</b>}
+              today <b className={t.negative ? "bad" : "good"}>×{n}{t.target > 0 && `/${t.target}`}</b>{" "}
+              <button
+                className="counter-undo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  step(-1);
+                }}
+                title="Undo one"
+              >
+                ↶
+              </button>
             </span>
           )}
         </div>
+        <DailyChart t={t} />
       </div>
-      {t.down ? (
-        <button className="hbtn down" onClick={() => dispatch({ type: "habit", id: t.id, dir: "down" })} title="Slipped">
-          −
-        </button>
-      ) : (
-        <div className="hbtn off" />
-      )}
     </div>
   );
 }
 
 const WD = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
-/** History chart: every-day → week grid (past weeks + next week), weekly → labelled day strip, monthly → this month's calendar. */
+/** History chart: every-day → week grid (past weeks + next week), weekly → labelled day strip, monthly → this month's calendar.
+ *  Per-click dailies pick their chart (`t.chart`) and shade each day by its click count. */
 function DailyChart({ t }: { t: Daily }) {
   const { state, today } = useGame();
-  const type = t.schedule.type;
+  const pc = perClick(t);
+  const type = pc ? (t.chart ?? "daily") : t.schedule.type;
   if (type === "interval") return null;
-  const color = state.attributes.find((a) => t.reward.attrs[a.id] > 0)?.color ?? "var(--accent)";
+  const color = t.negative ? "var(--hp)" : (state.attributes.find((a) => t.reward.attrs[a.id] > 0)?.color ?? "var(--accent)");
   const done = new Set(t.history);
-  const cell = (k: string) => (
-    <i
-      key={k}
-      title={k}
-      className={`hc ${done.has(k) ? "done" : k > today ? "future" : isDueOn(t, k) ? "missed" : "off"} ${k === today ? "today" : ""}`}
-    />
-  );
+  const most = Math.max(1, ...Object.values(t.counts));
+  const cell = (k: string) => {
+    const n = pc ? (t.counts[k] ?? 0) : 0;
+    const cls = pc ? (n > 0 ? "done" : k > today ? "future" : "off") : done.has(k) ? "done" : k > today ? "future" : isDueOn(t, k) ? "missed" : "off";
+    return (
+      <i
+        key={k}
+        title={pc && n ? `${k}: ×${n}` : k}
+        className={`hc ${cls} ${k === today ? "today" : ""}`}
+        style={n ? { opacity: 0.35 + (0.65 * n) / most } : undefined}
+      />
+    );
+  };
   const style = { "--c": color } as CSSProperties;
 
   if (type === "daily") {
@@ -208,6 +218,7 @@ function DailyChart({ t }: { t: Daily }) {
 
 function DailyCard({ t, onEdit }: { t: Daily; onEdit: () => void }) {
   const { state, dispatch, today } = useGame();
+  if (perClick(t)) return <ClickCard t={t} onEdit={onEdit} />;
   const done = t.completedOn === today;
   const due = isDueOn(t, today);
   const bonus = Math.round(streakBonus(t.streak) * 100);
@@ -295,7 +306,7 @@ function BossBanner() {
   );
 }
 
-export type BoardPage = "habits" | "dailies" | "todos" | "rewards";
+export type BoardPage = "dailies" | "todos" | "rewards";
 
 export function Board({ page }: { page: BoardPage }) {
   const { state, dispatch, today } = useGame();
@@ -303,14 +314,8 @@ export function Board({ page }: { page: BoardPage }) {
   const [editingShop, setEditingShop] = useState<EditingShop>(null);
   const [todoTab, setTodoTab] = useState<"active" | "done">("active");
   const [shopTab, setShopTab] = useState<"rewards" | "market" | "crafting">("rewards");
-  const [catSel, setCat] = useState<string>("");
-  const cat = page === "dailies" ? "" : catSel; // dailies has no category filter
-
-  const categories = [...new Set(state.tasks.map((t) => t.category).filter(Boolean))].sort();
-  const inCat = (t: Task) => !cat || t.category === cat;
-  const habits = state.tasks.filter((t): t is Habit => t.kind === "habit" && inCat(t));
-  const dailies = state.tasks.filter((t): t is Daily => t.kind === "daily" && inCat(t));
-  const todos = state.tasks.filter((t): t is Todo => t.kind === "todo" && inCat(t));
+  const dailies = state.tasks.filter((t): t is Daily => t.kind === "daily");
+  const todos = state.tasks.filter((t): t is Todo => t.kind === "todo");
 
   const shownDailies = [...dailies]
     .sort(
@@ -319,10 +324,10 @@ export function Board({ page }: { page: BoardPage }) {
         Number(a.completedOn === today) - Number(b.completedOn === today) ||
         (a.time ?? "99").localeCompare(b.time ?? "99"),
     );
-  const dueCount = dailies.filter((t) => isDueOn(t, today) && t.completedOn !== today).length;
+  const dueCount = dailies.filter((t) => !perClick(t) && isDueOn(t, today) && t.completedOn !== today).length;
 
-  const quick = (kind: TaskKind) => (title: string) => dispatch({ type: "saveTask", task: { ...newTask(kind, title), category: cat } });
-  const open = (kind: TaskKind) => () => setEditing({ task: { ...newTask(kind, ""), category: cat }, isNew: true });
+  const quick = (kind: TaskKind) => (title: string) => dispatch({ type: "saveTask", task: newTask(kind, title) });
+  const open = (kind: TaskKind) => () => setEditing({ task: newTask(kind, ""), isNew: true });
   const edit = (task: Task) => () => setEditing({ task, isNew: false });
 
   return (
@@ -330,18 +335,6 @@ export function Board({ page }: { page: BoardPage }) {
       {page !== "rewards" && (
         <div className="board-top">
           <BossBanner />
-        </div>
-      )}
-      {page === "habits" && categories.length > 0 && (
-        <div className="cat-filter">
-          <button className={!cat ? "on" : ""} onClick={() => setCat("")}>
-            All
-          </button>
-          {categories.map((c) => (
-            <button key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>
-              {c}
-            </button>
-          ))}
         </div>
       )}
       {page === "rewards" && (
@@ -354,15 +347,6 @@ export function Board({ page }: { page: BoardPage }) {
             <Market />
           </div>}
         {page === "rewards" && shopTab === "crafting" && <Crafting />}
-        {page === "habits" && (
-          <Column icon="🔁" title="Habits" count={habits.length} addLabel="habit" flat onQuickAdd={quick("habit")} onAdd={open("habit")}>
-            {habits.map((t) => (
-              <HabitCard key={t.id} t={t} onEdit={edit(t)} />
-            ))}
-            {!habits.length && <Empty text="Counters with no schedule. Tap + every time you do something good, − when you slip." />}
-          </Column>
-        )}
-
         {page === "dailies" && (
           <Column
             icon="📅"
@@ -376,7 +360,7 @@ export function Board({ page }: { page: BoardPage }) {
             {shownDailies.map((t) => (
               <DailyCard key={t.id} t={t} onEdit={edit(t)} />
             ))}
-            {!shownDailies.length && <Empty text="Recurring tasks: daily, weekly, monthly or every N days." />}
+            {!shownDailies.length && <Empty text="Recurring tasks: daily, weekly, monthly or every N days — or no limit, tapped as often as you like." />}
           </Column>
         )}
 

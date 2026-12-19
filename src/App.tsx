@@ -23,7 +23,7 @@ export default function App() {
   const [now, setNow] = useState(() => Date.now());
   const [view, setView] = useState<View>(() => {
     const h = location.hash.slice(1);
-    return (NAV.some(([v]) => v === h) ? h : "habits") as View;
+    return (NAV.some(([v]) => v === h) ? h : "dailies") as View;
   });
 
   // Load once, then settle any day change since last launch.
@@ -88,7 +88,7 @@ export default function App() {
           )}
           <Header setView={setView} />
           <main className="content">
-            {(view === "habits" || view === "dailies" || view === "todos" || view === "rewards") && <Board key={view} page={view} />}
+            {(view === "dailies" || view === "todos" || view === "rewards") && <Board key={view} page={view} />}
             {view === "hero" && <HeroView />}
             {view === "items" && <ItemManager />}
             {view === "battle" && <BattleView />}
