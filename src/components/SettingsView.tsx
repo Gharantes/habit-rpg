@@ -116,13 +116,6 @@ export function SettingsView() {
             onChange={(e) => dispatch({ type: "updateCharacter", patch: { maxHp: Number(e.target.value) || 1 } })}
           />
         </div>
-        <div className="hint rules">
-          <b>Rules of the realm</b>
-          <br />• Each level needs a bit more XP than the last. Leveling up fully restores health.
-          <br />• Dailies give +2% XP & gold per streak day (max +50%).
-          <br />• Every attribute level costs 5 more points than the previous one.
-          <br />• At 0 HP you faint: you lose this level's XP and 10% of your gold.
-        </div>
       </section>
 
       <section className="card span2">

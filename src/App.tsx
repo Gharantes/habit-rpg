@@ -12,6 +12,7 @@ import { GalleryView } from "./components/GalleryView";
 import { FxLayer } from "./components/FxLayer";
 import { Header, NAV, Ribbon, type View } from "./components/Header";
 import { SettingsView } from "./components/SettingsView";
+import { TutorialView } from "./components/TutorialView";
 import { Game } from "./context";
 import { gameToday, reducer } from "./game";
 import { makeInitialState } from "./seed";
@@ -102,6 +103,7 @@ export default function App() {
             {view === "status" && <StatusView />}
             {view === "analytics" && <AnalyticsView />}
             {view === "gallery" && <GalleryView />}
+            {view === "tutorial" && <TutorialView />}
             {view === "settings" && <SettingsView />}
           </main>
         </div>

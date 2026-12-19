@@ -309,7 +309,6 @@ input.icon-custom { width: 48px; text-align: center; font-size: 16px; padding: 5
 .attr-edit input:not([type]) { width: 220px; }
 .attr-edit input.short { width: 70px; text-transform: uppercase; }
 .attr-edit input.icon-custom { width: 48px; }
-.rules { background: #1c1c1c; border-radius: 8px; padding: 10px 12px; margin-top: 6px; }
 .msg { margin: 12px 0 0; color: var(--accent); font-size: 13px; word-break: break-all; }
 
 /* ------------------------------------------------------------ toasts */
