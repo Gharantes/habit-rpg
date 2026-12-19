@@ -557,8 +557,14 @@ export function reducer(state: GameState, action: Action): GameState {
           day(s).ups++;
           const r = effective(s, t.reward);
           grant(s, r, 1);
-          if (n === 0) gainEnergy(s, 1);
-          damageBoss(s, bossHit(s, r, 0.5));
+          // progress = today's highest count, so click/undo/click can't farm energy or boss damage
+          if (t.progressOn !== today) t.progress = 0;
+          t.progressOn = today;
+          if (n + 1 > t.progress) {
+            if (t.progress === 0) gainEnergy(s, 1);
+            damageBoss(s, bossHit(s, r, 0.5));
+            t.progress = n + 1;
+          }
         } else grant(s, effective(s, t.reward), -1);
         break;
       }

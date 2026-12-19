@@ -115,6 +115,17 @@ assert.ok(b.boss!.hp < 250, "completing a task strikes the boss");
 b.boss!.hp = 1;
 b = reducer(b, { type: "dailyStep", id: water.id, delta: 1 });
 assert.equal(b.boss, null, "boss defeated");
+let f = reducer(quiet(s), { type: "startBoss", bossId: "hydra" });
+const w0 = f.tasks.find((t) => t.id === water.id) as Daily;
+f = reducer(f, { type: "saveTask", task: { ...w0, counts: {}, progressOn: null, progress: 0, lootOn: null } });
+f = reducer(f, { type: "dailyStep", id: water.id, delta: 1 });
+const e1 = f.character.energy, h1 = f.boss!.hp;
+for (let i = 0; i < 3; i++) {
+  f = reducer(f, { type: "dailyStep", id: water.id, delta: -1 });
+  f = reducer(f, { type: "dailyStep", id: water.id, delta: 1 });
+}
+assert.equal(f.character.energy, e1, "click/undo can't farm energy");
+assert.equal(f.boss!.hp, h1, "click/undo can't farm boss damage");
 assert.equal(b.stats.bossesDefeated, 1);
 assert.ok(b.achievements.boss1);
 
