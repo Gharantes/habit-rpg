@@ -5,7 +5,9 @@ import { RANKS } from "../data/world";
 import { combatStats, marketPrice, sellPrice } from "../game";
 import type { Slot } from "../types";
 import { ItemIcon } from "./ItemIcon";
-import { AiHeroPanel } from "./AiHero";
+import { AiHeroPanel, DescribeHeroModal } from "./AiHero";
+import { aiSettings } from "../ai/jobs";
+import { useComfy } from "../ai/useComfy";
 import { Modal } from "./ui";
 import { HeroInfo, HeroPills, type View } from "./Header";
 
@@ -116,6 +118,42 @@ function ItemModal({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
+/** Fold-out card beside the hero picture: gender, age and description, editable in the describe dialog. */
+function HeroDetails() {
+  const { state } = useGame();
+  const ai = state.character.ai;
+  // polled here too so the dialog has the model list ready when it opens
+  const comfy = useComfy(aiSettings(state).comfyUrl);
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState(false);
+  const rows: [string, string | number | undefined][] = [
+    ["Gender", ai?.gender],
+    ["Age", ai?.age],
+    ["Description", ai?.description],
+  ];
+  return (
+    <div className="hero-extra">
+      <button className="btn small" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        {open ? "▾" : "▸"} About your hero
+      </button>
+      {open && (
+        <div className="hero-extra-body">
+          {rows.map(([label, v]) => (
+            <div key={label}>
+              <div className="slot-label">{label}</div>
+              <div className={v ? "hero-extra-val" : "muted"}>{v || "Not set"}</div>
+            </div>
+          ))}
+          <button className="btn small" onClick={() => setEdit(true)}>
+            ✍️ Edit
+          </button>
+        </div>
+      )}
+      {edit && <DescribeHeroModal models={comfy.models} onClose={() => setEdit(false)} />}
+    </div>
+  );
+}
+
 export function HeroView({ setView }: { setView: (v: View) => void }) {
   const { state, dispatch } = useGame();
   const c = state.character;
@@ -131,6 +169,7 @@ export function HeroView({ setView }: { setView: (v: View) => void }) {
   return (
     <div className="hero-view">
       <section className="card doll-card span2">
+        <HeroDetails />
         <AiHeroPanel />
         <div className="hero-info">
           <HeroInfo />

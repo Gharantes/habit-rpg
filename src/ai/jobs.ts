@@ -99,7 +99,8 @@ export async function generateHero(s: GameState, dispatch: (a: Action) => void, 
   const key = outfitKey(s);
   const p = profileFor(ai.model);
   return run("hero", "Drawing your hero…", async (onProgress, signal) => {
-    const input: OutfitInput = { character: ai.tags, base: ai.base, gear: gearLooks(s), style: cfg.style };
+    const character = [ai.gender?.trim(), ai.age && `${ai.age} years old`, ai.tags].filter(Boolean).join(", ");
+    const input: OutfitInput = { character, base: ai.base, gear: gearLooks(s), style: cfg.style };
     let core = composeLocal(input);
     if (claudeReady(cfg)) {
       patch({ label: "Claude is writing the prompt…" });

@@ -170,6 +170,9 @@ export interface Character {
 export interface AiLook {
   /** the player's own words */
   description: string;
+  /** free text, e.g. "female"; added to the picture prompt */
+  gender?: string;
+  age?: number;
   /** expanded prompt tags for the person (no clothing) */
   tags: string;
   /** what they wear in each slot when nothing is equipped */
