@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { Board, placeBanner, type Place } from "./components/Board";
+import { Board, ShopBanner, type Place } from "./components/Board";
 import { AnalyticsView } from "./components/AnalyticsView";
 import { BattleView } from "./components/BattleView";
 import { HeroView } from "./components/HeroView";
@@ -92,7 +92,7 @@ export default function App() {
               restore <code>save.bak.json</code>, then restart.
             </div>
           )}
-          <Header setView={go} banner={view === "rewards" ? placeBanner(place) : undefined} />
+          {view === "rewards" ? <ShopBanner place={place} /> : <Header setView={go} />}
           <main className="content">
             {(view === "dailies" || view === "todos" || view === "rewards") && <Board key={view} page={view} place={place} setPlace={setPlace} />}
             {view === "hero" && <HeroView />}

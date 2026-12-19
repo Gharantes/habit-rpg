@@ -11,8 +11,8 @@ import { RewardChips } from "./ui";
 type Editing = { task: Task; isNew: boolean } | null;
 
 export type Place = "consumables" | "equipment" | "rewards" | "forge";
-// Banner art per place lives in public/places/<place>.jpg; places without their own art fall back to market.jpg.
-export const placeBanner = (p: Place | null) => `url(/places/${p ?? "market"}.jpg), url(/places/market.jpg)`;
+// Art per place lives in public/places/<place>.jpg (the map itself uses market.jpg); a missing file leaves the plain gradient.
+const placeArt = (p: Place | null) => `url(/places/${p ?? "market"}.jpg), linear-gradient(135deg, #2a2620, #16171b)`;
 const PLACES: [Place, string, string, string][] = [
   ["consumables", "🧪", "Apothecary", "Potions and tonics"],
   ["equipment", "⚔️", "Armory", "Weapons and armor"],
@@ -319,6 +319,23 @@ function BossBanner() {
 
 export type BoardPage = "dailies" | "todos" | "rewards";
 
+/** Replaces the hero header on the Shop tab: the art of the place you're in, its name, and your gold. */
+export function ShopBanner({ place }: { place: Place | null }) {
+  const { state } = useGame();
+  const [, icon, name, blurb] = PLACES.find(([p]) => p === place) ?? [null, "🏘️", "Market Square", "Pick a shop to enter"];
+  return (
+    <header className="shop-banner" style={{ backgroundImage: `linear-gradient(180deg, transparent 30%, #16171b), ${placeArt(place)}` }}>
+      <div className="shop-banner-title">
+        <h1>
+          {icon} {name}
+        </h1>
+        <span className="place-blurb">{blurb}</span>
+      </div>
+      <div className="gold-pill">💰 {state.character.gold}</div>
+    </header>
+  );
+}
+
 export function Board({ page, place, setPlace }: { page: BoardPage; place: Place | null; setPlace: (p: Place | null) => void }) {
   const { state, dispatch, today } = useGame();
   const [editing, setEditing] = useState<Editing>(null);
@@ -349,7 +366,7 @@ export function Board({ page, place, setPlace }: { page: BoardPage; place: Place
       {page === "rewards" && !place && (
         <div className="shop-map">
           {PLACES.map(([p, icon, name, blurb]) => (
-            <button key={p} className="shop-place" style={{ backgroundImage: `linear-gradient(180deg, transparent 35%, #000c), ${placeBanner(p)}` }} onClick={() => setPlace(p)}>
+            <button key={p} className="shop-place" style={{ backgroundImage: `linear-gradient(180deg, transparent 35%, #000c), ${placeArt(p)}` }} onClick={() => setPlace(p)}>
               <span className="place-icon">{icon}</span>
               <b>{name}</b>
               <span className="place-blurb">{blurb}</span>
