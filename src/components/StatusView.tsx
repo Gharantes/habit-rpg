@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../context";
 import { ACHIEVEMENTS, RANKS, rankProgress } from "../data/world";
-import { addDays, attrLevel, gameToday, isDueOn, parseKey, skillLevel, xpToNext } from "../game";
+import { addDays, attrLevel, gameToday, isDueOn, parseKey, skillLevel } from "../game";
 import type { Daily } from "../types";
 import { RadarChart } from "./RadarChart";
 import { Modal } from "./ui";
@@ -101,7 +101,6 @@ export function StatusView() {
     ...RANKS.slice(0, c.rank + 1).map((r) => r.title),
     ...ACHIEVEMENTS.filter((a) => state.achievements[a.id]).map((a) => a.name),
   ];
-  const s = state.stats;
 
   return (
     <div className="sheet">
@@ -194,20 +193,6 @@ export function StatusView() {
         {!state.skills.length && <p className="muted">No skills yet. Add them in Settings.</p>}
       </section>
 
-      <section className="card">
-        <h3 className="card-title">🏆 Records</h3>
-        <div className="records">
-          <Rec label="Level" value={c.level} sub={`${c.xp}/${xpToNext(c.level)} XP`} />
-          <Rec label="Total XP" value={s.totalXp} />
-          <Rec label="Tasks done" value={s.tasksCompleted} />
-          <Rec label="Best streak" value={Math.max(0, ...dailies.map((d) => d.bestStreak))} />
-          <Rec label="Battles won" value={s.battlesWon} />
-          <Rec label="Bosses slain" value={s.bossesDefeated} />
-          <Rec label="Items crafted" value={s.itemsCrafted} />
-          <Rec label="Faints" value={s.faints} />
-        </div>
-      </section>
-
       <section className="card span3">
         <h3 className="card-title">
           🏅 Achievements · {Object.keys(state.achievements).length}/{ACHIEVEMENTS.length}
@@ -271,16 +256,6 @@ export function StatusView() {
       </section>
 
       {evalOpen && <Evaluation onClose={() => setEvalOpen(false)} />}
-    </div>
-  );
-}
-
-function Rec({ label, value, sub }: { label: string; value: number; sub?: string }) {
-  return (
-    <div className="rec">
-      <div className="rec-value">{value.toLocaleString()}</div>
-      <div className="rec-label">{label}</div>
-      {sub && <div className="hint">{sub}</div>}
     </div>
   );
 }

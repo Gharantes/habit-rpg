@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useGame } from "../context";
-import { addDays, attrLevel, isDueOn, gameToday, parseKey, perClick, skillLevel } from "../game";
+import { addDays, attrLevel, isDueOn, gameToday, parseKey, perClick, skillLevel, xpToNext } from "../game";
 import type { DayStats } from "../types";
 
 const RANGES: [number, string][] = [
@@ -101,6 +101,8 @@ export function AnalyticsView() {
     .sort((a, b) => b.xp - a.xp);
   const maxPts = Math.max(1, ...attrs.map((a) => a.pts));
   const maxSkill = Math.max(1, ...skills.map((a) => a.xp));
+  const c = state.character;
+  const s = state.stats;
 
   return (
     <div className="analytics">
@@ -231,22 +233,48 @@ export function AnalyticsView() {
         </section>
       </div>
 
-      <section className="card">
-        <h3 className="card-title">📜 Chronicle</h3>
-        <ul className="log">
-          {state.log.slice(0, 80).map((e) => (
-            <li key={e.id}>
-              <span className="log-icon">{e.icon}</span>
-              <span className="log-text">{e.text}</span>
-              <span className="log-time">
-                {new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })}{" "}
-                {new Date(e.ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-              </span>
-            </li>
-          ))}
-          {!state.log.length && <li className="muted">Your story begins…</li>}
-        </ul>
-      </section>
+      <div className="charts">
+        <section className="card">
+          <h3 className="card-title">🏆 Records</h3>
+          <div className="records">
+            <Rec label="Level" value={c.level} sub={`${c.xp}/${xpToNext(c.level)} XP`} />
+            <Rec label="Total XP" value={s.totalXp} />
+            <Rec label="Tasks done" value={s.tasksCompleted} />
+            <Rec label="Best streak" value={Math.max(0, ...state.tasks.map((t) => (t.kind === "daily" ? t.bestStreak : 0)))} />
+            <Rec label="Battles won" value={s.battlesWon} />
+            <Rec label="Bosses slain" value={s.bossesDefeated} />
+            <Rec label="Items crafted" value={s.itemsCrafted} />
+            <Rec label="Faints" value={s.faints} />
+          </div>
+        </section>
+
+        <section className="card">
+          <h3 className="card-title">📜 Chronicle</h3>
+          <ul className="log">
+            {state.log.slice(0, 80).map((e) => (
+              <li key={e.id}>
+                <span className="log-icon">{e.icon}</span>
+                <span className="log-text">{e.text}</span>
+                <span className="log-time">
+                  {new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })}{" "}
+                  {new Date(e.ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+                </span>
+              </li>
+            ))}
+            {!state.log.length && <li className="muted">Your story begins…</li>}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Rec({ label, value, sub }: { label: string; value: number; sub?: string }) {
+  return (
+    <div className="rec">
+      <div className="rec-value">{value.toLocaleString()}</div>
+      <div className="rec-label">{label}</div>
+      {sub && <div className="hint">{sub}</div>}
     </div>
   );
 }
