@@ -290,10 +290,100 @@ export function MaterialBag() {
   );
 }
 
+/** One side of the craft popup: an item's stats, with changes against `vs` when given. */
+function StatCard({ it, tag, vs, keys }: { it?: ItemDef; tag: string; vs?: ItemDef | null; keys: typeof STAT_KEYS }) {
+  const { state } = useGame();
+  return (
+    <div className="cmp-card" style={it ? { borderColor: RARITY_COLOR[it.rarity] + "88" } : undefined}>
+      <div className="cmp-tag">{tag}</div>
+      {it ? (
+        <>
+          <div className="cmp-head">
+            <ItemIcon id={it.id} size={56} bodyType={state.character.appearance.bodyType} />
+            <div>
+              <b style={{ color: RARITY_COLOR[it.rarity] }}>{it.name}</b>
+              <div className="hint" style={{ textTransform: "capitalize" }}>
+                {it.rarity} {it.kind === "equip" ? it.slot : it.kind}
+              </div>
+            </div>
+          </div>
+          {keys.length ? (
+            keys.map(([k, label, unit]) => {
+              const v = it.stats?.[k] ?? 0;
+              const d = vs !== undefined ? v - (vs?.stats?.[k] ?? 0) : 0;
+              return (
+                <div key={k} className="cmp-row">
+                  <span>{label}</span>
+                  <b>
+                    {v}
+                    {unit}
+                  </b>
+                  <span className={d > 0 ? "good" : d < 0 ? "bad" : "muted"}>{d ? `${d > 0 ? "▲ +" : "▼ "}${d}${unit}` : ""}</span>
+                </div>
+              );
+            })
+          ) : (
+            <p className="hint">{it.desc}</p>
+          )}
+        </>
+      ) : (
+        <p className="empty">Nothing equipped</p>
+      )}
+    </div>
+  );
+}
+
+/** Game-style craft popup: what's worn in the slot next to what the recipe makes. */
+function CraftModal({ id, onClose }: { id: string; onClose: () => void }) {
+  const { state, dispatch } = useGame();
+  const c = state.character;
+  const it = ITEMS[id];
+  const r = it.recipe!;
+  const ok = c.gold >= r.gold && Object.entries(r.mats).every(([m, n]) => (c.inventory[m] ?? 0) >= n);
+  const gear = it.kind === "equip";
+  const worn = gear && it.slot && c.equipment[it.slot] ? ITEMS[c.equipment[it.slot]!] : undefined;
+  const keys = STAT_KEYS.filter(([k]) => it.stats?.[k] || worn?.stats?.[k]);
+  return (
+    <Modal
+      title={`Craft ${it.name}${r.qty > 1 ? ` ×${r.qty}` : ""}`}
+      onClose={onClose}
+      wide={gear}
+      footer={
+        <>
+          <span className="spacer" />
+          <button className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn primary" disabled={!ok} onClick={() => dispatch({ type: "craft", itemId: id })}>
+            Craft
+          </button>
+        </>
+      }
+    >
+      <div className="cmp">
+        {gear && <StatCard it={worn} tag="Equipped" keys={keys} />}
+        <StatCard it={it} tag="Crafting" vs={gear ? worn ?? null : undefined} keys={keys} />
+      </div>
+      <div className="mats" style={{ marginTop: 12 }}>
+        {Object.entries(r.mats).map(([m, n]) => {
+          const have = c.inventory[m] ?? 0;
+          return (
+            <span key={m} className={`mat ${have >= n ? "ok" : ""}`}>
+              {ITEMS[m].icon} {ITEMS[m].name} {have}/{n}
+            </span>
+          );
+        })}
+        <span className={`mat ${c.gold >= r.gold ? "ok" : ""}`}>💰 {r.gold}</span>
+      </div>
+    </Modal>
+  );
+}
+
 /** Crafting recipes, shown on the Shop page. */
 export function Crafting() {
   const { state, dispatch } = useGame();
   const c = state.character;
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="recipes">
       {!craftable().length && <p className="empty">Nothing can be crafted. Give items a recipe in the Items tab.</p>}
@@ -301,7 +391,7 @@ export function Crafting() {
         const r = it.recipe!;
         const ok = c.gold >= r.gold && Object.entries(r.mats).every(([id, n]) => (c.inventory[id] ?? 0) >= n);
         return (
-          <div key={it.id} className={`recipe ${ok ? "" : "dim"}`}>
+          <div key={it.id} className={`recipe clickable ${ok ? "" : "dim"}`} onClick={() => setOpen(it.id)}>
             <ItemIcon id={it.id} size={36} bodyType={c.appearance.bodyType} />
             <div className="grow">
               <div>
@@ -320,12 +410,13 @@ export function Crafting() {
                 <span className={`mat ${c.gold >= r.gold ? "ok" : ""}`}>💰 {r.gold}</span>
               </div>
             </div>
-            <button className="btn small primary" disabled={!ok} onClick={() => dispatch({ type: "craft", itemId: it.id })}>
+            <button className="btn small primary" disabled={!ok} onClick={(e) => (e.stopPropagation(), dispatch({ type: "craft", itemId: it.id }))}>
               Craft
             </button>
           </div>
         );
       })}
+      {open && <CraftModal id={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }
