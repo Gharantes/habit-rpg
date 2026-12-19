@@ -572,7 +572,9 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .forge { display: flex; gap: 18px; align-items: flex-start; }
 .forge-preview { width: 200px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .forge-preview img { width: 200px; height: 200px; object-fit: cover; border-radius: 10px; border: 1px solid #333; }
-.forge-preview > span { width: 200px; height: 200px; display: grid; place-items: center; background: #1c1c1c; border-radius: 10px; border: 1px dashed #333; }
+.forge-pick { all: unset; cursor: pointer; border-radius: 10px; }
+.forge-pick:hover > *, .forge-pick:focus-visible > * { border-color: var(--muted, #666); outline: 1px solid #555; }
+.forge-preview > span, .forge-pick > span {width: 200px; height: 200px; display: grid; place-items: center; background: #1c1c1c; border-radius: 10px; border: 1px dashed #333; }
 .ai-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
 .hint.warn { color: #f0c27a; }
 

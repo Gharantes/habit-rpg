@@ -1,7 +1,7 @@
 import { ask } from "../ask";
 import { useMemo, useState } from "react";
 import { claudeReady, expandItem } from "../ai/claude";
-import { useAiImage } from "../ai/images";
+import { newImageName, saveAiImage, useAiImage } from "../ai/images";
 import { aiSettings, generateIcon, useJob } from "../ai/jobs";
 import { LOOKS } from "../ai/looks";
 import { familyOf } from "../ai/profiles";
@@ -287,10 +287,6 @@ export function ItemEditor({ item, isNew, onClose }: { item: ItemDef; isNew: boo
         <div className="grow">
           {/* ---------------- basics */}
           <div className="row gap wrap">
-            <div className="field" style={{ width: 70 }}>
-              <label>Emoji</label>
-              <input value={it.icon} maxLength={4} onChange={(e) => patch({ icon: e.target.value })} style={{ textAlign: "center" }} />
-            </div>
             <div className="field grow">
               <label>Name</label>
               <input autoFocus={isNew} value={it.name} onChange={(e) => patch({ name: e.target.value })} placeholder="e.g. Moonlit Hoodie" />
@@ -521,6 +517,42 @@ function RecipeEditor({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>)
 }
 
 /** Left column: the icon, and drawing a new one with Claude + ComfyUI. */
+/** Click on the item's picture: pick your own image, or an emoji. */
+function IconPicker({ it, patch, onClose }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; onClose: () => void }) {
+  const [err, setErr] = useState("");
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      // stored pictures are PNG, so re-encode whatever came in (and cap the size)
+      const bmp = await createImageBitmap(file);
+      const k = Math.min(1, 512 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * k);
+      c.height = Math.round(bmp.height * k);
+      c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+      const name = newImageName("icon");
+      await saveAiImage(name, c.toDataURL("image/png").split(",")[1]);
+      patch({ img: name });
+      onClose();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "That file isn't a picture.");
+    }
+  };
+  return (
+    <Modal title="Item icon" onClose={onClose}>
+      <div className="field">
+        <label>Your own picture</label>
+        <input type="file" accept="image/*" onChange={(e) => upload(e.target.files?.[0])} />
+      </div>
+      <div className="field">
+        <label>Or an emoji</label>
+        <input autoFocus value={it.icon} maxLength={4} onChange={(e) => patch({ icon: e.target.value, img: undefined })} style={{ width: 70, textAlign: "center", fontSize: 24 }} />
+      </div>
+      {err && <p className="hint warn">{err}</p>}
+    </Modal>
+  );
+}
+
 function AiLookPanel({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void }) {
   const { state } = useGame();
   const cfg = aiSettings(state);
@@ -531,6 +563,7 @@ function AiLookPanel({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) 
   const [model, setModel] = useState(cfg.iconModel);
   const [step, setStep] = useState<"" | "claude" | "draw">("");
   const [err, setErr] = useState("");
+  const [picking, setPicking] = useState(false);
   const preview = useAiImage(it.img);
   const ckpt = model || comfy.models.find((m) => familyOf(m) === "sd15") || comfy.models[0] || "";
   const busy = step !== "" || (!!job && !job.done && !job.error);
@@ -579,7 +612,10 @@ function AiLookPanel({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) 
 
   return (
     <div className="forge-preview">
-      {preview ? <img src={preview} alt="" /> : <span>{it.sprite ? <ItemIcon id={it.id} size={120} /> : <span style={{ fontSize: 72 }}>{it.icon}</span>}</span>}
+      <button className="forge-pick" onClick={() => setPicking(true)} title="Change the icon">
+        {preview ? <img src={preview} alt="" /> : <span>{it.sprite ? <ItemIcon id={it.id} size={120} /> : <span style={{ fontSize: 72 }}>{it.icon || "＋"}</span>}</span>}
+      </button>
+      {picking && <IconPicker it={it} patch={patch} onClose={() => setPicking(false)} />}
       {it.img && (
         <div className="row gap">
           <button className="btn small" disabled={busy || !comfy.alive || !prompt} onClick={() => draw(prompt)} title={prompt ? "" : "Create once first"}>
