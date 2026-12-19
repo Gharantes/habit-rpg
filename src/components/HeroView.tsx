@@ -54,7 +54,7 @@ function ItemModal({ id, onClose }: { id: string; onClose: () => void }) {
     <Modal
       title={it.name}
       onClose={onClose}
-      wide={it.kind === "equip" && !equippedIn}
+      wide={it.kind === "equip"}
       footer={
         <>
           {owned > 0 && (
@@ -95,8 +95,8 @@ function ItemModal({ id, onClose }: { id: string; onClose: () => void }) {
         <div className="grow">
           {it.kind === "equip" ? (
             <div className="cmp" style={{ marginBottom: 12 }}>
-              {!equippedIn && <StatCard it={current} tag="Equipped" keys={keys} />}
-              <StatCard it={it} tag={equippedIn ? "Equipped" : "This item"} vs={equippedIn ? undefined : current ?? null} keys={keys} />
+              <StatCard it={current} tag="Equipped" keys={keys} />
+              <StatCard it={it} tag="This item" vs={current ?? null} keys={keys} />
             </div>
           ) : (
             <>
@@ -307,7 +307,7 @@ function StatCard({ it, tag, vs, keys }: { it?: ItemDef; tag: string; vs?: ItemD
               );
             })
           ) : (
-            <p className="hint">{it.desc}</p>
+            <p className="hint">{it.kind === "equip" ? "No stats" : it.desc}</p>
           )}
         </>
       ) : (
