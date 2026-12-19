@@ -21,7 +21,13 @@ export async function loadAiImage(name: string): Promise<string | null> {
   return url;
 }
 
-export function newImageName(kind: "hero" | "icon") {
+/** Every stored image name, newest first. */
+export async function listAiImages(): Promise<string[]> {
+  if (!inTauri) return [...cache.keys()].reverse();
+  return invoke<string[]>("list_images");
+}
+
+export function newImageName(kind: "hero" | "icon" | "upload") {
   return `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.png`;
 }
 

@@ -92,6 +92,19 @@ fn load_image(app: AppHandle, name: String) -> Result<Option<String>, String> {
     Ok(Some(base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 
+/// Names of every stored image, newest first.
+#[tauri::command]
+fn list_images(app: AppHandle) -> Result<Vec<String>, String> {
+    let dir = data_dir(&app)?.join("ai");
+    let Ok(rd) = fs::read_dir(dir) else { return Ok(vec![]) };
+    let mut files: Vec<(std::time::SystemTime, String)> = rd
+        .filter_map(|e| e.ok())
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.file_name().into_string().ok()?)))
+        .collect();
+    files.sort_by(|a, b| b.0.cmp(&a.0));
+    Ok(files.into_iter().map(|f| f.1).collect())
+}
+
 /// Starts ComfyUI via the user's launcher script (.bat) in its own window.
 #[tauri::command]
 fn start_comfy(script: String) -> Result<(), String> {
@@ -205,6 +218,7 @@ pub fn run() {
             export_save,
             save_image,
             load_image,
+            list_images,
             start_comfy,
             claude_code
         ])

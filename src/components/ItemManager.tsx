@@ -531,7 +531,7 @@ function IconPicker({ it, patch, onClose }: { it: ItemDef; patch: (p: Partial<It
       c.width = Math.round(bmp.width * k);
       c.height = Math.round(bmp.height * k);
       c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-      const name = newImageName("icon");
+      const name = newImageName("upload");
       await saveAiImage(name, c.toDataURL("image/png").split(",")[1]);
       patch({ img: name });
       onClose();

@@ -8,6 +8,7 @@ import { PopupLayer } from "./components/PopupLayer";
 import { AskHost } from "./ask";
 import { AiWatcher } from "./components/AiHero";
 import { StatusView } from "./components/StatusView";
+import { GalleryView } from "./components/GalleryView";
 import { FxLayer } from "./components/FxLayer";
 import { Header, NAV, Ribbon, type View } from "./components/Header";
 import { SettingsView } from "./components/SettingsView";
@@ -100,6 +101,7 @@ export default function App() {
             {view === "battle" && <BattleView />}
             {view === "status" && <StatusView />}
             {view === "analytics" && <AnalyticsView />}
+            {view === "gallery" && <GalleryView />}
             {view === "settings" && <SettingsView />}
           </main>
         </div>
