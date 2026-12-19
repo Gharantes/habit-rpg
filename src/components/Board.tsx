@@ -5,7 +5,7 @@ import { addDays, isDueOn, newTask, parseKey, perClick, scheduleLabel, streakBon
 import type { ChecklistItem, Daily, ShopItem, Task, TaskKind, Todo } from "../types";
 import { TaskEditor } from "./TaskEditor";
 import { TodoList } from "./TodoList";
-import { Crafting, Market } from "./HeroView";
+import { Crafting, MaterialBag, Market } from "./HeroView";
 import { RewardChips } from "./ui";
 
 type Editing = { task: Task; isNew: boolean } | null;
@@ -384,6 +384,8 @@ export function Board({ page, place, setPlace }: { page: BoardPage; place: Place
         {page === "rewards" && place === "equipment" && <Market kinds={["equip"]} />}
         {page === "rewards" && place === "forge" && (
           <>
+            <h2 className="forge-head">🎒 Your materials</h2>
+            <MaterialBag />
             <Market kinds={["material"]} />
             <h2 className="forge-head">⚒️ Crafting</h2>
             <Crafting />

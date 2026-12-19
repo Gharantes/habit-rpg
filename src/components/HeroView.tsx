@@ -269,6 +269,27 @@ export function Market({ kinds }: { kinds: string[] }) {
   );
 }
 
+/** Materials in the bag, shown in the Forge. */
+export function MaterialBag() {
+  const { state } = useGame();
+  const [open, setOpen] = useState<string | null>(null);
+  const mats = Object.entries(state.character.inventory).filter(([id, n]) => n > 0 && ITEMS[id]?.kind === "material");
+  return (
+    <>
+      {mats.length ? (
+        <div className="item-grid">
+          {mats.map(([id, n]) => (
+            <ItemTile key={id} id={id} count={n} onClick={() => setOpen(id)} />
+          ))}
+        </div>
+      ) : (
+        <p className="empty">You have no materials yet.</p>
+      )}
+      {open && <ItemModal id={open} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
 /** Crafting recipes, shown on the Shop page. */
 export function Crafting() {
   const { state, dispatch } = useGame();
