@@ -199,7 +199,6 @@ export function DescribeHeroModal({ models, onClose }: { models: string[]; onClo
   const [desc, setDesc] = useState(ai?.description ?? "");
   const [model, setModel] = useState(ai?.model || models.find((m) => familyOf(m) === "animagine") || models[0] || "");
   const [tags, setTags] = useState(ai?.tags ?? "");
-  const [base, setBase] = useState(ai?.base ?? { top: "", bottom: "", shoes: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -214,7 +213,6 @@ export function DescribeHeroModal({ models, onClose }: { models: string[]; onClo
     try {
       const r = await expandCharacter(cfg, familyOf(model), [ai?.gender && `Gender: ${ai.gender}`, ai?.age && `Age: ${ai.age}`, desc].filter(Boolean).join("\n"));
       setTags(r.tags);
-      setBase({ top: r.top, bottom: r.bottom, shoes: r.shoes });
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -229,7 +227,7 @@ export function DescribeHeroModal({ models, onClose }: { models: string[]; onClo
       patch: {
         description: desc,
         tags: tags || desc,
-        base: { ...base, shoes: "bare feet" },
+        base: { top: "", bottom: "", ...ai?.base, shoes: "bare feet" },
         model,
         seed: ai?.seed ?? Math.floor(Math.random() * 1e9),
       },
@@ -276,14 +274,6 @@ export function DescribeHeroModal({ models, onClose }: { models: string[]; onClo
       <div className="field">
         <label>Prompt tags for your hero (editable)</label>
         <textarea rows={3} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="Filled in by Claude, or type tags yourself" />
-      </div>
-      <div className="row gap wrap">
-        {(["top", "bottom"] as const).map((k) => (
-          <div className="field grow" key={k}>
-            <label>Base {k} (when nothing is equipped)</label>
-            <input value={base[k]} onChange={(e) => setBase({ ...base, [k]: e.target.value })} />
-          </div>
-        ))}
       </div>
       <p className="hint">
         Art style words from Settings are added to every picture: <i>{cfg.style || "(none)"}</i>

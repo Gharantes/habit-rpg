@@ -11,6 +11,7 @@ export function AiSettingsCard() {
   const cfg = aiSettings(state);
   const comfy = useComfy(cfg.comfyUrl);
   const set = (p: Partial<AiSettings>) => dispatch({ type: "updateSettings", patch: { ai: { ...cfg, ...p } } });
+  const base = state.character.ai?.base ?? { top: "", bottom: "", shoes: "bare feet" };
 
   return (
     <section className="card span2">
@@ -73,6 +74,13 @@ export function AiSettingsCard() {
           <label>Art style (added to every picture)</label>
           <input value={cfg.style} onChange={(e) => set({ style: e.target.value })} />
         </div>
+        {(["top", "bottom"] as const).map((k) => (
+          <div className="field" key={k}>
+            <label>Hero's base {k} (when nothing is equipped)</label>
+            {/* no reset/redraw: the current pictures stay until you redraw */}
+            <input value={base[k]} onChange={(e) => dispatch({ type: "setAi", patch: { base: { ...base, [k]: e.target.value } } })} />
+          </div>
+        ))}
         <div className="field">
           <label>Default model for item icons</label>
           <ModelSelect models={comfy.models} value={cfg.iconModel} onChange={(iconModel) => set({ iconModel })} />
