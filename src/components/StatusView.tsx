@@ -228,7 +228,7 @@ export function StatusView() {
         </div>
       </section>
 
-      <section className="card span2">
+      <section className="card span3">
         <h3 className="card-title">🔥 Daily Streaks: last 7 days</h3>
         {dailies.length ? (
           <table className="streaks">
@@ -268,23 +268,6 @@ export function StatusView() {
         ) : (
           <p className="muted">No dailies yet.</p>
         )}
-      </section>
-
-      <section className="card">
-        <h3 className="card-title">📜 Chronicle</h3>
-        <ul className="log">
-          {state.log.slice(0, 80).map((e) => (
-            <li key={e.id}>
-              <span className="log-icon">{e.icon}</span>
-              <span className="log-text">{e.text}</span>
-              <span className="log-time">
-                {new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })}{" "}
-                {new Date(e.ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-              </span>
-            </li>
-          ))}
-          {!state.log.length && <li className="muted">Your story begins…</li>}
-        </ul>
       </section>
 
       {evalOpen && <Evaluation onClose={() => setEvalOpen(false)} />}
