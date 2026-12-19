@@ -1,6 +1,6 @@
 import { ask } from "../ask";
 import { useMemo, useState } from "react";
-import { claudeReady, expandItem, suggestDescriptions } from "../ai/claude";
+import { claudeReady, expandItem, suggestDescriptions, type DescriptionOption } from "../ai/claude";
 import { newImageName, saveAiImage, useAiImage } from "../ai/images";
 import { aiSettings, generateIcon, useJob } from "../ai/jobs";
 import { LOOKS } from "../ai/looks";
@@ -302,7 +302,14 @@ export function ItemEditor({ item, isNew, onClose }: { item: ItemDef; isNew: boo
                 ✨ Help me write it
               </button>
             </label>
-            {helping && <DescriptionHelper it={it} onPick={(desc) => patch({ desc })} onClose={() => setHelping(false)} />}
+            {helping && (
+              <DescriptionHelper
+                it={it}
+                // the lines after the first are the look, one blank line between paragraphs
+                onPick={(o) => patch(it.kind === "equip" ? { desc: o.flavour, look: "\n" + [o.looks, o.worn].filter(Boolean).join("\n\n") } : { desc: o.flavour })}
+                onClose={() => setHelping(false)}
+              />
+            )}
             {it.kind === "equip" ? (
               // first line is the description, the lines after it are how it looks on the hero
               <textarea
@@ -526,11 +533,11 @@ function RecipeEditor({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>)
 }
 
 /** Describe what you want; Claude offers a few one-line descriptions to pick from. */
-function DescriptionHelper({ it, onPick, onClose }: { it: ItemDef; onPick: (desc: string) => void; onClose: () => void }) {
+function DescriptionHelper({ it, onPick, onClose }: { it: ItemDef; onPick: (o: DescriptionOption) => void; onClose: () => void }) {
   const { state } = useGame();
   const cfg = aiSettings(state);
   const [idea, setIdea] = useState("");
-  const [options, setOptions] = useState<string[]>([]);
+  const [options, setOptions] = useState<DescriptionOption[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const go = async () => {
@@ -555,8 +562,13 @@ function DescriptionHelper({ it, onPick, onClose }: { it: ItemDef; onPick: (desc
       {!claudeReady(cfg) && <p className="hint warn">Set up Claude in Settings → AI generation first.</p>}
       {err && <p className="hint warn">{err}</p>}
       {options.map((o) => (
-        <button key={o} className="btn ghost" style={{ display: "block", width: "100%", textAlign: "left", marginTop: 8, whiteSpace: "normal" }} onClick={() => (onPick(o), onClose())}>
-          {o}
+        <button key={o.flavour} className="btn ghost" style={{ display: "block", width: "100%", textAlign: "left", marginTop: 8, whiteSpace: "normal" }} onClick={() => (onPick(o), onClose())}>
+          {o.flavour}
+          {it.kind === "equip" && (
+            <span className="hint" style={{ display: "block", marginTop: 4 }}>
+              {o.looks} {o.worn}
+            </span>
+          )}
         </button>
       ))}
     </Modal>

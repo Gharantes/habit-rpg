@@ -125,13 +125,24 @@ The item is ${what in KIND_HINT ? KIND_HINT[what as keyof typeof KIND_HINT] : SL
   );
 }
 
-const Descriptions = z.object({ options: z.array(z.string()).describe("4 different one-line flavour texts, each under ~90 characters") });
+const Descriptions = z.object({
+  options: z
+    .array(
+      z.object({
+        flavour: z.string().describe("one-line flavour text, under ~90 characters"),
+        looks: z.string().describe("one plain sentence on what the item itself looks like: shape, material, colours, details"),
+        worn: z.string().describe("one plain sentence on how it looks on the hero (worn or held); empty for non-equipment"),
+      }),
+    )
+    .describe("4 options"),
+});
+export type DescriptionOption = z.infer<typeof Descriptions>["options"][number];
 
-/** One-line flavour-text options for an item, from the player's idea. */
+/** Description options for an item, from the player's idea. */
 export async function suggestDescriptions(ai: AiSettings, it: { name: string; kind: string; slot?: string; rarity: string }, idea: string) {
   const r = await ask(
     ai,
-    `You write the one-line flavour text shown under an item's name in a light-hearted RPG habit tracker. Give 4 options that differ in tone (witty, epic, cosy, mysterious). Plain text, one line each, no quotes, no emoji. Follow the player's idea.`,
+    `You write item descriptions for a light-hearted RPG habit tracker. Give 4 options whose flavour lines differ in tone (witty, epic, cosy, mysterious), each with a matching sentence on how the item looks and, for equipment, how it looks on the hero. Plain text, no quotes, no emoji. Follow the player's idea.`,
     `Item: ${it.name || "(unnamed)"}, ${it.kind}${it.slot ? ` (${it.slot})` : ""}, ${it.rarity}.\nWhat the player wants:\n${idea}`,
     Descriptions,
   );
