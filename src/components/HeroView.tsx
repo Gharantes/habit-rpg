@@ -127,7 +127,7 @@ function HeroDetails() {
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState(false);
   const rows: [string, string | number | undefined][] = [
-    ["Gender", ai?.gender],
+    ["Gender", ai?.gender && ai.gender[0].toUpperCase() + ai.gender.slice(1)],
     ["Age", ai?.age],
     ["Description", ai?.description],
   ];

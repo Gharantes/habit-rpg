@@ -215,7 +215,7 @@ export function DescribeHeroModal({ models, onClose }: { models: string[]; onClo
     }
     setBusy(true);
     try {
-      const r = await expandCharacter(cfg, familyOf(model), [gender.trim() && `Gender: ${gender.trim()}`, age && `Age: ${age}`, desc].filter(Boolean).join("\n"));
+      const r = await expandCharacter(cfg, familyOf(model), [gender && `Gender: ${gender}`, age && `Age: ${age}`, desc].filter(Boolean).join("\n"));
       setTags(r.tags);
       setBase({ top: r.top, bottom: r.bottom, shoes: r.shoes });
     } catch (e) {
@@ -225,13 +225,22 @@ export function DescribeHeroModal({ models, onClose }: { models: string[]; onClo
     }
   };
 
-  const save = () => {
+  // `draw` false keeps the current pictures: for fixing typos without spending a redraw
+  const save = (draw: boolean) => {
     dispatch({
       type: "setAi",
-      patch: { description: desc, gender: gender.trim(), age: Math.max(0, Math.round(Number(age))) || undefined, tags: tags || desc, base, model, seed: ai?.seed ?? Math.floor(Math.random() * 1e9) },
-      reset: true,
+      patch: {
+        description: desc,
+        gender: gender || undefined,
+        age: Math.max(0, Math.round(Number(age))) || undefined,
+        tags: tags || desc,
+        base: { ...base, shoes: "bare feet" },
+        model,
+        seed: ai?.seed ?? Math.floor(Math.random() * 1e9),
+      },
+      reset: draw,
     });
-    requestDraw();
+    if (draw) requestDraw();
     onClose();
   };
 
@@ -246,7 +255,10 @@ export function DescribeHeroModal({ models, onClose }: { models: string[]; onClo
           <button className="btn ghost" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn primary" disabled={!(tags || desc).trim() || !model} onClick={save}>
+          <button className="btn" disabled={!(tags || desc).trim()} onClick={() => save(false)} title="Keep the current pictures">
+            Save without redrawing
+          </button>
+          <button className="btn primary" disabled={!(tags || desc).trim() || !model} onClick={() => save(true)}>
             Save &amp; draw
           </button>
         </>
@@ -255,7 +267,11 @@ export function DescribeHeroModal({ models, onClose }: { models: string[]; onClo
       <div className="row gap wrap">
         <div className="field grow">
           <label>Gender</label>
-          <input value={gender} onChange={(e) => setGender(e.target.value)} placeholder="e.g. female" />
+          <select value={gender} onChange={(e) => setGender(e.target.value)}>
+            <option value="">Not set</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
         </div>
         <div className="field">
           <label>Age</label>
@@ -281,7 +297,7 @@ export function DescribeHeroModal({ models, onClose }: { models: string[]; onClo
         <textarea rows={3} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="Filled in by Claude, or type tags yourself" />
       </div>
       <div className="row gap wrap">
-        {(["top", "bottom", "shoes"] as const).map((k) => (
+        {(["top", "bottom"] as const).map((k) => (
           <div className="field grow" key={k}>
             <label>Base {k} (when nothing is equipped)</label>
             <input value={base[k]} onChange={(e) => setBase({ ...base, [k]: e.target.value })} />
