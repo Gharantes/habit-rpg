@@ -660,7 +660,7 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 
 /* ------------------------------------------------------------ item manager */
 .faint { color: var(--faint); }
-.item-manager { max-width: 1200px; }
+.item-manager { max-width: 1200px; display: flex; flex-direction: column; gap: 16px; }
 .im-toolbar { margin-bottom: 12px; }
 .im-search { width: 200px; }
 .im-table { display: flex; flex-direction: column; gap: 4px; }

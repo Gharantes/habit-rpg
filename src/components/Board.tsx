@@ -1,16 +1,14 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "../context";
 import { BOSSES } from "../data/world";
-import { addDays, isDueOn, newShopItem, newTask, parseKey, perClick, scheduleLabel, streakBonus } from "../game";
+import { addDays, isDueOn, newTask, parseKey, perClick, scheduleLabel, streakBonus } from "../game";
 import type { ChecklistItem, Daily, ShopItem, Task, TaskKind, Todo } from "../types";
-import { ShopEditor } from "./ShopEditor";
 import { TaskEditor } from "./TaskEditor";
 import { TodoList } from "./TodoList";
 import { Crafting, Market } from "./HeroView";
 import { RewardChips } from "./ui";
 
 type Editing = { task: Task; isNew: boolean } | null;
-type EditingShop = { item: ShopItem; isNew: boolean } | null;
 
 function Column({
   icon,
@@ -33,9 +31,10 @@ function Column({
   count: number;
   tabs?: ReactNode;
   children: ReactNode;
-  onQuickAdd: (title: string) => void;
-  onAdd: () => void;
-  addLabel: string;
+  /** both left out: a read-only column with no add controls */
+  onQuickAdd?: (title: string) => void;
+  onAdd?: () => void;
+  addLabel?: string;
   footer?: ReactNode;
 }) {
   const [text, setText] = useState("");
@@ -58,12 +57,14 @@ function Column({
         <h2>
           <span className="col-icon">{icon}</span> {title} <span className="count">{count}</span>
         </h2>
-        <button className="icon-btn" onClick={onAdd} title={`New ${addLabel} (full editor)`}>
-          ＋
-        </button>
+        {onAdd && (
+          <button className="icon-btn" onClick={onAdd} title={`New ${addLabel} (full editor)`}>
+            ＋
+          </button>
+        )}
       </div>
       {tabs}
-      <input
+      {onQuickAdd && <input
         className="quick-add"
         placeholder={`Add a ${addLabel}… (Enter)`}
         value={text}
@@ -74,7 +75,7 @@ function Column({
             setText("");
           }
         }}
-      />
+      />}
       <div className="col-list">{children}</div>
       {footer}
     </section>
@@ -264,13 +265,13 @@ function DailyCard({ t, onEdit }: { t: Daily; onEdit: () => void }) {
   );
 }
 
-function ShopCard({ r, onEdit }: { r: ShopItem; onEdit: () => void }) {
+function ShopCard({ r }: { r: ShopItem }) {
   const { state, dispatch } = useGame();
   const afford = state.character.gold >= r.cost;
   return (
     <div className="task shop">
       <div className="shop-icon">{r.icon}</div>
-      <div className="task-body" onClick={onEdit}>
+      <div className="task-body">
         <div className="task-title">{r.title}</div>
         {r.notes && <div className="task-notes">{r.notes}</div>}
         {r.timesBought > 0 && <div className="task-notes">claimed {r.timesBought}×</div>}
@@ -311,7 +312,6 @@ export type BoardPage = "dailies" | "todos" | "rewards";
 export function Board({ page }: { page: BoardPage }) {
   const { state, dispatch, today } = useGame();
   const [editing, setEditing] = useState<Editing>(null);
-  const [editingShop, setEditingShop] = useState<EditingShop>(null);
   const [todoTab, setTodoTab] = useState<"active" | "done">("active");
   const [shopTab, setShopTab] = useState<"market" | "crafting">("market");
   const dailies = state.tasks.filter((t): t is Daily => t.kind === "daily");
@@ -411,23 +411,19 @@ export function Board({ page }: { page: BoardPage }) {
             title="Rewards"
             flat
             count={state.shop.length}
-            addLabel="reward"
-            onQuickAdd={(title) => dispatch({ type: "saveShopItem", item: { ...newShopItem(), title } })}
-            onAdd={() => setEditingShop({ item: newShopItem(), isNew: true })}
           >
             <div className="purse">
               💰 <b>{state.character.gold}</b> gold to spend on real-life treats
             </div>
             {state.shop.map((r) => (
-              <ShopCard key={r.id} r={r} onEdit={() => setEditingShop({ item: r, isNew: false })} />
+              <ShopCard key={r.id} r={r} />
             ))}
-            {!state.shop.length && <Empty text="Treat yourself. Add real-life rewards to spend your gold on." />}
+            {!state.shop.length && <Empty text="Treat yourself. Add real-life rewards in the Item manager." />}
           </Column>
         )}
       </div>
 
       {editing && <TaskEditor task={editing.task} isNew={editing.isNew} onClose={() => setEditing(null)} />}
-      {editingShop && <ShopEditor item={editingShop.item} isNew={editingShop.isNew} onClose={() => setEditingShop(null)} />}
     </>
   );
 }

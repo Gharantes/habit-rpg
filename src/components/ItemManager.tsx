@@ -9,10 +9,11 @@ import { useComfy } from "../ai/useComfy";
 import { useGame } from "../context";
 import { ITEMS, ITEM_LIST, RARITY_COLOR, baseItem, isBuiltIn, isLive, marketMode, statLine, type ItemDef, type MarketMode, type Rarity, type Recipe } from "../data/items";
 import { RANKS } from "../data/world";
-import { uid } from "../game";
-import type { Slot } from "../types";
+import { newShopItem, uid } from "../game";
+import type { ShopItem, Slot } from "../types";
 import { ComfyOffline, JobBar, ModelSelect } from "./AiHero";
 import { ItemIcon } from "./ItemIcon";
+import { ShopEditor } from "./ShopEditor";
 import { Modal } from "./ui";
 
 const SLOT_LABEL: Record<Slot, string> = { head: "Head", torso: "Body", legs: "Legs", feet: "Feet", weapon: "Weapon", offhand: "Off-hand" };
@@ -159,8 +160,43 @@ export function ItemManager() {
           {!rows.length && <p className="empty">No items match.</p>}
         </div>
       </section>
+      <RewardsCard />
       {editing && <ItemEditor item={editing.item} isNew={editing.isNew} onClose={() => setEditing(null)} />}
     </div>
+  );
+}
+
+/** Real-life rewards: made and edited here, bought in the market. */
+function RewardsCard() {
+  const { state } = useGame();
+  const [editing, setEditing] = useState<{ item: ShopItem; isNew: boolean } | null>(null);
+  return (
+    <section className="card">
+      <div className="row gap wrap im-toolbar">
+        <h3 className="card-title" style={{ margin: 0 }}>
+          🎁 Rewards
+        </h3>
+        <span className="hint">Real-life treats you buy with gold in the market.</span>
+        <span className="spacer" />
+        <button className="btn primary" onClick={() => setEditing({ item: newShopItem(), isNew: true })}>
+          + New reward
+        </button>
+      </div>
+      <div className="col-list">
+        {state.shop.map((r) => (
+          <div key={r.id} className="task shop" onClick={() => setEditing({ item: r, isNew: false })}>
+            <div className="shop-icon">{r.icon}</div>
+            <div className="task-body">
+              <div className="task-title">{r.title}</div>
+              {r.notes && <div className="task-notes">{r.notes}</div>}
+            </div>
+            <span className="gold-t" style={{ paddingRight: 12 }}>💰 {r.cost}</span>
+          </div>
+        ))}
+        {!state.shop.length && <p className="empty">No rewards yet.</p>}
+      </div>
+      {editing && <ShopEditor item={editing.item} isNew={editing.isNew} onClose={() => setEditing(null)} />}
+    </section>
   );
 }
 
