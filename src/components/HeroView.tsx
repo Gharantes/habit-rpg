@@ -209,6 +209,12 @@ export function HeroView() {
 }
 
 /** Daily market, shown on the Shop page. */
+const MARKET_SECTIONS = [
+  ["consumable", "🧪", "Consumables"],
+  ["material", "🪨", "Materials"],
+  ["equip", "⚔️", "Equipment"],
+] as const;
+
 export function Market() {
   const { state, dispatch } = useGame();
   const c = state.character;
@@ -218,16 +224,30 @@ export function Market() {
       <p className="hint">
         Restocks every day. Better gear shows up as your rank rises. You have <b className="gold-t">💰 {c.gold}</b>.
       </p>
-      <div className="item-grid">
-        {state.market.items.map((id) => (
-          <div key={id} className="market-cell">
-            <ItemTile id={id} price={marketPrice(id)} onClick={() => setOpen(id)} />
-            <button className="btn small primary" disabled={c.gold < marketPrice(id)} onClick={() => dispatch({ type: "buyMarket", itemId: id })}>
-              Buy
-            </button>
-          </div>
-        ))}
-      </div>
+      {MARKET_SECTIONS.map(([kind, icon, title]) => {
+        const ids = state.market.items.filter((id) => ITEMS[id]?.kind === kind);
+        return (
+          !!ids.length && (
+            <section key={kind} className="column flat market-sec">
+              <div className="col-head">
+                <h2>
+                  <span className="col-icon">{icon}</span> {title} <span className="count">{ids.length}</span>
+                </h2>
+              </div>
+              <div className="item-grid">
+                {ids.map((id) => (
+                  <div key={id} className="market-cell">
+                    <ItemTile id={id} price={marketPrice(id)} onClick={() => setOpen(id)} />
+                    <button className="btn small primary" disabled={c.gold < marketPrice(id)} onClick={() => dispatch({ type: "buyMarket", itemId: id })}>
+                      Buy
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )
+        );
+      })}
       {open && <ItemModal id={open} onClose={() => setOpen(null)} />}
     </>
   );

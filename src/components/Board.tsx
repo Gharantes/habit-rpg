@@ -344,14 +344,9 @@ export function Board({ page }: { page: BoardPage }) {
       )}
       <div className="board single">
         {page === "rewards" && shopTab === "market" && (
-          <section className="column flat">
-            <div className="col-head">
-              <h2>
-                <span className="col-icon">🏪</span> Daily Market
-              </h2>
-            </div>
+          <div>
             <Market />
-          </section>
+          </div>
         )}
         {page === "rewards" && shopTab === "crafting" && <Crafting />}
         {page === "dailies" && (
