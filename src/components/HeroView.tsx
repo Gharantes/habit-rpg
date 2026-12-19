@@ -7,6 +7,7 @@ import type { Slot } from "../types";
 import { ItemIcon } from "./ItemIcon";
 import { AiHeroPanel } from "./AiHero";
 import { Modal } from "./ui";
+import { HeroInfo, HeroPills, type View } from "./Header";
 
 const SLOTS: [Slot, string, string][] = [
   ["head", "Head", "⛑️"],
@@ -115,7 +116,7 @@ function ItemModal({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
-export function HeroView() {
+export function HeroView({ setView }: { setView: (v: View) => void }) {
   const { state, dispatch } = useGame();
   const c = state.character;
   const [open, setOpen] = useState<string | null>(null);
@@ -129,8 +130,15 @@ export function HeroView() {
 
   return (
     <div className="hero-view">
-      <section className="card doll-card">
+      <section className="card doll-card span2">
         <AiHeroPanel />
+        <div className="hero-info">
+          <HeroInfo />
+          <div className="hero-pills">
+            <span className="level-chip">LV {c.level}</span>
+            <HeroPills setView={setView} />
+          </div>
+        </div>
         <div className="combat-stats">
           <span title="Attack: level + Strength + gear">⚔️ ATK <b>{st.atk}</b></span>
           <span title="Magic: level + Intellect + gear">🔮 MAG <b>{st.mag}</b></span>
@@ -171,7 +179,7 @@ export function HeroView() {
         </div>
       </section>
 
-      <section className="card span2">
+      <section className="card">
         <h3 className="card-title">🎒 Inventory</h3>
         {inv.length ? (
           kinds.map(([k, label]) => {

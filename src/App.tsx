@@ -93,10 +93,10 @@ export default function App() {
               restore <code>save.bak.json</code>, then restart.
             </div>
           )}
-          {view === "rewards" ? <ShopBanner place={place} /> : <Header setView={go} />}
+          {view === "rewards" ? <ShopBanner place={place} /> : view !== "hero" && <Header setView={go} />}
           <main className="content">
             {(view === "dailies" || view === "todos" || view === "rewards") && <Board key={view} page={view} place={place} setPlace={setPlace} />}
-            {view === "hero" && <HeroView />}
+            {view === "hero" && <HeroView setView={go} />}
             {view === "items" && <ItemManager />}
             {view === "battle" && <BattleView />}
             {view === "status" && <StatusView />}

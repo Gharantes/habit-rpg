@@ -38,11 +38,57 @@ export function Ribbon({ view, setView }: { view: View; setView: (v: View) => vo
   );
 }
 
-export function Header({ setView }: { setView: (v: View) => void }) {
+/** Name, rank, motto and the three bars: in the header, and under the hero on the Hero page. */
+export function HeroInfo() {
   const { state } = useGame();
   const c = state.character;
   const rank = RANK_OF(state);
+  return (
+    <>
+      <div className="name-row">
+        <h1>{c.name}</h1>
+        <span className="rank-chip" style={{ color: rank.color, borderColor: rank.color + "66" }}>
+          {rank.letter} Rank
+        </span>
+        {c.title && <span className="title-chip">{c.title}</span>}
+      </div>
+      {c.motto && <p className="motto">“{c.motto}”</p>}
+      <div className="bars three">
+        <Bar icon="❤️" label="Health" value={c.hp} max={c.maxHp} color="var(--hp)" />
+        <Bar icon="⭐" label="Experience" value={c.xp} max={xpToNext(c.level)} color="var(--xp)" />
+        <Bar icon="⚡" label="Energy" value={c.energy} max={c.maxEnergy} color="var(--energy)" />
+      </div>
+    </>
+  );
+}
+
+/** Gold, unspent stat points, boosts and rest mode. */
+export function HeroPills({ setView }: { setView: (v: View) => void }) {
+  const { state } = useGame();
+  const c = state.character;
   const m = multipliers(state);
+  return (
+    <>
+      <div className="gold-pill">💰 {c.gold}</div>
+      {c.statPoints > 0 && (
+        <button className="points-pill" onClick={() => setView("status")}>
+          ✦ {c.statPoints} stat point{c.statPoints > 1 ? "s" : ""} to spend
+        </button>
+      )}
+      {(m.xp > 1 || m.gold > 1) && (
+        <div className="boost-pill">
+          🧪 Boost active{m.xp > 1 ? ` · XP ×${m.xp}` : ""}
+          {m.gold > 1 ? ` · Gold ×${m.gold}` : ""}
+        </div>
+      )}
+      {state.settings.restMode && <div className="rest-pill">💤 Resting: dailies can't hurt you</div>}
+    </>
+  );
+}
+
+export function Header({ setView }: { setView: (v: View) => void }) {
+  const { state } = useGame();
+  const c = state.character;
   const aiImg = useAiImage(c.ai?.image);
   return (
     <header className="hero">
@@ -60,34 +106,10 @@ export function Header({ setView }: { setView: (v: View) => void }) {
           <div className="level-badge">LV {c.level}</div>
         </div>
         <div className="hero-main">
-          <div className="name-row">
-            <h1>{c.name}</h1>
-            <span className="rank-chip" style={{ color: rank.color, borderColor: rank.color + "66" }}>
-              {rank.letter} Rank
-            </span>
-            {c.title && <span className="title-chip">{c.title}</span>}
-          </div>
-          {c.motto && <p className="motto">“{c.motto}”</p>}
-          <div className="bars three">
-            <Bar icon="❤️" label="Health" value={c.hp} max={c.maxHp} color="var(--hp)" />
-            <Bar icon="⭐" label="Experience" value={c.xp} max={xpToNext(c.level)} color="var(--xp)" />
-            <Bar icon="⚡" label="Energy" value={c.energy} max={c.maxEnergy} color="var(--energy)" />
-          </div>
+          <HeroInfo />
         </div>
         <div className="hero-side">
-          <div className="gold-pill">💰 {c.gold}</div>
-          {c.statPoints > 0 && (
-            <button className="points-pill" onClick={() => setView("status")}>
-              ✦ {c.statPoints} stat point{c.statPoints > 1 ? "s" : ""} to spend
-            </button>
-          )}
-          {(m.xp > 1 || m.gold > 1) && (
-            <div className="boost-pill">
-              🧪 Boost active{m.xp > 1 ? ` · XP ×${m.xp}` : ""}
-              {m.gold > 1 ? ` · Gold ×${m.gold}` : ""}
-            </div>
-          )}
-          {state.settings.restMode && <div className="rest-pill">💤 Resting: dailies can't hurt you</div>}
+          <HeroPills setView={setView} />
         </div>
       </div>
     </header>
