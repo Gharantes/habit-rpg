@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { ITEMS } from "../data/items";
 import type { Action } from "../game";
 import type { AiSettings, GameState, Slot } from "../types";
-import { claudeReady, composeLocal, composeOutfit, type OutfitInput } from "./claude";
+import { claudeReady, composeLocal, composeOutfit, expandCharacter, type OutfitInput } from "./claude";
 import { generate } from "./comfy";
 import { newImageName, saveAiImage } from "./images";
 import { LOOKS } from "./looks";
@@ -90,39 +90,56 @@ async function run<T>(kind: Job["kind"], label: string, work: (onProgress: (p: n
 
 // ------------------------------------------------------------ hero
 
-/** Builds the hero prompt (via Claude when a key is set) and generates the picture. */
-export async function generateHero(s: GameState, dispatch: (a: Action) => void, opts: { seed?: number } = {}) {
+/** The exact positive prompt for the current gear, plus the person tags it used (written from the description when none are cached). */
+export async function heroPrompt(s: GameState, model: string): Promise<{ tags: string; positive: string }> {
   const ai = s.character.ai;
   const cfg = aiSettings(s);
+  if (!ai?.tags && !ai?.description.trim()) throw new Error("Describe your hero first.");
+  const p = profileFor(model);
+  let tags = ai.tags;
+  if (!tags) {
+    const who = [ai.gender && `Gender: ${ai.gender}`, ai.age && `Age: ${ai.age}`, ai.description].filter(Boolean).join("\n");
+    tags = claudeReady(cfg)
+      ? (await expandCharacter(cfg, p.family, who)).tags
+      : ai.description.split("\n").map((l) => l.trim()).filter(Boolean).join(", ");
+  }
+  const character = [ai.gender, ai.age && `${ai.age} years old`, tags].filter(Boolean).join(", ");
+  const input: OutfitInput = { character, base: ai.base, gear: gearLooks(s), style: cfg.style };
+  let core = composeLocal(input);
+  if (claudeReady(cfg)) {
+    try {
+      core = await composeOutfit(cfg, p.family, input);
+    } catch {
+      /* fall back to the plain merge */
+    }
+  }
+  return { tags, positive: [p.prefix, core, HERO_FRAMING, p.suffix].filter(Boolean).join(", ") };
+}
+
+export const heroNegative = (model: string) => `${profileFor(model).negative}, ${HERO_NEGATIVE}`;
+
+/** Sends a finished prompt to ComfyUI and stores the picture (it shows in the Gallery); returns its file name. */
+export function drawHero(s: GameState, model: string, positive: string, seed: number): Promise<string> {
+  const cfg = aiSettings(s);
+  const p = profileFor(model);
+  return run("hero", "Drawing your hero…", async (onProgress, signal) => {
+    const b64 = await generate(cfg.comfyUrl, { ckpt: model, positive, negative: heroNegative(model), width: p.hero.w, height: p.hero.h, seed }, onProgress, signal);
+    const name = newImageName("hero");
+    await saveAiImage(name, b64);
+    return name;
+  });
+}
+
+/** Automatic redraw on equip: builds the prompt, draws, and puts the picture on the hero. */
+export async function generateHero(s: GameState, dispatch: (a: Action) => void) {
+  const ai = s.character.ai;
   if (!ai?.tags) throw new Error("Describe your hero first.");
   if (!ai.model) throw new Error("Pick an image model for your hero.");
   const key = outfitKey(s);
-  const p = profileFor(ai.model);
-  return run("hero", "Drawing your hero…", async (onProgress, signal) => {
-    const character = [ai.gender?.trim(), ai.age && `${ai.age} years old`, ai.tags].filter(Boolean).join(", ");
-    const input: OutfitInput = { character, base: ai.base, gear: gearLooks(s), style: cfg.style };
-    let core = composeLocal(input);
-    if (claudeReady(cfg)) {
-      patch({ label: "Claude is writing the prompt…" });
-      try {
-        core = await composeOutfit(cfg, p.family, input);
-      } catch {
-        /* fall back to the plain merge */
-      }
-    }
-    patch({ label: "Drawing your hero…" });
-    const positive = [p.prefix, core, HERO_FRAMING, p.suffix].filter(Boolean).join(", ");
-    const b64 = await generate(
-      cfg.comfyUrl,
-      { ckpt: ai.model, positive, negative: `${p.negative}, ${HERO_NEGATIVE}`, width: p.hero.w, height: p.hero.h, seed: opts.seed ?? ai.seed },
-      onProgress,
-      signal,
-    );
-    const name = newImageName("hero");
-    await saveAiImage(name, b64);
-    dispatch({ type: "aiImage", outfitKey: key, image: name, prompt: positive });
-    return name;
-  });
+  const { positive } = await heroPrompt(s, ai.model);
+  const image = await drawHero(s, ai.model, positive, ai.seed);
+  dispatch({ type: "aiImage", outfitKey: key, image, prompt: positive });
+  return image;
 }
 
 // ------------------------------------------------------------ icons

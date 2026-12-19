@@ -149,6 +149,21 @@ export async function suggestDescriptions(ai: AiSettings, it: { name: string; ki
   return r.options;
 }
 
+const HeroDescriptions = z.object({
+  options: z.array(z.string().describe("2-4 short sentences of plain text")).describe("4 options"),
+});
+
+/** Fuller descriptions of the hero from what the player wrote, to pick from. */
+export async function suggestHeroDescriptions(ai: AiSettings, idea: string, who: { gender?: string; age?: number }) {
+  const r = await ask(
+    ai,
+    `You help a player describe the hero of their light-hearted RPG habit tracker; a local image model draws the hero from this description. Give 4 options, each 2-4 short sentences of plain text covering build, face, hair, eyes, skin, expression and vibe. Keep everything the player wrote and expand it with fitting visual detail; the options differ in the details you add. Leave clothing out (equipment is drawn on separately). No quotes, no emoji, no NSFW content.`,
+    [who.gender && `Gender: ${who.gender}`, who.age && `Age: ${who.age}`, `What the player wrote:\n${idea}`].filter(Boolean).join("\n"),
+    HeroDescriptions,
+  );
+  return r.options;
+}
+
 // ------------------------------------------------------------ outfit
 
 export interface OutfitInput {

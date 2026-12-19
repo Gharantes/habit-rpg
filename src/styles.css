@@ -487,6 +487,15 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .rank-card { text-align: left; }
 .rank-big { text-align: center; font-size: 84px; font-weight: 900; line-height: 1; text-shadow: 0 0 30px currentColor; }
 .pulse { animation: pulse 1.6s infinite; }
+.ai-stage { position: relative; }
+/* redraw button over the picture: faint until hovered */
+.brush-btn { position: absolute; right: 12px; top: 10px; width: 40px; height: 40px; border-radius: 999px; border: 1px solid #ffffff22; background: #00000055; font-size: 20px; cursor: pointer; opacity: 0.6; transition: opacity 0.15s, background 0.15s; }
+.brush-btn:hover, .brush-btn:focus-visible { opacity: 1; background: #000000aa; }
+.brush-btn.busy { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
+.redraw-pics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.redraw-pics figure { margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 260px; background: #161616; border: 1px solid var(--line-soft); border-radius: 8px; padding: 8px; }
+.redraw-pics figcaption { align-self: flex-start; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); }
+.redraw-pics img { max-width: 100%; max-height: 360px; object-fit: contain; border-radius: 6px; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 6px #6fd39a33; } }
 .points-inline { font-size: 12px; color: #d8c8ff; margin-left: 8px; }
 .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
@@ -568,18 +577,13 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 
 
 /* AI hero (ComfyUI) */
-.ai-stage { position: relative; }
 .ai-hero { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
 .ai-hero.stale { opacity: 0.55; filter: grayscale(0.4); }
 .ai-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; max-width: 320px; padding: 16px; }
-.ai-busy { position: absolute; right: 12px; top: 10px; font-size: 22px; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.25); opacity: 0.6; } }
 .job-bar { display: flex; align-items: center; gap: 10px; width: 100%; font-size: 12.5px; color: var(--muted); }
 .job-bar .bar-track { flex: 1; }
 .job-bar.error { color: #ffb1ab; }
-.equip-banner { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; background: #1f2a22; border: 1px solid #2f4a3a; border-radius: 8px; font-size: 13px; }
-.equip-banner span { flex: 1; }
-.prompt-box { font-size: 11.5px; color: var(--muted); background: #161616; border: 1px solid #2a2a2a; border-radius: 6px; padding: 8px; width: 100%; white-space: pre-wrap; word-break: break-word; }
 .ai-portrait { width: 100%; height: 100%; background-size: 260% auto; background-position: 50% 3%; background-repeat: no-repeat; }
 .item-art { display: block; flex: none; object-fit: cover; border-radius: 6px; }
 .forge { display: flex; gap: 18px; align-items: flex-start; }

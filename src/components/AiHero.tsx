@@ -1,14 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
-import { claudeReady, expandCharacter } from "../ai/claude";
+import { claudeReady, suggestHeroDescriptions } from "../ai/claude";
 import { useAiImage } from "../ai/images";
-import { aiSettings, cancelJob, clearJob, generateHero, isBusy, outfitKey, useJob, type Job } from "../ai/jobs";
+import { aiSettings, cancelJob, clearJob, drawHero, generateHero, heroNegative, heroPrompt, isBusy, outfitKey, useJob, type Job } from "../ai/jobs";
 import { familyOf, modelName, profileFor } from "../ai/profiles";
-import { requestDraw, setLastEquip, useComfy, useDrawRequests, useLastEquip } from "../ai/useComfy";
+import { useComfy } from "../ai/useComfy";
 import { useGame } from "../context";
-import { ITEMS } from "../data/items";
 import { inTauri } from "../storage";
-import type { Slot } from "../types";
 import { Modal } from "./ui";
 
 /** Model dropdown: every checkpoint ComfyUI has, labelled with its family and speed. */
@@ -56,7 +54,7 @@ export function JobBar({ job, kind }: { job: Job | null; kind?: Job["kind"] }) {
   );
 }
 
-/** Keeps the AI picture in step with the equipment: reuse a picture for a known outfit, or draw a new one. */
+/** Keeps the AI picture in step with the equipment: reuse a picture for a known outfit, or (if allowed in Settings) draw a new one. */
 export function AiWatcher() {
   const { state, dispatch } = useGame();
   const ref = useRef(state);
@@ -64,109 +62,168 @@ export function AiWatcher() {
   const cfg = aiSettings(state);
   const ai = state.character.ai;
   const key = outfitKey(state);
-  const draws = useDrawRequests();
-  const seenDraws = useRef(draws);
-  const prevEq = useRef(state.character.equipment);
 
   useEffect(() => {
-    const prev = prevEq.current;
-    const cur = state.character.equipment;
-    for (const slot of Object.keys(cur) as Slot[]) {
-      if (cur[slot] && cur[slot] !== prev[slot]) setLastEquip({ slot, id: cur[slot]!, at: Date.now() });
-    }
-    prevEq.current = cur;
-  }, [state.character.equipment]);
-
-  useEffect(() => {
-    if (!ai?.tags || !ai.model) return;
-    const asked = draws !== seenDraws.current;
-    seenDraws.current = draws;
-    if (ai.outfitKey === key && !asked) return;
-    if (ai.gallery[key] && !asked) {
+    if (!ai?.tags || !ai.model || ai.outfitKey === key) return;
+    if (ai.gallery[key]) {
       dispatch({ type: "aiShow", outfitKey: key });
       return;
     }
-    if (!(cfg.autoOnEquip || asked) || isBusy()) return;
+    if (!cfg.autoOnEquip || isBusy()) return;
     generateHero(ref.current, dispatch).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, ai?.outfitKey, ai?.tags, ai?.model, draws]);
+  }, [key, ai?.outfitKey, ai?.tags, ai?.model]);
 
   return null;
 }
 
-/** The AI hero picture with its controls (Hero tab). */
+/** The AI hero picture (Hero tab); the brush opens the redraw dialog. */
 export function AiHeroPanel() {
+  const { state } = useGame();
+  const ai = state.character.ai;
+  const job = useJob();
+  const img = useAiImage(ai?.image);
+  const [redraw, setRedraw] = useState(false);
+  const busy = job?.kind === "hero" && !job.done && !job.error;
+  const key = outfitKey(state);
+
+  return (
+    <div className="doll-stage ai-stage">
+      {img ? (
+        <img src={img} className={`ai-hero ${ai?.outfitKey !== key ? "stale" : ""}`} alt="Your hero" />
+      ) : (
+        <div className="ai-empty">
+          <div style={{ fontSize: 40 }}>✍️</div>
+          <b>{ai?.description ? "No picture for this outfit yet" : "Describe your hero"}</b>
+          <span className="hint">
+            {ai?.description ? "Press 🖌️ to draw your hero in this outfit." : "Open “About your hero” and press Edit to describe them, then press 🖌️ to draw them."}
+          </span>
+        </div>
+      )}
+      <button className={`brush-btn ${busy ? "busy" : ""}`} title={busy ? "Drawing…" : "Redraw your hero"} onClick={() => setRedraw(true)}>
+        🖌️
+      </button>
+      {redraw && <RedrawModal onClose={() => setRedraw(false)} />}
+    </div>
+  );
+}
+
+/** Draw a new picture: see the exact prompt first, then keep, retry or discard the result. */
+function RedrawModal({ onClose }: { onClose: () => void }) {
   const { state, dispatch } = useGame();
   const cfg = aiSettings(state);
   const ai = state.character.ai;
   const comfy = useComfy(cfg.comfyUrl);
   const job = useJob();
-  const img = useAiImage(ai?.image);
-  const last = useLastEquip();
-  const [describe, setDescribe] = useState(false);
-  const [showPrompt, setShowPrompt] = useState(false);
-  const busy = !!job && !job.done && !job.error;
-  const key = outfitKey(state);
-  const lastItem = last && Date.now() - last.at < 10 * 60_000 && state.character.equipment[last.slot as Slot] === last.id ? ITEMS[last.id] : undefined;
+  const current = useAiImage(ai?.image);
+  const [model, setModel] = useState(ai?.model ?? "");
+  const [tags, setTags] = useState("");
+  const [positive, setPositive] = useState("");
+  const [building, setBuilding] = useState(false);
+  const [err, setErr] = useState("");
+  const [result, setResult] = useState<{ image: string; seed: number; prompt: string } | null>(null);
+  const fresh = useAiImage(result?.image);
+  const drawing = job?.kind === "hero" && !job.done && !job.error;
 
-  const retry = () => {
-    const seed = Math.floor(Math.random() * 1e9);
-    dispatch({ type: "setAi", patch: { seed } });
-    generateHero({ ...state, character: { ...state.character, ai: { ...ai!, seed } } }, dispatch, { seed }).catch(() => {});
+  useEffect(() => {
+    if (!model && comfy.models.length) setModel(comfy.models.find((m) => familyOf(m) === "animagine") ?? comfy.models[0]);
+  }, [model, comfy.models]);
+
+  // the prompt depends on the model (tag style, prefix/suffix), so it's rebuilt when the model changes
+  useEffect(() => {
+    if (!model) return;
+    let live = true;
+    setBuilding(true);
+    setErr("");
+    heroPrompt(state, model)
+      .then((r) => live && (setTags(r.tags), setPositive(r.positive)))
+      .catch((e) => live && setErr(e instanceof Error ? e.message : String(e)))
+      .finally(() => live && setBuilding(false));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model]);
+
+  const draw = (seed: number) =>
+    drawHero(state, model, positive, seed)
+      .then((image) => setResult({ image, seed, prompt: positive }))
+      .catch(() => {}); // shown by the job bar
+
+  const close = () => {
+    if (drawing) cancelJob();
+    onClose();
   };
 
+  const save = () => {
+    if (!result) return;
+    dispatch({ type: "aiImage", outfitKey: outfitKey(state), image: result.image, prompt: result.prompt });
+    dispatch({ type: "setAi", patch: { seed: result.seed, model, tags } });
+    onClose();
+  };
+
+  const canDraw = !!positive.trim() && !!model && !building && !drawing && comfy.alive !== false;
+
   return (
-    <>
-      <div className="doll-stage ai-stage">
-        {img ? (
-          <img src={img} className={`ai-hero ${ai?.outfitKey !== key ? "stale" : ""}`} alt="Your hero" />
-        ) : (
-          <div className="ai-empty">
-            <div style={{ fontSize: 40 }}>✍️</div>
-            <b>{ai?.tags ? "No picture for this outfit yet" : "Describe your hero"}</b>
-            <span className="hint">Write what your hero looks like and a local image model will draw them, wearing whatever you equip.</span>
-          </div>
-        )}
-        {busy && job?.kind === "hero" && <div className="ai-busy">🎨</div>}
-      </div>
-      <JobBar job={job} />
-      {lastItem && ai?.image && !busy && (
-        <div className="equip-banner">
-          <span>
-            Wearing <b>{lastItem.name}</b>
-          </span>
-          <button className="btn small" onClick={retry} disabled={comfy.alive === false}>
-            🎲 Retry
-          </button>
-          <button className="btn small ghost" onClick={() => (dispatch({ type: "unequip", slot: last!.slot as Slot }), setLastEquip(null))}>
-            Unequip
-          </button>
-        </div>
-      )}
-      <div className="row gap center wrap">
-        <button className="btn small" onClick={() => setDescribe(true)}>
-          ✍️ {ai?.tags ? "Edit hero" : "Describe hero"}
-        </button>
-        {ai?.tags && (
-          <>
-            <ModelSelect models={comfy.models} value={ai.model} onChange={(model) => dispatch({ type: "setAi", patch: { model }, reset: true })} />
-            <button className="btn small primary" disabled={busy || !comfy.alive} onClick={() => generateHero(state, dispatch).catch(() => {})}>
-              🎨 Draw
-            </button>
-            <button className="btn small" disabled={busy || !comfy.alive} onClick={retry} title="Try a different variation (new seed)">
-              🎲 Retry
-            </button>
-            {ai.lastPrompt && (
-              <button className="btn small ghost" onClick={() => setShowPrompt((v) => !v)}>
-                {showPrompt ? "Hide prompt" : "Prompt"}
+    <Modal
+      title="Redraw your hero"
+      onClose={close}
+      wide
+      footer={
+        <>
+          <span className="spacer" />
+          {result ? (
+            <>
+              <button className="btn ghost" onClick={close} title="The picture stays in your Gallery">
+                Discard
               </button>
-            )}
-          </>
+              <button className="btn" disabled={!canDraw} onClick={() => draw(Math.floor(Math.random() * 1e9))} title="Draw again with a new seed; this one stays in your Gallery">
+                🎲 Retry
+              </button>
+              <button className="btn primary" disabled={drawing} onClick={save}>
+                Save
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="btn ghost" onClick={close}>
+                Cancel
+              </button>
+              <button className="btn primary" disabled={!canDraw} onClick={() => draw(ai?.seed ?? Math.floor(Math.random() * 1e9))}>
+                🎨 Draw
+              </button>
+            </>
+          )}
+        </>
+      }
+    >
+      <div className="redraw-pics">
+        <figure>
+          <figcaption>Current</figcaption>
+          {current ? <img src={current} alt="Current hero" /> : <span className="hint">No picture yet</span>}
+        </figure>
+        <figure>
+          <figcaption>New</figcaption>
+          {fresh ? <img src={fresh} alt="New hero" /> : <span className="hint">{drawing ? "Drawing…" : "Press Draw"}</span>}
+        </figure>
+      </div>
+      <JobBar job={job} kind="hero" />
+      {comfy.alive === false && <ComfyOffline url={cfg.comfyUrl} launcher={cfg.launcher} />}
+      <div className="field">
+        <label>Image model</label>
+        <ModelSelect models={comfy.models} value={model} onChange={setModel} />
+      </div>
+      <div className="field">
+        <label>Prompt sent to ComfyUI {building && <span className="hint">· Claude is writing it…</span>}</label>
+        <textarea rows={6} value={positive} disabled={building} onChange={(e) => setPositive(e.target.value)} />
+        {model && (
+          <span className="hint">
+            Negative prompt: <i>{heroNegative(model)}</i> · seed {result?.seed ?? ai?.seed ?? "new"}
+          </span>
         )}
       </div>
-      {showPrompt && ai?.lastPrompt && <p className="prompt-box">{ai.lastPrompt}</p>}
-      {describe && <DescribeHeroModal models={comfy.models} onClose={() => setDescribe(false)} />}
-    </>
+      {err && <p className="hint warn">{err}</p>}
+    </Modal>
   );
 }
 
@@ -192,92 +249,78 @@ export function ComfyOffline({ url, launcher }: { url: string; launcher: string 
   );
 }
 
-export function DescribeHeroModal({ models, onClose }: { models: string[]; onClose: () => void }) {
+/** Edit the hero's description; saving never redraws. */
+export function DescribeHeroModal({ onClose }: { onClose: () => void }) {
   const { state, dispatch } = useGame();
-  const cfg = aiSettings(state);
   const ai = state.character.ai;
   const [desc, setDesc] = useState(ai?.description ?? "");
-  const [model, setModel] = useState(ai?.model || models.find((m) => familyOf(m) === "animagine") || models[0] || "");
-  const [tags, setTags] = useState(ai?.tags ?? "");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-
-  const expand = async () => {
-    setErr("");
-    if (!claudeReady(cfg)) {
-      setTags(desc);
-      setErr("No Claude API key set: your description is used as-is. Add one in Settings → AI generation, or switch to your Claude subscription there.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const r = await expandCharacter(cfg, familyOf(model), [ai?.gender && `Gender: ${ai.gender}`, ai?.age && `Age: ${ai.age}`, desc].filter(Boolean).join("\n"));
-      setTags(r.tags);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // `draw` false keeps the current pictures: for fixing typos without spending a redraw
-  const save = (draw: boolean) => {
-    dispatch({
-      type: "setAi",
-      patch: {
-        description: desc,
-        tags: tags || desc,
-        base: { top: "", bottom: "", ...ai?.base, shoes: "bare feet" },
-        model,
-        seed: ai?.seed ?? Math.floor(Math.random() * 1e9),
-      },
-      reset: draw,
-    });
-    if (draw) requestDraw();
-    onClose();
-  };
-
+  const [helping, setHelping] = useState(false);
   return (
     <Modal
       title="Describe your hero"
       onClose={onClose}
-      wide
       footer={
         <>
           <span className="spacer" />
           <button className="btn ghost" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn" disabled={!(tags || desc).trim()} onClick={() => save(false)} title="Keep the current pictures">
-            Save without redrawing
-          </button>
-          <button className="btn primary" disabled={!(tags || desc).trim() || !model} onClick={() => save(true)}>
-            Save &amp; draw
+          <button className="btn primary" onClick={() => (dispatch({ type: "setAi", patch: { description: desc } }), onClose())}>
+            Save
           </button>
         </>
       }
     >
       <div className="field">
-        <label>In your own words</label>
-        <textarea rows={4} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="e.g. a slim, cheeky young guy with messy white hair, sleepy blue eyes, a little smug" />
+        <label>
+          In your own words{" "}
+          <button className="btn small ghost" onClick={() => setHelping(true)}>
+            ✨ Help me write it
+          </button>
+        </label>
+        <textarea autoFocus rows={7} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="e.g. a slim, cheeky young guy with messy white hair, sleepy blue eyes, a little smug" />
       </div>
-      <div className="row gap wrap">
-        <div className="field grow">
-          <label>Image model</label>
-          <ModelSelect models={models} value={model} onChange={setModel} />
-        </div>
-        <button className="btn" disabled={busy || !desc.trim()} onClick={expand} style={{ alignSelf: "flex-end" }}>
-          {busy ? "Claude is thinking…" : "✨ Expand with Claude"}
-        </button>
-      </div>
-      {err && <p className="hint warn">{err}</p>}
+      <p className="hint">Saving doesn't change the picture. Press 🖌️ on your hero to redraw them.</p>
+      {helping && <HeroDescriptionHelper current={desc} onPick={setDesc} onClose={() => setHelping(false)} />}
+    </Modal>
+  );
+}
+
+/** Claude offers fuller versions of the description to pick from. */
+function HeroDescriptionHelper({ current, onPick, onClose }: { current: string; onPick: (d: string) => void; onClose: () => void }) {
+  const { state } = useGame();
+  const cfg = aiSettings(state);
+  const ai = state.character.ai;
+  const [idea, setIdea] = useState(current);
+  const [options, setOptions] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const go = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      setOptions(await suggestHeroDescriptions(cfg, idea, { gender: ai?.gender, age: ai?.age }));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+    setBusy(false);
+  };
+  return (
+    <Modal title="Help me write it" onClose={onClose}>
       <div className="field">
-        <label>Prompt tags for your hero (editable)</label>
-        <textarea rows={3} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="Filled in by Claude, or type tags yourself" />
+        <label>What should Claude expand?</label>
+        <textarea autoFocus rows={4} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="e.g. a cute boy with white fluffy hair, very huggable" />
       </div>
-      <p className="hint">
-        Art style words from Settings are added to every picture: <i>{cfg.style || "(none)"}</i>
-      </p>
+      <button className="btn primary" disabled={busy || !idea.trim() || !claudeReady(cfg)} onClick={go}>
+        {busy ? "Claude is thinking…" : options.length ? "Try again" : "OK"}
+      </button>
+      {!claudeReady(cfg) && <p className="hint warn">Set up Claude in Settings → AI generation first.</p>}
+      {err && <p className="hint warn">{err}</p>}
+      {options.map((o) => (
+        <button key={o} className="btn ghost" style={{ display: "block", width: "100%", textAlign: "left", marginTop: 8, whiteSpace: "normal" }} onClick={() => (onPick(o), onClose())}>
+          {o}
+        </button>
+      ))}
     </Modal>
   );
 }

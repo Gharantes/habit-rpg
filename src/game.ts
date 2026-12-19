@@ -717,6 +717,9 @@ export function reducer(state: GameState, action: Action): GameState {
     case "setAi": {
       const prev = c.ai ?? { description: "", tags: "", base: { top: "", bottom: "", shoes: "" }, model: "", seed: 1, image: null, outfitKey: null, gallery: {} };
       c.ai = { ...prev, ...action.patch };
+      // the cached person tags were written from these; rewrite them at the next draw
+      const p = action.patch;
+      if (!("tags" in p) && (["description", "gender", "age"] as const).some((k) => k in p && p[k] !== prev[k])) c.ai.tags = "";
       if (action.reset) {
         c.ai.gallery = {};
         c.ai.outfitKey = null;

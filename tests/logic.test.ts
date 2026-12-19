@@ -205,4 +205,13 @@ cron(pc);
 assert.equal(pc.character.hp, hp0, "per-click dailies never cost HP when skipped");
 assert.equal(pw.counts[addDays(today, -100)], undefined, "old counts pruned");
 
+// ---- Hero tags are a cache of description/gender/age: changing those clears them, saving tags keeps them.
+let h = reducer(makeInitialState(), { type: "setAi", patch: { description: "a cute boy", tags: "1boy, white hair" } });
+h = reducer(h, { type: "setAi", patch: { seed: 5 } });
+assert.equal(h.character.ai?.tags, "1boy, white hair", "unrelated change keeps tags");
+h = reducer(h, { type: "setAi", patch: { description: "a cute boy" } });
+assert.equal(h.character.ai?.tags, "1boy, white hair", "same description keeps tags");
+h = reducer(h, { type: "setAi", patch: { age: 22 } });
+assert.equal(h.character.ai?.tags, "", "new age clears tags");
+
 console.log("✓ all game-logic checks passed");

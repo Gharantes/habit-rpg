@@ -6,8 +6,6 @@ import { combatStats, marketPrice, sellPrice } from "../game";
 import type { Slot } from "../types";
 import { ItemIcon } from "./ItemIcon";
 import { AiHeroPanel, DescribeHeroModal } from "./AiHero";
-import { aiSettings } from "../ai/jobs";
-import { useComfy } from "../ai/useComfy";
 import { Modal } from "./ui";
 import { HeroInfo, HeroPills, type View } from "./Header";
 
@@ -122,8 +120,6 @@ function ItemModal({ id, onClose }: { id: string; onClose: () => void }) {
 function HeroDetails() {
   const { state, dispatch } = useGame();
   const ai = state.character.ai;
-  // polled here too so the dialog has the model list ready when it opens
-  const comfy = useComfy(aiSettings(state).comfyUrl);
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState(false);
   // saved as you change them; no reset, so the picture stays until you redraw from the dialog
@@ -162,7 +158,7 @@ function HeroDetails() {
           </button>
         </div>
       )}
-      {edit && <DescribeHeroModal models={comfy.models} onClose={() => setEdit(false)} />}
+      {edit && <DescribeHeroModal onClose={() => setEdit(false)} />}
     </div>
   );
 }
