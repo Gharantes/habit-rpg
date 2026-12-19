@@ -95,6 +95,21 @@ export function GalleryView() {
   );
 }
 
+/** The gallery as a picker: click a picture to choose it. */
+export function GalleryPicker({ onPick }: { onPick: (name: string) => void }) {
+  const [names, setNames] = useState<string[] | null>(null);
+  useEffect(() => void listAiImages().then(setNames).catch(() => setNames([])), []);
+  if (!names) return <p className="hint">Loading…</p>;
+  if (!names.length) return <p className="hint">Your gallery is empty.</p>;
+  return (
+    <div className="gallery-grid picker">
+      {names.filter((n) => n.endsWith(".png")).map((n) => (
+        <Thumb key={n} name={n} onClick={() => onPick(n)} />
+      ))}
+    </div>
+  );
+}
+
 function Thumb({ name, used, onClick }: { name: string; used?: string[]; onClick: () => void }) {
   const url = useAiImage(name);
   return (

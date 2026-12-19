@@ -13,6 +13,7 @@ import { newShopItem, uid } from "../game";
 import type { ShopItem, Slot } from "../types";
 import { ComfyOffline, JobBar, ModelSelect } from "./AiHero";
 import { Tabs } from "./Board";
+import { GalleryPicker } from "./GalleryView";
 import { ItemIcon } from "./ItemIcon";
 import { ShopEditor } from "./ShopEditor";
 import { Modal } from "./ui";
@@ -546,6 +547,8 @@ function IconPicker({ it, patch, onClose }: { it: ItemDef; patch: (p: Partial<It
         <div className="field">
           <label>Your own picture</label>
           <input type="file" accept="image/*" onChange={(e) => upload(e.target.files?.[0])} />
+          <label style={{ marginTop: 12 }}>Or pick from your gallery</label>
+          <GalleryPicker onPick={(img) => (patch({ img }), onClose())} />
         </div>
       )}
       {tab === "emoji" && (
