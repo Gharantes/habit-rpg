@@ -221,9 +221,6 @@ export function Market() {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <>
-      <p className="hint">
-        Restocks every day. Better gear shows up as your rank rises. You have <b className="gold-t">💰 {c.gold}</b>.
-      </p>
       {MARKET_SECTIONS.map(([kind, icon, title]) => {
         const ids = state.market.items.filter((id) => ITEMS[id]?.kind === kind);
         return (
