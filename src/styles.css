@@ -127,11 +127,9 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; backg
 .col-list { display: flex; flex-direction: column; gap: 8px; }
 .board.single { grid-template-columns: 1fr; }
 .board.single .col-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); align-items: start; }
-.board.single .col-list > .empty, .board.single .col-list > .purse { grid-column: 1 / -1; }
+.board.single .col-list > .empty { grid-column: 1 / -1; }
 .board.single .quick-add { max-width: 560px; }
 .empty { color: var(--faint); font-size: 12.5px; text-align: center; padding: 18px 10px; line-height: 1.5; margin: 0; }
-.purse { font-size: 12.5px; color: var(--muted); padding: 2px 2px 4px; }
-.purse b { color: var(--gold); }
 .clear { margin-top: 10px; align-self: center; }
 
 /* task cards */
