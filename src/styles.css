@@ -552,8 +552,6 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .slot:not(.empty):hover { background: #222; }
 .doll-stage { position: relative; }
 .item-detail { display: flex; gap: 18px; align-items: flex-start; }
-.compare { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 10px; font-size: 13px; }
-.compare .hint { width: 100%; }
 
 
 /* AI hero (ComfyUI) */

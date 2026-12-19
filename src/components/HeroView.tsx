@@ -25,14 +25,6 @@ const STAT_KEYS: [keyof NonNullable<ItemDef["stats"]>, string, string][] = [
   ["crit", "CRIT", "%"],
 ];
 
-/** Stat change from swapping `current` for `next` in the same slot. */
-function statDiff(next: ItemDef, current?: ItemDef) {
-  return STAT_KEYS.map(([k, label, unit]) => {
-    const d = (next.stats?.[k] ?? 0) - (current?.stats?.[k] ?? 0);
-    return d ? { label, d, unit } : null;
-  }).filter((x) => x !== null);
-}
-
 function ItemTile({ id, count, onClick, price, locked }: { id: string; count?: number; onClick?: () => void; price?: number; locked?: boolean }) {
   const { state } = useGame();
   const it = ITEMS[id];
@@ -57,11 +49,12 @@ function ItemModal({ id, onClose }: { id: string; onClose: () => void }) {
   const equippedIn = (Object.entries(state.character.equipment) as [Slot, string][]).find(([, v]) => v === id)?.[0];
   const c = state.character;
   const current = it.slot && c.equipment[it.slot] ? ITEMS[c.equipment[it.slot]!] : undefined;
-  const diff = statDiff(it, current);
+  const keys = STAT_KEYS.filter(([k]) => it.stats?.[k] || current?.stats?.[k]);
   return (
     <Modal
       title={it.name}
       onClose={onClose}
+      wide={it.kind === "equip" && !equippedIn}
       footer={
         <>
           {owned > 0 && (
@@ -100,27 +93,18 @@ function ItemModal({ id, onClose }: { id: string; onClose: () => void }) {
     >
       <div className="item-detail">
         <div className="grow">
-          <p style={{ color: RARITY_COLOR[it.rarity], textTransform: "capitalize", margin: "0 0 6px" }}>
-            {it.rarity} {it.kind === "equip" ? it.slot : it.kind}
-          </p>
-          <p>{it.desc}</p>
-          {it.stats && <p className="good">{statLine(it)}</p>}
-          {it.kind === "equip" && !equippedIn && (
-            <div className="compare">
-              <div className="hint">Compared with {current ? current.name : "an empty slot"}:</div>
-              {diff.length ? (
-                diff.map((x) => (
-                  <span key={x.label} className={x.d > 0 ? "good" : "bad"}>
-                    {x.d > 0 ? "▲ +" : "▼ "}
-                    {x.d}
-                    {x.unit} {x.label}
-                  </span>
-                ))
-              ) : (
-                <span className="muted">No stat change</span>
-              )}
+          {it.kind === "equip" ? (
+            <div className="cmp" style={{ marginBottom: 12 }}>
+              {!equippedIn && <StatCard it={current} tag="Equipped" keys={keys} />}
+              <StatCard it={it} tag={equippedIn ? "Equipped" : "This item"} vs={equippedIn ? undefined : current ?? null} keys={keys} />
             </div>
+          ) : (
+            <>
+              <p style={{ color: RARITY_COLOR[it.rarity], textTransform: "capitalize", margin: "0 0 6px" }}>{it.kind}</p>
+              {it.stats && <p className="good">{statLine(it)}</p>}
+            </>
           )}
+          <p>{it.desc}</p>
           <p className="muted">
             Owned: {owned}
             {equippedIn ? " (+1 equipped)" : ""}
