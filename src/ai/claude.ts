@@ -125,6 +125,19 @@ The item is ${what in KIND_HINT ? KIND_HINT[what as keyof typeof KIND_HINT] : SL
   );
 }
 
+const Descriptions = z.object({ options: z.array(z.string()).describe("4 different one-line flavour texts, each under ~90 characters") });
+
+/** One-line flavour-text options for an item, from the player's idea. */
+export async function suggestDescriptions(ai: AiSettings, it: { name: string; kind: string; slot?: string; rarity: string }, idea: string) {
+  const r = await ask(
+    ai,
+    `You write the one-line flavour text shown under an item's name in a light-hearted RPG habit tracker. Give 4 options that differ in tone (witty, epic, cosy, mysterious). Plain text, one line each, no quotes, no emoji. Follow the player's idea.`,
+    `Item: ${it.name || "(unnamed)"}, ${it.kind}${it.slot ? ` (${it.slot})` : ""}, ${it.rarity}.\nWhat the player wants:\n${idea}`,
+    Descriptions,
+  );
+  return r.options;
+}
+
 // ------------------------------------------------------------ outfit
 
 export interface OutfitInput {

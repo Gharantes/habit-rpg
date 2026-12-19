@@ -1,6 +1,6 @@
 import { ask } from "../ask";
 import { useMemo, useState } from "react";
-import { claudeReady, expandItem } from "../ai/claude";
+import { claudeReady, expandItem, suggestDescriptions } from "../ai/claude";
 import { newImageName, saveAiImage, useAiImage } from "../ai/images";
 import { aiSettings, generateIcon, useJob } from "../ai/jobs";
 import { LOOKS } from "../ai/looks";
@@ -218,6 +218,7 @@ export function ItemEditor({ item, isNew, onClose }: { item: ItemDef; isNew: boo
   const { state, dispatch } = useGame();
   const [it, setIt] = useState<ItemDef>(item);
   const patch = (p: Partial<ItemDef>) => setIt((x) => ({ ...x, ...p }));
+  const [helping, setHelping] = useState(false);
   const builtIn = isBuiltIn(it.id);
   const isEdited = builtIn && (state.customItems ?? []).some((x) => x.id === it.id);
   const mode = marketMode(it);
@@ -295,7 +296,13 @@ export function ItemEditor({ item, isNew, onClose }: { item: ItemDef; isNew: boo
             </div>
           </div>
           <div className="field">
-            <label>Description</label>
+            <label>
+              Description{" "}
+              <button className="btn small ghost" onClick={() => setHelping(true)}>
+                ✨ Help me write it
+              </button>
+            </label>
+            {helping && <DescriptionHelper it={it} onPick={(desc) => patch({ desc })} onClose={() => setHelping(false)} />}
             {it.kind === "equip" ? (
               // first line is the description, the lines after it are how it looks on the hero
               <textarea
@@ -515,6 +522,44 @@ function RecipeEditor({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>)
         </div>
       )}
     </div>
+  );
+}
+
+/** Describe what you want; Claude offers a few one-line descriptions to pick from. */
+function DescriptionHelper({ it, onPick, onClose }: { it: ItemDef; onPick: (desc: string) => void; onClose: () => void }) {
+  const { state } = useGame();
+  const cfg = aiSettings(state);
+  const [idea, setIdea] = useState("");
+  const [options, setOptions] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const go = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      setOptions(await suggestDescriptions(cfg, it, idea));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+    setBusy(false);
+  };
+  return (
+    <Modal title="Help me write a description" onClose={onClose}>
+      <div className="field">
+        <label>What should it say?</label>
+        <textarea autoFocus rows={3} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="e.g. something funny about a hoodie that makes you want to sleep" />
+      </div>
+      <button className="btn primary" disabled={busy || !idea.trim() || !claudeReady(cfg)} onClick={go}>
+        {busy ? "Claude is thinking…" : options.length ? "Try again" : "OK"}
+      </button>
+      {!claudeReady(cfg) && <p className="hint warn">Set up Claude in Settings → AI generation first.</p>}
+      {err && <p className="hint warn">{err}</p>}
+      {options.map((o) => (
+        <button key={o} className="btn ghost" style={{ display: "block", width: "100%", textAlign: "left", marginTop: 8, whiteSpace: "normal" }} onClick={() => (onPick(o), onClose())}>
+          {o}
+        </button>
+      ))}
+    </Modal>
   );
 }
 
