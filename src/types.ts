@@ -280,8 +280,6 @@ export interface GameState {
   boss: ActiveBoss | null;
   /** achievement id -> unlocked at */
   achievements: Record<string, number>;
-  /** date key the market was last stocked, and what it holds */
-  market: { date: string; items: string[] };
   /** the player's own items, plus their edited copies of built-in items (same id) */
   customItems?: ItemDef[];
   /** built-in item ids the player deleted */

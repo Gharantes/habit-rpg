@@ -336,32 +336,6 @@ function damageBoss(s: GameState, amount: number) {
 
 // ---------------------------------------------------------------- market
 
-function seeded(seed: string) {
-  let h = 2166136261;
-  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return () => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507);
-    h = Math.imul(h ^ (h >>> 13), 3266489909);
-    return ((h ^= h >>> 16) >>> 0) / 4294967296;
-  };
-}
-
-export function stockMarket(s: GameState, today: string) {
-  const rnd = seeded(today + s.character.rank);
-  const open = ITEM_LIST.filter((i) => (i.minRank ?? 0) <= s.character.rank);
-  const always = open.filter((i) => marketMode(i) === "always").map((i) => i.id);
-  const pool = open.filter((i) => marketMode(i) === "random");
-  const consumables = pool.filter((i) => i.kind === "consumable");
-  const others = pool.filter((i) => i.kind !== "consumable");
-  const pick = (arr: typeof pool, n: number) => {
-    const a = [...arr];
-    const out: string[] = [];
-    while (out.length < n && a.length) out.push(a.splice(Math.floor(rnd() * a.length), 1)[0].id);
-    return out;
-  };
-  s.market = { date: today, items: [...always, ...pick(consumables, 3), ...pick(others, 5)] };
-}
-
 export const marketPrice = (id: string) => Math.round(ITEMS[id].price * 1.25);
 export const sellPrice = (id: string) => Math.max(1, Math.floor(ITEMS[id].price * 0.4));
 
@@ -370,18 +344,15 @@ export const sellPrice = (id: string) => Math.max(1, Math.floor(ITEMS[id].price 
 /**
  * Runs once per new day: dailies due on the last active day that weren't done
  * cost HP (more while a boss rages);
- * streaks break; checklists reset; the market restocks.
+ * streaks break; checklists reset.
  */
 export function cron(s: GameState, now = Date.now()) {
   const today = gameToday(s.settings, now);
   if (!s.lastCron) {
     s.lastCron = today;
-    stockMarket(s, today);
     log(s, "🗺️", "Your adventure begins.");
     return;
   }
-  // saves migrated from v1 have no market yet
-  if (!s.market.date) stockMarket(s, s.lastCron);
   if (s.lastCron >= today) return;
 
   const last = s.lastCron;
@@ -429,7 +400,6 @@ export function cron(s: GameState, now = Date.now()) {
 
   s.character.boosts = s.character.boosts.filter((b) => b.until > now);
   for (const k of Object.keys(s.stats.byDay)) if (daysBetween(k, today) > 400) delete s.stats.byDay[k];
-  stockMarket(s, today);
   s.lastCron = today;
 }
 
@@ -792,7 +762,6 @@ export function reducer(state: GameState, action: Action): GameState {
       }
       s.customItems = [...(s.customItems ?? []).filter((x) => x.id !== it.id), it];
       applyCatalog(s.customItems, s.deletedItems);
-      stockMarket(s, today);
       if (action.give) addItem(s, it.id);
       break;
     }
@@ -814,7 +783,6 @@ export function reducer(state: GameState, action: Action): GameState {
       applyCatalog(s.customItems, s.deletedItems);
       delete c.inventory[id];
       for (const slot of Object.keys(c.equipment) as Slot[]) if (c.equipment[slot] === id) delete c.equipment[slot];
-      stockMarket(s, today);
       break;
     }
 
@@ -824,7 +792,6 @@ export function reducer(state: GameState, action: Action): GameState {
       s.customItems = (s.customItems ?? []).filter((x) => x.id !== id);
       s.deletedItems = (s.deletedItems ?? []).filter((x) => x !== id);
       applyCatalog(s.customItems, s.deletedItems);
-      stockMarket(s, today);
       break;
     }
 
@@ -885,7 +852,6 @@ export function reducer(state: GameState, action: Action): GameState {
       const g = 100 * c.rank;
       c.gold += g;
       log(s, "🎖️", `Promoted to rank ${p.next.letter}: ${p.next.title}. +${g} gold, +3 stat points.`);
-      stockMarket(s, today); // better stock for a better rank
       break;
     }
 
@@ -949,7 +915,7 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case "buyMarket": {
       const item = ITEMS[action.itemId];
-      if (!item || !s.market.items.includes(item.id)) break;
+      if (!item || marketMode(item) === "off" || (item.minRank ?? 0) > c.rank) break;
       const p = marketPrice(item.id);
       if (c.gold < p) {
         fx(s, `Not enough gold for ${item.name}`, "bad");

@@ -107,7 +107,6 @@ export function makeInitialState(): GameState {
     },
     boss: null,
     achievements: {},
-    market: { date: "", items: [] },
     fx: [],
     popups: [],
   };

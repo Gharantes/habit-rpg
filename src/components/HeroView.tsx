@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useGame } from "../context";
-import { ITEMS, RARITY_COLOR, craftable, statLine, type ItemDef } from "../data/items";
+import { ITEMS, RARITY_COLOR, craftable, marketItems, marketMode, statLine, type ItemDef } from "../data/items";
+import { RANKS } from "../data/world";
 import { combatStats, marketPrice, sellPrice } from "../game";
 import type { Slot } from "../types";
 import { ItemIcon } from "./ItemIcon";
@@ -32,12 +33,12 @@ function statDiff(next: ItemDef, current?: ItemDef) {
   }).filter((x) => x !== null);
 }
 
-function ItemTile({ id, count, onClick, price }: { id: string; count?: number; onClick?: () => void; price?: number }) {
+function ItemTile({ id, count, onClick, price, locked }: { id: string; count?: number; onClick?: () => void; price?: number; locked?: boolean }) {
   const { state } = useGame();
   const it = ITEMS[id];
   if (!it) return null;
   return (
-    <button className="item-tile" onClick={onClick} style={{ borderColor: RARITY_COLOR[it.rarity] + "88" }} title={`${it.name}\n${it.desc}`}>
+    <button className={`item-tile ${locked ? "locked" : ""}`} onClick={onClick} style={{ borderColor: RARITY_COLOR[it.rarity] + "88" }} title={`${it.name}\n${it.desc}`}>
       <ItemIcon id={id} size={44} bodyType={state.character.appearance.bodyType} />
       <span className="item-name">{it.name}</span>
       <span className="item-rarity" style={{ color: RARITY_COLOR[it.rarity] }}>
@@ -69,11 +70,16 @@ function ItemModal({ id, onClose }: { id: string; onClose: () => void }) {
             </button>
           )}
           <span className="spacer" />
-          {state.market.items.includes(id) && (
-            <button className="btn" disabled={c.gold < marketPrice(id)} onClick={() => dispatch({ type: "buyMarket", itemId: id })}>
-              Buy for {marketPrice(id)}g
-            </button>
-          )}
+          {marketMode(it) !== "off" &&
+            ((it.minRank ?? 0) > c.rank ? (
+              <button className="btn" disabled>
+                🔒 Rank {RANKS[it.minRank!]?.letter} required
+              </button>
+            ) : (
+              <button className="btn" disabled={c.gold < marketPrice(id)} onClick={() => dispatch({ type: "buyMarket", itemId: id })}>
+                Buy for {marketPrice(id)}g
+              </button>
+            ))}
           {it.kind === "equip" && owned > 0 && (
             <button className="btn primary" onClick={() => (dispatch({ type: "equip", itemId: id }), onClose())}>
               Equip
@@ -222,7 +228,10 @@ export function Market() {
   return (
     <>
       {MARKET_SECTIONS.map(([kind, icon, title]) => {
-        const ids = state.market.items.filter((id) => ITEMS[id]?.kind === kind);
+        const ids = marketItems()
+          .filter((it) => it.kind === kind)
+          .sort((a, b) => (a.minRank ?? 0) - (b.minRank ?? 0) || a.price - b.price)
+          .map((it) => it.id);
         return (
           !!ids.length && (
             <section key={kind} className="column flat market-sec">
@@ -232,14 +241,24 @@ export function Market() {
                 </h2>
               </div>
               <div className="item-grid">
-                {ids.map((id) => (
-                  <div key={id} className="market-cell">
-                    <ItemTile id={id} price={marketPrice(id)} onClick={() => setOpen(id)} />
-                    <button className="btn small primary" disabled={c.gold < marketPrice(id)} onClick={() => dispatch({ type: "buyMarket", itemId: id })}>
-                      Buy
-                    </button>
-                  </div>
-                ))}
+                {ids.map((id) => {
+                  const need = ITEMS[id].minRank ?? 0;
+                  const locked = need > c.rank;
+                  return (
+                    <div key={id} className="market-cell">
+                      <ItemTile id={id} price={marketPrice(id)} locked={locked} onClick={() => setOpen(id)} />
+                      {locked ? (
+                        <button className="btn small" disabled title={`Reach rank ${RANKS[need]?.letter} (${RANKS[need]?.title}) to buy this`}>
+                          🔒 Rank {RANKS[need]?.letter} only
+                        </button>
+                      ) : (
+                        <button className="btn small primary" disabled={c.gold < marketPrice(id)} onClick={() => dispatch({ type: "buyMarket", itemId: id })}>
+                          Buy
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </section>
           )

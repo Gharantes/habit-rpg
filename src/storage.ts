@@ -74,7 +74,6 @@ export function normalize(raw: unknown): GameState {
     stats: { ...d.stats, ...r.stats, byDay: { ...(r.stats?.byDay ?? {}) } },
     boss: r.boss ?? null,
     achievements: { ...(r.achievements ?? {}) },
-    market: r.market && Array.isArray(r.market.items) ? r.market : d.market,
     customItems: Array.isArray(r.customItems) ? r.customItems : [],
     deletedItems: Array.isArray(r.deletedItems) ? r.deletedItems : [],
     todoSections: Array.isArray(r.todoSections) ? r.todoSections : [],

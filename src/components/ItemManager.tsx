@@ -19,7 +19,7 @@ import { Modal } from "./ui";
 const SLOT_LABEL: Record<Slot, string> = { head: "Head", torso: "Body", legs: "Legs", feet: "Feet", weapon: "Weapon", offhand: "Off-hand" };
 const KIND_LABEL: Record<ItemDef["kind"], string> = { equip: "Equipment", consumable: "Consumable", material: "Material" };
 const RARITIES: Rarity[] = ["common", "uncommon", "rare", "epic", "legendary"];
-const MARKET_LABEL: Record<MarketMode, string> = { off: "Not sold", random: "Sometimes", always: "Every day" };
+const MARKET_LABEL: Record<MarketMode, string> = { off: "Not sold", always: "In market" };
 const STAT_FIELDS: [keyof NonNullable<ItemDef["stats"]>, string][] = [
   ["atk", "ATK"],
   ["mag", "MAG"],
@@ -366,10 +366,10 @@ export function ItemEditor({ item, isNew, onClose }: { item: ItemDef; isNew: boo
 
           {/* ---------------- market */}
           <div className="field">
-            <label>Daily market</label>
+            <label>Market</label>
             <div className="row gap wrap">
               <div className="seg">
-                {(["off", "random", "always"] as MarketMode[]).map((m) => (
+                {(["off", "always"] as MarketMode[]).map((m) => (
                   <button key={m} className={mode === m ? "on" : ""} onClick={() => patch({ market: m })}>
                     {MARKET_LABEL[m]}
                   </button>
@@ -377,7 +377,7 @@ export function ItemEditor({ item, isNew, onClose }: { item: ItemDef; isNew: boo
               </div>
               {mode !== "off" && (
                 <label className="row gap">
-                  <span className="hint">from rank</span>
+                  <span className="hint">buyable from rank</span>
                   <select value={it.minRank ?? 0} onChange={(e) => patch({ minRank: Number(e.target.value) || undefined })}>
                     {RANKS.map((r, i) => (
                       <option key={r.letter} value={i}>
@@ -390,8 +390,7 @@ export function ItemEditor({ item, isNew, onClose }: { item: ItemDef; isNew: boo
             </div>
             <p className="hint">
               {mode === "off" && "Never sold in the market."}
-              {mode === "random" && "Can show up among the random picks the market restocks each day."}
-              {mode === "always" && "On the market shelf every day (once your rank is high enough)."}
+              {mode === "always" && "Always on the market shelf; locked until you reach the rank above."}
             </p>
           </div>
 

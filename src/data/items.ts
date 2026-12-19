@@ -34,13 +34,13 @@ export interface ItemDef {
   img?: string;
   /** made by the player (not one of the built-in items) */
   custom?: boolean;
-  /** "always": in stock every day; "random": can be picked for the daily market; "off": never sold */
-  market?: MarketMode;
+  /** "always": on the market shelf (locked below minRank); "off": never sold. "random" is a legacy value read as "always". */
+  market?: MarketMode | "random";
   /** set when the item can be crafted */
   recipe?: Recipe;
 }
 
-export type MarketMode = "off" | "random" | "always";
+export type MarketMode = "off" | "always";
 
 export interface Recipe {
   /** how many one craft makes */
@@ -173,7 +173,10 @@ export function applyCatalog(overrides: ItemDef[] | undefined, removed: string[]
 }
 
 /** How an item is sold; items without a setting keep the old rule (built-ins sell, legendaries and player items don't). */
-export const marketMode = (it: ItemDef): MarketMode => it.market ?? (it.custom || it.rarity === "legendary" ? "off" : "random");
+export const marketMode = (it: ItemDef): MarketMode => (it.market ? (it.market === "off" ? "off" : "always") : it.custom || it.rarity === "legendary" ? "off" : "always");
+
+/** Everything the market sells, rank-locked ones included. */
+export const marketItems = () => ITEM_LIST.filter((i) => marketMode(i) === "always");
 
 /** Items that can be crafted, with a recipe whose ingredients all still exist. */
 export const craftable = () => ITEM_LIST.filter((i) => i.recipe && Object.keys(i.recipe.mats).every(isLive));
