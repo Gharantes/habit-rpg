@@ -8,7 +8,7 @@ import { claudeReady, composeLocal, composeOutfit, expandCharacter, type OutfitI
 import { generate, listCheckpoints } from "./comfy";
 import { newImageName, saveAiImage } from "./images";
 import { LOOKS } from "./looks";
-import { HERO_FRAMING, HERO_NEGATIVE, ICON_FRAMING, ICON_NEGATIVE, familyOf, profileFor } from "./profiles";
+import { HERO_FRAMING, HERO_NEGATIVE, ICON_FRAMING, ICON_NEGATIVE, MONSTER_FRAMING, MONSTER_NEGATIVE, familyOf, profileFor } from "./profiles";
 
 export const DEFAULT_AI: AiSettings = {
   comfyUrl: "http://127.0.0.1:8188",
@@ -175,12 +175,12 @@ export async function generateHero(s: GameState, dispatch: (a: Action) => void) 
 // ------------------------------------------------------------ icons
 
 /** The exact positive prompt ComfyUI gets for an icon drawn from these tags. */
-export function iconPositive(s: GameState, ckpt: string, iconTags: string) {
+export function iconPositive(s: GameState, ckpt: string, iconTags: string, monster = false) {
   const p = profileFor(ckpt);
-  return [p.prefix, iconTags, ICON_FRAMING, aiSettings(s).style, p.suffix].filter(Boolean).join(", ");
+  return [p.prefix, iconTags, monster ? MONSTER_FRAMING : ICON_FRAMING, aiSettings(s).style, p.suffix].filter(Boolean).join(", ");
 }
 
-export const iconNegative = (ckpt: string) => `${profileFor(ckpt).negative}, ${ICON_NEGATIVE}`;
+export const iconNegative = (ckpt: string, monster = false) => `${profileFor(ckpt).negative}, ${monster ? MONSTER_NEGATIVE : ICON_NEGATIVE}`;
 
 /** Draws an item or monster a quest created, from the look Claude wrote, and stores the picture on it. */
 export async function drawCreation(s: GameState, dispatch: (a: Action) => void, kind: "item" | "monster", id: string) {
@@ -191,18 +191,19 @@ export async function drawCreation(s: GameState, dispatch: (a: Action) => void, 
   const models = cfg.iconModel ? [] : await listCheckpoints(cfg.comfyUrl);
   const ckpt = cfg.iconModel || models.find((m) => familyOf(m) === "sd15") || models[0];
   if (!ckpt) throw new Error("No ComfyUI model found.");
-  const img = await generateIcon(s, ckpt, iconPositive(s, ckpt, target.iconPrompt));
+  const monster = kind === "monster";
+  const img = await generateIcon(s, ckpt, iconPositive(s, ckpt, target.iconPrompt, monster), undefined, monster);
   // re-read: the player may have edited it while it was drawing
   if (kind === "item" && ITEMS[id]) dispatch({ type: "saveItem", item: { ...ITEMS[id], img } });
   if (kind === "monster" && MONSTERS[id]) dispatch({ type: "saveMonster", monster: { ...MONSTERS[id], img } });
 }
 
 /** Draws a finished icon prompt (from iconPositive, maybe edited) and stores the picture; returns its file name. */
-export async function generateIcon(s: GameState, ckpt: string, positive: string, seed = Math.floor(Math.random() * 1e9)) {
+export async function generateIcon(s: GameState, ckpt: string, positive: string, seed = Math.floor(Math.random() * 1e9), monster = false) {
   const cfg = aiSettings(s);
   const p = profileFor(ckpt);
   return run("icon", "Drawing the item iconâ€¦", async (onProgress, signal) => {
-    const b64 = await generate(cfg.comfyUrl, { ckpt, positive, negative: iconNegative(ckpt), width: p.icon.w, height: p.icon.h, seed }, onProgress, signal);
+    const b64 = await generate(cfg.comfyUrl, { ckpt, positive, negative: iconNegative(ckpt, monster), width: p.icon.w, height: p.icon.h, seed }, onProgress, signal);
     const name = newImageName("icon");
     await saveAiImage(name, b64);
     return name;

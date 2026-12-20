@@ -120,3 +120,6 @@ export const HERO_FRAMING = "solo, full body, standing, front view, looking at v
 export const HERO_NEGATIVE = "multiple views, out of frame, cut off feet, close-up, portrait";
 export const ICON_FRAMING = "no humans, still life, object focus, single object, centered, simple background, white background, game item icon";
 export const ICON_NEGATIVE = "person, 1boy, 1girl, hands, multiple objects, text";
+// monsters can be people, so no "no humans"; their own tags say what the creature is
+export const MONSTER_FRAMING = "solo, full body, centered, simple background, white background, game enemy";
+export const MONSTER_NEGATIVE = "multiple views, cropped, out of frame, text";

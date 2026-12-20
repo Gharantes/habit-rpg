@@ -637,6 +637,7 @@ function AiDraw({ it, patch, onClose, what: forWhat }: { it: ItemDef; patch: (p:
   const ckpt = model || comfy.models.find((m) => familyOf(m) === "sd15") || comfy.models[0] || "";
   const busy = step !== "" || (!!job && !job.done && !job.error);
   const what = forWhat ?? (it.kind === "equip" ? (it.slot ?? "torso") : it.kind);
+  const monster = forWhat === "monster";
 
   // Claude turns the description into tags (filling in what's still empty); the full prompt is shown before drawing
   const writePrompt = async () => {
@@ -660,7 +661,7 @@ function AiDraw({ it, patch, onClose, what: forWhat }: { it: ItemDef; patch: (p:
         setStep("");
       }
     } else if (it.kind === "equip" && !it.look?.trim()) patch({ look: desc });
-    setPositive(iconPositive(state, ckpt, tags));
+    setPositive(iconPositive(state, ckpt, tags, monster));
   };
 
   // the new picture waits here until Save; Retry/Discard leave it in the Gallery
@@ -668,7 +669,7 @@ function AiDraw({ it, patch, onClose, what: forWhat }: { it: ItemDef; patch: (p:
     setErr("");
     setStep("draw");
     try {
-      setResult(await generateIcon(state, ckpt, positive));
+      setResult(await generateIcon(state, ckpt, positive, undefined, monster));
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -717,14 +718,19 @@ function AiDraw({ it, patch, onClose, what: forWhat }: { it: ItemDef; patch: (p:
           <label>Prompt sent to ComfyUI</label>
           <textarea rows={6} value={positive} onChange={(e) => setPositive(e.target.value)} />
           <span className="hint">
-            Negative prompt: <i>{iconNegative(ckpt)}</i>
+            Negative prompt: <i>{iconNegative(ckpt, monster)}</i>
           </span>
         </div>
       ) : null}
       {positive ? (
-        <button className={`btn ${result ? "" : "primary"}`} style={{ width: "100%" }} disabled={busy || !comfy.alive || !positive.trim()} onClick={draw} title={result ? "Draw again with a new seed; the last one stays in your Gallery" : ""}>
-          {step === "draw" ? "Drawing…" : result ? "🎲 Retry" : "🎨 Draw"}
-        </button>
+        <div className="row gap">
+          <button className="btn ghost grow" disabled={busy || !desc.trim() || !ckpt} onClick={writePrompt} title="Write the prompt again from the description">
+            {step === "claude" ? "Claude is writing…" : "✍️ Rewrite prompt"}
+          </button>
+          <button className={`btn grow ${result ? "" : "primary"}`} disabled={busy || !comfy.alive || !positive.trim()} onClick={draw} title={result ? "Draw again with a new seed; the last one stays in your Gallery" : ""}>
+            {step === "draw" ? "Drawing…" : result ? "🎲 Retry" : "🎨 Draw"}
+          </button>
+        </div>
       ) : (
         <button className="btn primary" style={{ width: "100%" }} disabled={busy || !desc.trim() || !ckpt} onClick={writePrompt}>
           {step === "claude" ? "Claude is writing the prompt…" : "✍️ Write the prompt"}
