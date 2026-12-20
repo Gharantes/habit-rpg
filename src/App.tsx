@@ -85,6 +85,16 @@ export default function App() {
 
   if (!loaded) return <div className="loading">Loading your adventure…</div>;
 
+  // a fresh game opens on its own page; a save that failed to load keeps the app so its error stays visible
+  if (state.newGame && !loadError)
+    return (
+      <Game.Provider value={ctx}>
+        <CharacterCreation />
+        <AiWatcher />
+        <AskHost />
+      </Game.Provider>
+    );
+
   return (
     <Game.Provider value={ctx}>
       <div className="app">
@@ -113,7 +123,6 @@ export default function App() {
         <FxLayer />
         <PopupLayer />
         <AiWatcher />
-        {state.newGame && <CharacterCreation />}
         <AskHost />
       </div>
     </Game.Provider>

@@ -2,9 +2,8 @@ import { useState } from "react";
 import { suggestHeroDescriptions } from "../ai/claude";
 import { useGame } from "../context";
 import { RedrawModal, WriteHelper } from "./AiHero";
-import { Modal } from "./ui";
 
-/** Shown on a fresh game (first launch or "Start a new game"); every field is optional. */
+/** Full page shown on a fresh game (first launch or "Start a new game"); every field is optional. */
 export function CharacterCreation() {
   const { state, dispatch } = useGame();
   const [name, setName] = useState(state.character.name);
@@ -19,16 +18,34 @@ export function CharacterCreation() {
     dispatch({ type: "setAi", patch: { gender: gender || undefined, description: desc.trim() } });
   };
 
-  // the hero picture is drawn from the saved state, so save first; leaving the drawing dialog ends creation
-  if (drawing) return <RedrawModal onClose={finish} />;
-
   return (
-    <Modal
-      title="Create your character"
-      onClose={finish}
-      footer={
-        <>
-          <button className="btn ghost" onClick={finish} title="Keep the defaults; you can change all of this on the Hero page">
+    <div className="creation">
+      <div className="creation-card">
+        <h1>Create your character</h1>
+        <p className="hint">Everything here can be changed later on the Hero page.</p>
+        <div className="field">
+          <label>Name</label>
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="field">
+          <label>Gender</label>
+          <select value={gender} onChange={(e) => setGender(e.target.value)}>
+            <option value="">Not set</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div className="field">
+          <label>
+            Description{" "}
+            <button className="btn small ghost" onClick={() => setHelping(true)}>
+              ✨ Help me write it
+            </button>
+          </label>
+          <textarea rows={6} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="e.g. a slim, cheeky young guy with messy white hair, sleepy blue eyes, a little smug" />
+        </div>
+        <div className="creation-foot">
+          <button className="btn ghost" onClick={finish} title="Keep the defaults">
             Skip
           </button>
           <span className="spacer" />
@@ -38,29 +55,7 @@ export function CharacterCreation() {
           <button className="btn primary" onClick={() => (save(), finish())}>
             Start adventure
           </button>
-        </>
-      }
-    >
-      <div className="field">
-        <label>Name</label>
-        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-      </div>
-      <div className="field">
-        <label>Gender</label>
-        <select value={gender} onChange={(e) => setGender(e.target.value)}>
-          <option value="">Not set</option>
-          <option value="male">Male</option>
-          <option value="female">Female</option>
-        </select>
-      </div>
-      <div className="field">
-        <label>
-          Description{" "}
-          <button className="btn small ghost" onClick={() => setHelping(true)}>
-            ✨ Help me write it
-          </button>
-        </label>
-        <textarea rows={5} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="e.g. a slim, cheeky young guy with messy white hair, sleepy blue eyes, a little smug" />
+        </div>
       </div>
       {helping && (
         <WriteHelper
@@ -72,6 +67,8 @@ export function CharacterCreation() {
           onClose={() => setHelping(false)}
         />
       )}
-    </Modal>
+      {/* the picture is drawn from the saved state, so save first; leaving the drawing dialog ends creation */}
+      {drawing && <RedrawModal onClose={finish} />}
+    </div>
   );
 }

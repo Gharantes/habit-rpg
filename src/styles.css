@@ -774,3 +774,11 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .doll-hint { text-align: center; margin: 0; }
 .bag-tabs { margin-bottom: 12px; }
 .bag { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; max-width: 420px; }
+
+/* Character creation: full page on a fresh game */
+.creation { height: 100%; overflow: auto; display: grid; place-items: center; padding: 32px 16px; background: radial-gradient(ellipse at top, var(--accent-bg), var(--bg) 70%); }
+.creation-card { width: min(640px, 100%); }
+.creation-card h1 { margin: 0 0 4px; font-size: 32px; }
+.creation-card > .hint { margin: 0 0 24px; }
+.creation-card .field input, .creation-card .field select, .creation-card .field textarea { width: 100%; }
+.creation-foot { display: flex; gap: 8px; margin-top: 24px; }
