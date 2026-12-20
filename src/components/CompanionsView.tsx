@@ -190,7 +190,9 @@ function ChatDialog({ comp, onClose }: { comp: Companion; onClose: () => void })
   const [err, setErr] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const msgs = comp.chat ?? [];
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [msgs.length, busy]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [msgs.length, busy]);
   const send = async () => {
     const line = text.trim().slice(0, 500);
     if (!line || busy) return;
