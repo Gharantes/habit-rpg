@@ -557,7 +557,7 @@ function DescriptionHelper({ it, onPick, onClose }: { it: ItemDef; onPick: (o: D
 }
 
 /** Click on the item's picture: your own image, an emoji, or one drawn with Claude + ComfyUI. */
-function IconPicker({ it, patch, onClose }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; onClose: () => void }) {
+function IconPicker({ it, patch, onClose, what }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; onClose: () => void; what?: "monster" }) {
   const [tab, setTab] = useState<"picture" | "emoji" | "ai">("picture");
   const [err, setErr] = useState("");
   const upload = async (file: File | undefined) => {
@@ -579,7 +579,7 @@ function IconPicker({ it, patch, onClose }: { it: ItemDef; patch: (p: Partial<It
     }
   };
   return (
-    <Modal title="Item icon" onClose={onClose}>
+    <Modal title={what === "monster" ? "Monster picture" : "Item icon"} onClose={onClose}>
       <Tabs value={tab} onChange={setTab} options={[["picture", "Picture"], ["emoji", "Emoji"], ["ai", "Draw with AI"]]} />
       {tab === "picture" && (
         <div className="field">
@@ -595,14 +595,14 @@ function IconPicker({ it, patch, onClose }: { it: ItemDef; patch: (p: Partial<It
           <input autoFocus value={it.icon} maxLength={4} onChange={(e) => patch({ icon: e.target.value, img: undefined })} style={{ width: 70, textAlign: "center", fontSize: 24 }} />
         </div>
       )}
-      {tab === "ai" && <AiDraw it={it} patch={patch} onClose={onClose} />}
+      {tab === "ai" && <AiDraw it={it} patch={patch} onClose={onClose} what={what} />}
       {err && <p className="hint warn">{err}</p>}
     </Modal>
   );
 }
 
-/** Left column: the icon; click it to upload, pick an emoji or draw one with AI. */
-function IconPanel({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void }) {
+/** Left column: the icon; click it to upload, pick an emoji or draw one with AI. `what` = "monster" for the Monster Manager. */
+export function IconPanel({ it, patch, what }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; what?: "monster" }) {
   const [picking, setPicking] = useState(false);
   const preview = useAiImage(it.img);
   return (
@@ -610,7 +610,7 @@ function IconPanel({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) =>
       <button className="forge-pick" onClick={() => setPicking(true)} title="Change the icon">
         {preview ? <img src={preview} alt="" /> : <span>{it.sprite ? <ItemIcon id={it.id} size={120} /> : <span style={{ fontSize: 72 }}>{it.icon || "＋"}</span>}</span>}
       </button>
-      {picking && <IconPicker it={it} patch={patch} onClose={() => setPicking(false)} />}
+      {picking && <IconPicker it={it} patch={patch} what={what} onClose={() => setPicking(false)} />}
       {it.img && (
         <button className="btn small ghost" onClick={() => patch({ img: undefined })}>
           Remove picture
@@ -620,7 +620,7 @@ function IconPanel({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) =>
   );
 }
 
-function AiDraw({ it, patch, onClose }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; onClose: () => void }) {
+function AiDraw({ it, patch, onClose, what: forWhat }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; onClose: () => void; what?: "monster" }) {
   const { state } = useGame();
   const cfg = aiSettings(state);
   const comfy = useComfy(cfg.comfyUrl);
@@ -636,7 +636,7 @@ function AiDraw({ it, patch, onClose }: { it: ItemDef; patch: (p: Partial<ItemDe
   const fresh = useAiImage(result);
   const ckpt = model || comfy.models.find((m) => familyOf(m) === "sd15") || comfy.models[0] || "";
   const busy = step !== "" || (!!job && !job.done && !job.error);
-  const what = it.kind === "equip" ? (it.slot ?? "torso") : it.kind;
+  const what = forWhat ?? (it.kind === "equip" ? (it.slot ?? "torso") : it.kind);
 
   // Claude turns the description into tags (filling in what's still empty); the full prompt is shown before drawing
   const writePrompt = async () => {
@@ -702,7 +702,7 @@ function AiDraw({ it, patch, onClose }: { it: ItemDef; patch: (p: Partial<ItemDe
           label="What should the icon look like?"
           initial={desc || it.name}
           placeholder="e.g. a cute pink hoodie"
-          suggest={(c, idea) => suggestIconIdeas(c, it, idea)}
+          suggest={(c, idea) => suggestIconIdeas(c, forWhat ? { ...it, kind: forWhat } : it, idea)}
           onPick={(d) => (setDesc(d), setPositive(""))}
           onClose={() => setHelping(false)}
         />

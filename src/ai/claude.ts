@@ -112,9 +112,10 @@ const SLOT_HINT: Record<Slot, string> = {
 const KIND_HINT = {
   consumable: "a consumable item (potion, food, scroll, charm) that is used up",
   material: "a crafting material (ore, cloth, gem, monster part)",
+  monster: "a monster or creature the hero fights (the creature alone, full body, no background)",
 };
 
-/** `what` is the equipment slot, or "consumable" / "material" for other items. */
+/** `what` is the equipment slot, or "consumable" / "material" / "monster" for other things. */
 export function expandItem(ai: AiSettings, family: Family, what: Slot | keyof typeof KIND_HINT, name: string, description: string) {
   return ask(
     ai,

@@ -4,6 +4,7 @@ import { AnalyticsView } from "./components/AnalyticsView";
 import { BattleView } from "./components/BattleView";
 import { HeroView } from "./components/HeroView";
 import { ItemManager } from "./components/ItemManager";
+import { MonsterManager } from "./components/MonsterManager";
 import { PopupLayer } from "./components/PopupLayer";
 import { AskHost } from "./ask";
 import { AiWatcher } from "./components/AiHero";
@@ -99,6 +100,7 @@ export default function App() {
             {(view === "dailies" || view === "todos" || view === "rewards") && <Board key={view} page={view} place={place} setPlace={setPlace} />}
             {view === "hero" && <HeroView setView={go} />}
             {view === "items" && <ItemManager />}
+            {view === "monsters" && <MonsterManager />}
             {view === "battle" && <BattleView />}
             {view === "status" && <StatusView />}
             {view === "analytics" && <AnalyticsView />}
