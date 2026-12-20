@@ -1,3 +1,5 @@
+DONE
+
 Check out on branch "new-game". 
 
 I want there to be a "Character Creation" screen when I:
