@@ -154,3 +154,21 @@ export async function nextStep(ai: AiSettings, s: GameState): Promise<StepReply>
     }),
   };
 }
+
+// ------------------------------------------------------------ player-written choice
+
+const Judge = z.object({
+  check: z.object({ stat: z.string().describe("an attribute or skill id"), difficulty: z.number().describe("on the hero's level scale: 0 trivial, their level = even odds, +3 very hard") })
+    .optional().describe("leave out when the action is safe or certain to work"),
+});
+
+/** The player typed their own action: Claude decides whether it needs a check. */
+export async function judgeChoice(ai: AiSettings, s: GameState, text: string): Promise<QuestChoice> {
+  const r = await ask(
+    ai,
+    `You referee a fantasy quest. The player wrote their own action for the current step. Decide whether it needs an attribute or skill check to succeed. Use the stat that fits best and a fair difficulty; impossible or absurd actions get a very high difficulty. Use only the check stat ids listed.`,
+    `${questContext(s)}\n\nThe player's action: "${text}"`,
+    Judge,
+  );
+  return { text, check: r.check };
+}

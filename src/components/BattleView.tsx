@@ -7,7 +7,7 @@ import { useAiImage } from "../ai/images";
 import { aiSettings, drawCreation, useJob } from "../ai/jobs";
 import { useComfy } from "../ai/useComfy";
 import { ComfyOffline, JobBar } from "./AiHero";
-import { nextStep, writeNotices } from "../ai/quest";
+import { judgeChoice, nextStep, writeNotices } from "../ai/quest";
 import { ITEMS } from "../data/items";
 import { MONSTERS, type Monster } from "../data/monsters";
 import { RANKS } from "../data/world";
@@ -301,6 +301,12 @@ function QuestScreen() {
   if (fighting) return <Arena monster={fighting} onExit={() => setFighting(null)} />;
 
   const pick = (i: number) => dispatch({ type: "questPick", index: i, roll: 1 + Math.floor(Math.random() * 100) });
+  const write = async (text: string) => {
+    const key = `${q.notice.id}:${q.steps.length}`;
+    const custom = await judgeChoice(cfg, state, text);
+    const now = live.current.activeQuest;
+    if (now && `${now.notice.id}:${now.steps.length}` === key) dispatch({ type: "questPick", index: -1, roll: 1 + Math.floor(Math.random() * 100), custom });
+  };
   const abandon = async () => {
     if (await ask(`Abandon "${q.notice.title}"? The Quest Points you spent are not refunded.`)) dispatch({ type: "abandonQuest" });
   };
@@ -328,7 +334,7 @@ function QuestScreen() {
 
         <div className="quest-log">
           {q.steps.map((st, i) => (
-            <StepView key={i} step={st} current={i === q.steps.length - 1} onPick={pick} drawButtons={!auto || comfy.alive === false} />
+            <StepView key={i} step={st} current={i === q.steps.length - 1} onPick={pick} onWrite={write} drawButtons={!auto || comfy.alive === false} />
           ))}
           {auto && comfy.alive === false && made.length > 0 && <ComfyOffline url={cfg.comfyUrl} launcher={cfg.launcher} />}
           <JobBar job={job} kind="icon" />
@@ -369,8 +375,24 @@ function QuestScreen() {
   );
 }
 
-function StepView({ step, current, onPick, drawButtons }: { step: QuestStep; current: boolean; onPick: (i: number) => void; drawButtons: boolean }) {
+function StepView({ step, current, onPick, onWrite, drawButtons }: { step: QuestStep; current: boolean; onPick: (i: number) => void; onWrite: (text: string) => Promise<void>; drawButtons: boolean }) {
   const { state } = useGame();
+  const [text, setText] = useState("");
+  const [judging, setJudging] = useState(false);
+  const [err, setErr] = useState("");
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!text.trim() || judging) return;
+    setErr("");
+    setJudging(true);
+    try {
+      await onWrite(text.trim());
+    } catch (x) {
+      setErr(errText(x));
+    } finally {
+      setJudging(false);
+    }
+  };
   const canPick = current && step.picked === undefined && !step.fight && state.activeQuest?.status === "running";
   const statOf = (id: string) => {
     const a = state.attributes.find((x) => x.id === id) ?? state.skills.find((x) => x.id === id);
@@ -408,6 +430,15 @@ function StepView({ step, current, onPick, drawButtons }: { step: QuestStep; cur
               </button>
             );
           })}
+          {canPick && (
+            <form className="row gap" onSubmit={submit}>
+              <input className="grow" placeholder="Or write your own action…" value={text} maxLength={300} disabled={judging} onChange={(e) => setText(e.target.value)} />
+              <button className="btn small" disabled={judging || !text.trim()}>
+                {judging ? "Judging…" : "Do it"}
+              </button>
+            </form>
+          )}
+          {err && <p className="hint warn">{err}</p>}
         </div>
       )}
       {step.roll && (

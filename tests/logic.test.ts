@@ -302,6 +302,19 @@ assert.ok(it.character.xp + it.stats.totalXp > xpBefore);
   assert.equal(fail.activeQuest!.steps[0].roll!.passed, false);
   g = pass;
   g.character.attrs.str = strPts;
+  {
+    // player-written action: appended and picked; unknown check stat dropped; blank ignored
+    const pre = structuredClone(g);
+    pre.activeQuest!.steps[0].picked = undefined;
+    pre.activeQuest!.steps[0].roll = undefined;
+    const own = reducer(pre, { type: "questPick", index: -1, roll: 1, custom: { text: " Sneak past ", check: { stat: "str", difficulty: 0 } } });
+    const st = own.activeQuest!.steps[0];
+    assert.equal(st.choices[st.picked!].text, "Sneak past");
+    assert.equal(st.roll!.stat, "str");
+    const bogus = reducer(pre, { type: "questPick", index: -1, roll: 1, custom: { text: "Fly", check: { stat: "nope", difficulty: 9 } } }).activeQuest!.steps[0];
+    assert.equal(bogus.roll, undefined);
+    assert.equal(reducer(pre, { type: "questPick", index: -1, roll: 1, custom: { text: "  " } }).activeQuest!.steps[0].picked, undefined);
+  }
 
   // a fight, then the battle result is recorded on the step
   g = reducer(g, { type: "questStep", narration: "A rat!", effects: [{ type: "fight", monsterId: "rat" }], choices: [] });

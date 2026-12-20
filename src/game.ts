@@ -426,7 +426,7 @@ export type Action =
   | { type: "discardNotice"; id: string }
   | { type: "takeQuest"; id: string }
   | { type: "questStep"; narration: string; effects: QuestEffect[]; choices: QuestChoice[]; end?: "won" | "failed" }
-  | { type: "questPick"; index: number; roll: number }
+  | { type: "questPick"; index: number; roll: number; custom?: QuestChoice }
   | { type: "abandonQuest" }
   | { type: "closeQuest" }
   | { type: "saveMonster"; monster: Monster }
@@ -989,9 +989,18 @@ export function reducer(state: GameState, action: Action): GameState {
       const q = s.activeQuest;
       const step = q?.steps[q.steps.length - 1];
       if (!q || q.status !== "running" || !step || step.picked !== undefined || (step.fight && !step.fight.result)) break;
-      const choice = step.choices[action.index];
+      let index = action.index;
+      if (action.custom) {
+        // player-written action: a check on a stat that doesn't exist is dropped
+        const text = action.custom.text.trim().slice(0, 300);
+        if (!text) break;
+        const check = action.custom.check && statLevelOf(s, action.custom.check.stat) ? action.custom.check : undefined;
+        step.choices.push({ text, check });
+        index = step.choices.length - 1;
+      }
+      const choice = step.choices[index];
       if (!choice) break;
-      step.picked = action.index;
+      step.picked = index;
       if (choice.check) {
         const chance = checkChance(statLevelOf(s, choice.check.stat)?.level ?? 0, choice.check.difficulty);
         step.roll = { stat: choice.check.stat, chance, roll: action.roll, passed: action.roll <= chance };
