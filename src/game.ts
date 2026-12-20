@@ -152,6 +152,15 @@ export function log(s: GameState, icon: string, text: string) {
   if (s.log.length > 300) s.log.length = 300;
 }
 
+/** Adds an entry to a companion's shared timeline. */
+export function remember(comp: Companion, icon: string, text: string) {
+  (comp.history ??= []).push({ id: uid(), ts: Date.now(), icon, text });
+  if (comp.history.length > 200) comp.history.splice(0, comp.history.length - 200);
+}
+
+/** Everyone travelling with the hero right now. */
+const team = (s: GameState) => s.companions.filter((x) => x.active);
+
 export function day(s: GameState, k = gameToday(s.settings)): DayStats {
   return (s.stats.byDay[k] ??= { xp: 0, gold: 0, tasks: 0, ups: 0, downs: 0, dmg: 0 });
 }
@@ -435,6 +444,8 @@ export type Action =
   | { type: "companionUnequip"; id: string; slot: Slot }
   | { type: "companionActive"; id: string; active: boolean }
   | { type: "releaseCompanion"; id: string }
+  /** a chat exchange: the hero's line, then the companion's reply */
+  | { type: "companionChat"; id: string; text: string; reply: string }
   /** a finished companion picture for an outfit */
   | { type: "companionImage"; id: string; outfitKey: string; image: string; prompt?: string; tags?: string; base?: Companion["base"] }
   | { type: "closeQuest" }
@@ -1031,6 +1042,7 @@ export function reducer(state: GameState, action: Action): GameState {
         seed: Math.floor(Math.random() * 1e9), image: null, outfitKey: null, gallery: {},
       });
       log(s, "🤝", `${spec.name} joined you.`);
+      remember(s.companions[s.companions.length - 1], "🤝", `Met during "${q!.notice.title}" and joined you.`);
       fx(s, `🤝 ${spec.name} joined you`, "info");
       break;
     }
@@ -1043,6 +1055,7 @@ export function reducer(state: GameState, action: Action): GameState {
       if (prev) addItem(s, prev);
       addItem(s, item.id, -1);
       comp.equipment[item.slot] = item.id;
+      remember(comp, "🎁", `You gave them ${item.name}.`);
       showCachedOutfit(comp);
       break;
     }
@@ -1074,6 +1087,15 @@ export function reducer(state: GameState, action: Action): GameState {
       break;
     }
 
+    case "companionChat": {
+      const comp = s.companions.find((x) => x.id === action.id);
+      if (!comp) break;
+      const ts = Date.now();
+      (comp.chat ??= []).push({ me: true, text: action.text, ts }, { me: false, text: action.reply, ts });
+      if (comp.chat.length > 100) comp.chat.splice(0, comp.chat.length - 100);
+      break;
+    }
+
     case "companionImage": {
       const comp = s.companions.find((x) => x.id === action.id);
       if (!comp) break;
@@ -1087,7 +1109,10 @@ export function reducer(state: GameState, action: Action): GameState {
     }
 
     case "abandonQuest":
-      if (s.activeQuest?.status === "running") log(s, "🏳️", `Abandoned the quest "${s.activeQuest.notice.title}".`);
+      if (s.activeQuest?.status === "running") {
+        log(s, "🏳️", `Abandoned the quest "${s.activeQuest.notice.title}".`);
+        for (const comp of team(s)) remember(comp, "🏳️", `Turned back from "${s.activeQuest.notice.title}" together.`);
+      }
       s.activeQuest = null;
       break;
 
@@ -1123,10 +1148,12 @@ export function reducer(state: GameState, action: Action): GameState {
           }
         }
         log(s, m.emoji, `Defeated ${m.name}.`);
+        for (const comp of team(s)) remember(comp, m.emoji, `Defeated ${m.name} together.`);
         s.popups.push({ kind: "loot", title: `${m.emoji} ${m.name} defeated!`, lines: [`+${r.xp} XP`, `+${r.gold} gold`, ...loot] });
       } else if (!action.fled) {
         s.stats.battlesLost++;
         log(s, m.emoji, `Lost a battle to ${m.name}.`);
+        for (const comp of team(s)) remember(comp, m.emoji, `Lost a battle to ${m.name} together.`);
         hurt(s, 5);
       }
       break;
@@ -1234,6 +1261,7 @@ function finishQuest(s: GameState, q: ActiveQuest, end: "won" | "failed") {
     }
   }
   log(s, end === "won" ? "🏆" : "💔", `${end === "won" ? "Completed" : "Failed"} the quest "${q.notice.title}".`);
+  for (const comp of team(s)) remember(comp, end === "won" ? "🏆" : "💔", `${end === "won" ? "Completed" : "Failed"} "${q.notice.title}" together.`);
   s.popups.push({ kind: "loot", title: `${end === "won" ? "🏆 Quest complete" : "💔 Quest failed"}: ${q.notice.title}`, lines: lines.length ? lines : ["Nothing gained this time."] });
 }
 

@@ -545,7 +545,7 @@ console.log("✓ all game-logic checks passed");
   assert.equal(reducer(g, { type: "questPick", index: 0, roll: 1 }).activeQuest!.steps[0].picked, 0, "choices open after answering");
 
   // at most 2 active
-  g.companions.push({ ...mira, id: "c2", name: "B" }, { ...mira, id: "c3", name: "C" });
+  g.companions.push({ ...mira, id: "c2", name: "B", history: [] }, { ...mira, id: "c3", name: "C", history: [] });
   for (const id of [mira.id, "c2", "c3"]) g = reducer(g, { type: "companionActive", id, active: true });
   assert.deepEqual(g.companions.map((c) => c.active), [true, true, false]);
 
@@ -570,6 +570,14 @@ console.log("✓ all game-logic checks passed");
   assert.equal(g.companions[0].image, "new.png");
   assert.equal(g.companions[0].gallery.k, "new.png");
   assert.equal(g.companions[0].tags, "t");
+
+  // shared timeline and chat
+  assert.deepEqual(g.companions[0].history!.map((h) => h.icon), ["🤝", "🎁", "🎁"], "joined, then two gifts");
+  const left = reducer(g, { type: "abandonQuest" });
+  assert.equal(left.companions[0].history!.length, 4, "active companion remembers the abandoned quest");
+  assert.equal(left.companions[2].history?.length ?? 0, 0, "inactive one doesn't");
+  g = reducer(g, { type: "companionChat", id: mira.id, text: "hi", reply: "hello" });
+  assert.deepEqual(g.companions[0].chat!.map((m) => [m.me, m.text]), [[true, "hi"], [false, "hello"]]);
 
   // save round-trip, old saves
   assert.deepEqual(normalize(JSON.parse(serialize(g))).companions, g.companions);

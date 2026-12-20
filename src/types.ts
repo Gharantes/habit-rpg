@@ -302,6 +302,10 @@ export interface Companion extends RecruitSpec {
   /** outfit key -> image file */
   gallery: Record<string, string>;
   lastPrompt?: string;
+  /** what the hero and this companion went through together, oldest first; missing in older saves */
+  history?: LogEntry[];
+  /** chat with the hero, oldest first */
+  chat?: { me: boolean; text: string; ts: number }[];
 }
 
 export interface QuestStep {

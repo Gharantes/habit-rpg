@@ -6,7 +6,7 @@ import { MONSTER_LIST } from "../data/monsters";
 import { RANKS } from "../data/world";
 import { attrLevel, skillLevel } from "../game";
 import { MAX_STEPS, QUEST_RANKS, RARITIES } from "../quest/rules";
-import type { AiSettings, GameState, QuestChoice, QuestEffect, QuestNotice } from "../types";
+import type { AiSettings, Companion, GameState, QuestChoice, QuestEffect, QuestNotice } from "../types";
 import { ask } from "./claude";
 
 /** Puts values into a prompt's {placeholders}; unknown ones stay as typed. */
@@ -192,4 +192,32 @@ export async function judgeChoice(ai: AiSettings, s: GameState, text: string): P
     Judge,
   );
   return { text, check: r.check };
+}
+
+// ------------------------------------------------------------ companion chat
+
+const ChatReply = z.object({ reply: z.string().describe("what the companion says, in character, 1-4 sentences") });
+
+/** The companion's answer to the hero's message, knowing their past together and the chat so far. */
+export async function companionReply(ai: AiSettings, s: GameState, comp: Companion, text: string): Promise<string> {
+  const past = (comp.history ?? []).map((h) => `- ${new Date(h.ts).toLocaleDateString()}: ${h.text}`).join("\n") || "- nothing yet";
+  // shortcut: only the last 30 lines go to Claude; older chat is forgotten, summarise it if that matters
+  const chat = (comp.chat ?? []).slice(-30).map((m) => `${m.me ? s.character.name : comp.name}: ${m.text}`).join("\n");
+  const r = await ask(
+    ai,
+    `You are ${comp.name}, a companion of the hero in a light-hearted fantasy RPG habit tracker. Stay in character.
+Personality: ${comp.personality}
+Looks: ${comp.looks}
+Reply as ${comp.name} only: spoken words, optionally with a short action in *asterisks*. Keep it short and natural, refer to your shared past when it fits, never invent big events that aren't listed. No NSFW content.
+
+${questContext({ ...s, activeQuest: null })}${s.activeQuest?.status === "running" ? `\nThe hero is on the quest "${s.activeQuest.notice.title}".` : ""}
+
+WHAT YOU AND THE HERO DID TOGETHER:
+${past}
+Currently ${comp.active ? "travelling with the hero" : "resting at camp"}. Wearing: ${gearNames(comp.equipment)}.`,
+    `${chat ? `Chat so far:\n${chat}\n\n` : ""}${s.character.name}: ${text}`,
+    ChatReply,
+    1000,
+  );
+  return r.reply.trim();
 }

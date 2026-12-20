@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ask } from "../ask";
-import { useJob } from "../ai/jobs";
+import { claudeReady } from "../ai/claude";
+import { aiSettings, useJob } from "../ai/jobs";
+import { companionReply } from "../ai/quest";
 import { useAiImage } from "../ai/images";
 import { useGame } from "../context";
 import { ITEMS, RARITY_COLOR, statLine } from "../data/items";
@@ -82,6 +84,7 @@ function CompanionCard({ comp, full }: { comp: Companion; full: boolean }) {
 function GearDialog({ comp, onClose }: { comp: Companion; onClose: () => void }) {
   const { dispatch } = useGame();
   const [slot, setSlot] = useState<Slot | null>(null);
+  const [chat, setChat] = useState(false);
   const release = async () => {
     if (await ask(`Part ways with ${comp.name}? Their gear goes back to your bag.`)) {
       dispatch({ type: "releaseCompanion", id: comp.id });
@@ -93,9 +96,14 @@ function GearDialog({ comp, onClose }: { comp: Companion; onClose: () => void })
       title={comp.name}
       onClose={onClose}
       footer={
-        <button className="btn ghost small" onClick={release}>
-          Release
-        </button>
+        <>
+          <button className="btn small" onClick={() => setChat(true)}>
+            💬 Chat
+          </button>
+          <button className="btn ghost small" onClick={release}>
+            Release
+          </button>
+        </>
       }
     >
       <p className="companion-personality">{comp.personality}</p>
@@ -119,7 +127,22 @@ function GearDialog({ comp, onClose }: { comp: Companion; onClose: () => void })
         })}
       </div>
       <p className="hint">Click a slot to change gear · right-click to unequip</p>
+      <h3 className="companion-section">Together</h3>
+      {comp.history?.length ? (
+        <ol className="companion-timeline">
+          {[...comp.history].reverse().map((h) => (
+            <li key={h.id}>
+              <span className="tl-icon">{h.icon}</span>
+              <span>{h.text}</span>
+              <span className="muted tl-date">{new Date(h.ts).toLocaleDateString()}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="empty">Nothing yet. Quests, battles and gifts you share will show up here.</p>
+      )}
       {slot && <GearPicker comp={comp} slot={slot} onClose={() => setSlot(null)} />}
+      {chat && <ChatDialog comp={comp} onClose={() => setChat(false)} />}
     </Modal>
   );
 }
@@ -154,6 +177,55 @@ function GearPicker({ comp, slot, onClose }: { comp: Companion; slot: Slot; onCl
           </button>
         )}
       </div>
+    </Modal>
+  );
+}
+
+/** Talk with the companion; Claude answers in character and the chat is saved. */
+function ChatDialog({ comp, onClose }: { comp: Companion; onClose: () => void }) {
+  const { state, dispatch } = useGame();
+  const cfg = aiSettings(state);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+  const msgs = comp.chat ?? [];
+  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [msgs.length, busy]);
+  const send = async () => {
+    const line = text.trim().slice(0, 500);
+    if (!line || busy) return;
+    setBusy(true);
+    setErr("");
+    try {
+      const reply = await companionReply(cfg, state, comp, line);
+      dispatch({ type: "companionChat", id: comp.id, text: line, reply });
+      setText("");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+    setBusy(false);
+  };
+  return (
+    <Modal title={`Chat with ${comp.name}`} onClose={onClose}>
+      <div className="companion-chat">
+        {msgs.length === 0 && <p className="empty">Say hello to {comp.name}.</p>}
+        {msgs.map((m, i) => (
+          <p key={i} className={`chat-msg ${m.me ? "me" : ""}`}>
+            {m.text}
+          </p>
+        ))}
+        {busy && <p className="chat-msg pending">{text}</p>}
+        {busy && <p className="chat-msg muted">{comp.name} is thinking…</p>}
+        <div ref={end} />
+      </div>
+      {!claudeReady(cfg) && <p className="hint warn">Set up Claude in Settings → AI generation first.</p>}
+      {err && <p className="hint warn">{err}</p>}
+      <form className="chat-form" onSubmit={(e) => (e.preventDefault(), send())}>
+        <input autoFocus value={text} disabled={busy} onChange={(e) => setText(e.target.value)} placeholder={`Say something to ${comp.name}…`} />
+        <button className="btn primary" disabled={busy || !text.trim() || !claudeReady(cfg)}>
+          Send
+        </button>
+      </form>
     </Modal>
   );
 }

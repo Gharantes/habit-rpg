@@ -797,6 +797,16 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .companion-name { margin: 0; text-align: center; }
 .companion-personality { margin: 0 0 12px; line-height: 1.5; }
 .companion-slots { display: grid; grid-template-columns: repeat(6, 56px); gap: 10px 8px; margin-bottom: 18px; }
+.companion-section { margin: 4px 0 8px; font-size: 14px; }
+.companion-timeline { list-style: none; margin: 0; padding: 0 0 0 6px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow: auto; }
+.companion-timeline li { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: baseline; font-size: 13px; }
+.tl-date { font-size: 11px; }
+.companion-chat { display: flex; flex-direction: column; gap: 6px; height: 340px; overflow: auto; margin-bottom: 10px; }
+.chat-msg { margin: 0; padding: 7px 11px; border-radius: 10px; background: #1f1f1f; max-width: 80%; align-self: flex-start; line-height: 1.45; white-space: pre-wrap; }
+.chat-msg.me, .chat-msg.pending { align-self: flex-end; background: #1d3324; }
+.chat-msg.pending { opacity: 0.6; }
+.chat-form { display: flex; gap: 8px; }
+.chat-form input { flex: 1; }
 .companion-picker { display: flex; flex-direction: column; gap: 6px; }
 .companion-pick { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; text-align: left; padding: 6px 10px 6px 6px; background: #1b1b1b; border: 1px solid #2a2a2a; border-radius: 8px; cursor: pointer; }
 .companion-pick:hover { background: #242424; border-color: #3a3a3a; }
