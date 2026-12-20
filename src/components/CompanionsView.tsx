@@ -51,10 +51,12 @@ function CompanionCard({ comp, full }: { comp: Companion; full: boolean }) {
   return (
     <section className="card companion-card">
       <div className="companion-pic">
-        {img ? <img src={img} className={`ai-hero ${stale ? "stale" : ""}`} alt={comp.name} /> : <div className="ai-empty">No picture yet</div>}
-        <button className="btn small" disabled={drawing} onClick={() => setRedraw(true)}>
-          🖌️ {comp.image ? "Redraw" : "Draw"}
-        </button>
+        <div className="companion-frame">
+          {img ? <img src={img} className={`ai-hero ${stale ? "stale" : ""}`} alt={comp.name} /> : <div className="ai-empty">No picture yet</div>}
+          <button className={`brush-btn ${drawing ? "busy" : ""}`} title={drawing ? "Drawing…" : `Draw ${comp.name}`} onClick={() => setRedraw(true)}>
+            🖌️
+          </button>
+        </div>
         {stale && <span className="hint">Picture shows older gear</span>}
         {redraw && <RedrawModal comp={comp} onClose={() => setRedraw(false)} />}
       </div>
