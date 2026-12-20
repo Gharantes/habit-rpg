@@ -27,6 +27,8 @@ Each reply is ONE step: narrate what happens, apply effects, and offer 2-4 choic
 - To start a fight, add a "fight" effect and no choices; you'll get the result next step. Prefer monsters from the list; create a new one only when the story needs it.
 - Rewards should fit what happened and stay within the stated budget and rarity. You may give listed items, create new equipment or items, or let the hero find a recipe (createItem with give=false and a recipe of listed ingredients).
 - Every new item or monster needs an iconPrompt.
+- Companions listed in the context travel with the hero: give them lines and reactions that fit their personality. They never fight, help in fights or affect checks.
+- When it fits the story, a character the hero meets may offer to join (recruit effect: a person, never an animal). At most one per quest.
 - Keep it moving; don't repeat earlier narration.`,
   autoOnEquip: true,
   iconModel: "",

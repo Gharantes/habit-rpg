@@ -22,7 +22,8 @@ export function questContext(s: GameState): string {
     `HERO: ${c.name}, level ${c.level}, rank ${RANKS[c.rank].letter}, HP ${c.hp}/${c.maxHp}.`,
     `Attributes (id: name level): ${s.attributes.map((a) => `${a.id}: ${a.name} ${attrLevel(c.attrs[a.id] ?? 0).level}`).join(", ")}.`,
     `Skills (id: name level): ${s.skills.map((k) => `${k.id}: ${k.name} ${skillLevel(c.skillXp[k.id] ?? 0).level}`).join(", ")}.`,
-    `Equipped: ${Object.values(c.equipment).map((id) => (id && ITEMS[id] ? ITEMS[id].name : "")).filter(Boolean).join(", ") || "nothing"}.`,
+    `Equipped: ${gearNames(c.equipment)}.`,
+    companionLine(s),
   ];
   const q = s.activeQuest;
   if (!q) return lines.join("\n");
@@ -37,6 +38,7 @@ export function questContext(s: GameState): string {
   q.steps.forEach((st, i) => {
     lines.push("", `STEP ${i + 1}: ${st.narration}`);
     if (st.effects.length) lines.push(`Effects applied: ${st.effects.map(describeEffect).join("; ")}`);
+    if (st.invite?.answer) lines.push(`${st.invite.name} offered to join: the hero ${st.invite.answer === "accepted" ? "ACCEPTED" : "DECLINED"}.`);
     if (st.fight?.result) lines.push(`Fight result: the hero ${st.fight.result === "won" ? "WON" : st.fight.result === "fled" ? "FLED" : "LOST (and took 5 damage)"}.`);
     if (st.picked !== undefined) lines.push(`The hero chose: "${st.choices[st.picked]?.text}"`);
     if (st.roll) lines.push(`${statName(st.roll.stat)} check: ${st.roll.chance}% chance, rolled ${st.roll.roll}: ${st.roll.passed ? "PASSED" : "FAILED"}`);
@@ -51,9 +53,18 @@ export function questContext(s: GameState): string {
     }`,
     `New monsters must be level ${r.minLevel}-${r.maxLevel}.`,
     `Items you may give (id · name · rarity · kind): ${ITEM_LIST.filter((i) => isLive(i.id) && RARITIES.indexOf(i.rarity) <= RARITIES.indexOf(r.maxRarity)).map((i) => `${i.id} · ${i.name} · ${i.rarity} · ${i.kind}`).join(" | ")}`,
+    q.steps.some((st) => st.invite) ? "A companion invitation was already offered this quest." : "You may invite one new companion this quest (recruit effect).",
     `Check stats you may use (ids): ${[...s.attributes.map((a) => a.id), ...s.skills.map((k) => k.id)].join(", ")}`,
   );
   return lines.join("\n");
+}
+
+const gearNames = (eq: Partial<Record<string, string>>) => Object.values(eq).map((id) => (id && ITEMS[id] ? ITEMS[id].name : "")).filter(Boolean).join(", ") || "nothing";
+
+function companionLine(s: GameState): string {
+  const team = s.companions.filter((x) => x.active);
+  if (!team.length) return "COMPANIONS: none.";
+  return `COMPANIONS travelling with the hero (they talk and act in the story, never help in fights or checks): ${team.map((x) => `${x.name} — ${x.personality} — equipped: ${gearNames(x.equipment)}`).join(" | ")}`;
 }
 
 function describeEffect(e: QuestEffect): string {
@@ -114,6 +125,14 @@ const Effect = z.discriminatedUnion("type", [
     recipe: z.object({ gold: z.number(), mats: z.array(z.object({ itemId: z.string(), qty: z.number() })).describe("ingredients, ids from the item list") }).optional(),
   }),
   z.object({
+    type: z.literal("recruit"),
+    name: z.string(),
+    personality: z.string().describe("2-3 sentences: temperament, manner of speaking, what they want"),
+    looks: z.string().describe("1-2 plain sentences on how they look: a person, no clothing"),
+    gender: z.string().optional(),
+    age: z.number().optional(),
+  }),
+  z.object({
     type: z.literal("fight"),
     monsterId: z.string().optional().describe("an id from the monster list; leave out to create a new monster"),
     newMonster: z.object({
@@ -150,6 +169,7 @@ export async function nextStep(ai: AiSettings, s: GameState): Promise<StepReply>
     end: r.end,
     effects: r.effects.map((e): QuestEffect => {
       if (e.type === "createItem") return { ...e, recipe: e.recipe && { gold: e.recipe.gold, mats: Object.fromEntries(e.recipe.mats.map((m) => [m.itemId, m.qty])) } };
+      if (e.type === "recruit") return { type: "recruit", recruit: { name: e.name, personality: e.personality, looks: e.looks, gender: e.gender, age: e.age } };
       if (e.type === "fight") return { ...e, newMonster: e.newMonster && { ...e.newMonster, drops: e.newMonster.drops.map((d) => [d.itemId, d.chance] as [string, number]) } };
       return e;
     }),

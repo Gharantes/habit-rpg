@@ -8,7 +8,7 @@ import { questContext } from "../src/ai/quest";
 import { DEFAULT_AI, aiSettings, drawCreation } from "../src/ai/jobs";
 import { addDays, attrLevel, combatStats, companionOutfitKey, cron, gameToday, isDueOn, multipliers, reducer, skillLevel, xpToNext } from "../src/game";
 import { makeInitialState } from "../src/seed";
-import { normalize, serialize } from "../src/storage";
+import { OLD_STEP_PROMPT, normalize, serialize } from "../src/storage";
 import type { ActiveQuest, Daily, GameState, QuestEffect, Todo } from "../src/types";
 import { MAX_STEPS, QUEST_RANKS, checkChance, clampEffects, itemStatCap, monsterCap, statLevelOf } from "../src/quest/rules";
 
@@ -582,4 +582,34 @@ console.log("✓ all game-logic checks passed");
   assert.equal(g.companions.length, 2);
   assert.equal(g.character.inventory[torso[1].id], 1, "released companion's gear back in the bag");
   console.log("✓ companions");
+}
+
+// ---- Companions in the narrator's context; old default step prompt gives way to the new one.
+{
+  const qc = structuredClone(quiet(s));
+  const torso = Object.values(ITEMS).find((i) => i.slot === "torso")!;
+  const mk = (id: string, name: string, active: boolean) => ({
+    id, name, active, personality: `${name} personality`, looks: "", equipment: active ? { torso: torso.id } : {},
+    tags: "", base: { top: "", bottom: "", shoes: "" }, seed: 1, image: null, outfitKey: null, gallery: {},
+  });
+  qc.companions = [];
+  qc.activeQuest = null;
+  assert.match(questContext(qc), /COMPANIONS: none/);
+  qc.companions = [mk("a", "Mira", true), mk("b", "Benny", false)];
+  qc.activeQuest = { notice: { id: "n", title: "T", rank: 0, summary: "s", hook: "h" }, steps: [], bonusGold: 0, bonusXp: 0, status: "running" };
+  let ctx = questContext(qc);
+  assert.match(ctx, /COMPANIONS/);
+  assert.ok(ctx.includes("Mira") && ctx.includes("Mira personality") && ctx.includes(torso.name), "active companion listed with gear");
+  assert.ok(!ctx.includes("Benny"), "inactive companion left out");
+  assert.match(ctx, /may invite one new companion/);
+  qc.activeQuest.steps.push({ narration: "x", effects: [], choices: [], invite: { name: "Tom", personality: "p", looks: "l", answer: "declined" } });
+  ctx = questContext(qc);
+  assert.match(ctx, /Tom offered to join: the hero DECLINED/);
+  assert.match(ctx, /invitation was already offered/);
+
+  const old = JSON.parse(serialize(quiet(makeInitialState())));
+  old.settings.ai = { questStepPrompt: OLD_STEP_PROMPT };
+  assert.equal(aiSettings(normalize(old)).questStepPrompt, DEFAULT_AI.questStepPrompt);
+  assert.match(DEFAULT_AI.questStepPrompt, /never an animal/);
+  console.log("✓ companions in quest context");
 }
