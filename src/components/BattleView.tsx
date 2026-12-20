@@ -149,7 +149,7 @@ export function BattleView() {
 
   return (
     <div className="battle-view">
-      <section className="card span2">
+      <section className="span2">
         <div className="row gap">
           <h3 className="card-title grow" style={{ margin: 0 }}>
             🗺️ Hunting Grounds
@@ -192,7 +192,7 @@ export function BattleView() {
         </div>
       </section>
 
-      <section className="card">
+      <section>
         <h3 className="card-title">👹 Boss Quests</h3>
         <p className="hint">
           Bosses are beaten by doing real tasks over several days. Every daily, to-do and good habit you finish strikes the boss. But each daily you
