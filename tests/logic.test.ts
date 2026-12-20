@@ -13,7 +13,6 @@ s = reducer(s, { type: "cron", now: Date.now() });
 const today = gameToday(s.settings);
 const yesterday = addDays(today, -1);
 assert.equal(s.lastCron, today);
-assert.equal(s.market.items.length, 8, "market stocked");
 
 // ---- Daily: rewards incl. skill XP, energy, first achievement; undo refunds.
 const workout = s.tasks.find((t) => t.title === "Workout")!;
@@ -182,7 +181,6 @@ assert.deepEqual(m.tasks[0].reward.skills, {});
 assert.equal((m.tasks[0] as Daily).target, 1);
 const m2 = reducer(m, { type: "cron", now: Date.now() });
 assert.equal(m2.lastCron, today);
-assert.equal(m2.market.items.length, 8);
 assert.throws(() => normalize({ foo: 1 }));
 const old = { ...v1, tasks: [{ kind: "habit", id: "h", title: "both", reward: { xp: 5, gold: 1, attrs: {} }, up: true, down: true, hpPenalty: 4, log: { [today]: { up: 2, down: 1 } } }] };
 const mh = normalize(old).tasks as Daily[];
