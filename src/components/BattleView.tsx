@@ -271,7 +271,10 @@ function QuestScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting, q.steps.length]);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [q.steps.length, busy]);
+  // braces: newer Chromium returns a Promise from scrollIntoView, which React would take as cleanup
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [q.steps.length, busy]);
 
   // with the setting on, draw what the newest step created (one picture at a time)
   const comfy = useComfy(cfg.comfyUrl);
