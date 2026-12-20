@@ -80,6 +80,7 @@ export function normalize(raw: unknown): GameState {
     deletedMonsters: Array.isArray(r.deletedMonsters) ? r.deletedMonsters : [],
     questBoard: Array.isArray(r.questBoard) ? r.questBoard : [],
     activeQuest: r.activeQuest ?? null,
+    companions: Array.isArray(r.companions) ? r.companions : [],
     todoSections: Array.isArray(r.todoSections) ? r.todoSections : [],
     looseCollapsed: r.looseCollapsed === true,
     newGame: r.newGame === true, // older saves predate it and skip creation

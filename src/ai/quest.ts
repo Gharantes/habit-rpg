@@ -64,6 +64,7 @@ function describeEffect(e: QuestEffect): string {
     case "giveItem": return `gave ${ITEMS[e.itemId]?.name ?? e.itemId} ×${e.qty}`;
     case "createItem": return e.give ? `found new item ${e.item.name}` : `found the recipe for ${e.item.name}`;
     case "fight": return `a fight with ${e.newMonster?.name ?? e.monsterId}`;
+    case "recruit": return `${e.recruit.name} offered to join`;
   }
 }
 

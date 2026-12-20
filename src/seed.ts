@@ -110,6 +110,7 @@ export function makeInitialState(): GameState {
     achievements: {},
     questBoard: [],
     activeQuest: null,
+    companions: [],
     fx: [],
     popups: [],
   };

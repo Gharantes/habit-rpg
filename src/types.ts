@@ -273,7 +273,36 @@ export type QuestEffect =
   | { type: "xp"; amount: number }
   | { type: "giveItem"; itemId: string; qty: number }
   | { type: "createItem"; item: NewItemSpec; give: boolean; recipe?: { gold: number; mats: Record<string, number> } }
-  | { type: "fight"; monsterId?: string; newMonster?: NewMonsterSpec };
+  | { type: "fight"; monsterId?: string; newMonster?: NewMonsterSpec }
+  | { type: "recruit"; recruit: RecruitSpec };
+
+/** Someone the narrator introduces who offers to join the hero. */
+export interface RecruitSpec {
+  name: string;
+  /** AI-written: temperament, manner of speaking, what they want */
+  personality: string;
+  /** plain description of how they look (no clothing) */
+  looks: string;
+  gender?: string;
+  age?: number;
+}
+
+/** An ally who joined during a quest. Picture fields work like the hero's AiLook. */
+export interface Companion extends RecruitSpec {
+  id: string;
+  /** travels on quests (at most MAX_ACTIVE_COMPANIONS) */
+  active: boolean;
+  equipment: Partial<Record<Slot, string>>;
+  /** expanded prompt tags for the person; "" until first drawn */
+  tags: string;
+  base: { top: string; bottom: string; shoes: string };
+  seed: number;
+  image: string | null;
+  outfitKey: string | null;
+  /** outfit key -> image file */
+  gallery: Record<string, string>;
+  lastPrompt?: string;
+}
 
 export interface QuestStep {
   narration: string;
@@ -285,6 +314,8 @@ export interface QuestStep {
   fight?: { monsterId: string; result?: "won" | "lost" | "fled" };
   /** ids of items/monsters this step created */
   made?: { kind: "item" | "monster"; id: string }[];
+  /** someone offered to join; choices wait until it's answered */
+  invite?: RecruitSpec & { answer?: "accepted" | "declined" };
 }
 
 export interface ActiveQuest {
@@ -374,6 +405,8 @@ export interface GameState {
   questBoard: QuestNotice[];
   /** the quest being played (or just finished, until closed) */
   activeQuest: ActiveQuest | null;
+  /** allies met on quests */
+  companions: Companion[];
   /** headings on the To-Dos page, in display order */
   todoSections?: TodoSection[];
   /** the "No section" group on the To-Dos page is folded */

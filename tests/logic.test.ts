@@ -6,7 +6,7 @@ import { MONSTERS, MONSTER_LIST } from "../src/data/monsters";
 import { ITEMS, craftable } from "../src/data/items";
 import { questContext } from "../src/ai/quest";
 import { DEFAULT_AI, aiSettings, drawCreation } from "../src/ai/jobs";
-import { addDays, attrLevel, combatStats, cron, gameToday, isDueOn, multipliers, reducer, skillLevel, xpToNext } from "../src/game";
+import { addDays, attrLevel, combatStats, companionOutfitKey, cron, gameToday, isDueOn, multipliers, reducer, skillLevel, xpToNext } from "../src/game";
 import { makeInitialState } from "../src/seed";
 import { normalize, serialize } from "../src/storage";
 import type { ActiveQuest, Daily, GameState, QuestEffect, Todo } from "../src/types";
@@ -504,4 +504,82 @@ console.log("✓ all game-logic checks passed");
   assert.equal(aiSettings(normalize(old)).questTone, DEFAULT_AI.questTone);
   old.settings.ai = { questTone: "my own tone" };
   assert.equal(aiSettings(normalize(old)).questTone, "my own tone");
+}
+
+// ---- Companions: recruit effect, invitation, roster, gear.
+{
+  const base = structuredClone(quiet(s));
+  base.questBoard = [];
+  base.companions = [];
+  base.activeQuest = { notice: { id: "n", title: "T", rank: 0, summary: "s", hook: "h" }, steps: [], bonusGold: 0, bonusXp: 0, status: "running" };
+  const rec = (name: string): QuestEffect => ({ type: "recruit", recruit: { name, personality: "Quiet and loyal.", looks: "tall woman, red braid" } });
+
+  // clamp: one per call, none once a step already invited, strings capped, empty name dropped
+  assert.equal(clampEffects(base, base.activeQuest!, [rec("Mira"), rec("Tom")]).length, 1);
+  assert.equal(clampEffects(base, base.activeQuest!, [rec("  ")]).length, 0, "empty name dropped");
+  const long = clampEffects(base, base.activeQuest!, [rec("x".repeat(100))])[0] as Extract<QuestEffect, { type: "recruit" }>;
+  assert.equal(long.recruit.name.length, 40);
+
+  let g = reducer(base, { type: "questStep", narration: "A woman waves.", effects: [rec("Mira")], choices: [{ text: "Go on" }] });
+  assert.equal(g.activeQuest!.steps[0].invite?.name, "Mira");
+  assert.equal(g.companions.length, 0, "not joined until accepted");
+  assert.equal(clampEffects(g, g.activeQuest!, [rec("Tom")]).length, 0, "one invitation per quest");
+
+  // choices wait for the answer
+  assert.equal(reducer(g, { type: "questPick", index: 0, roll: 1 }).activeQuest!.steps[0].picked, undefined);
+  assert.equal(reducer(g, { type: "abandonQuest" }).companions.length, 0, "abandon with a pending invite adds nobody");
+
+  const declined = reducer(g, { type: "answerInvite", accept: false });
+  assert.equal(declined.activeQuest!.steps[0].invite!.answer, "declined");
+  assert.equal(declined.companions.length, 0);
+
+  g = reducer(g, { type: "answerInvite", accept: true });
+  assert.equal(g.activeQuest!.steps[0].invite!.answer, "accepted");
+  assert.equal(g.companions.length, 1);
+  const mira = g.companions[0];
+  assert.equal(mira.name, "Mira");
+  assert.equal(mira.active, false);
+  assert.equal(mira.image, null);
+  assert.deepEqual(mira.gallery, {});
+  assert.equal(reducer(g, { type: "answerInvite", accept: true }).companions.length, 1, "answer only once");
+  assert.equal(reducer(g, { type: "questPick", index: 0, roll: 1 }).activeQuest!.steps[0].picked, 0, "choices open after answering");
+
+  // at most 2 active
+  g.companions.push({ ...mira, id: "c2", name: "B" }, { ...mira, id: "c3", name: "C" });
+  for (const id of [mira.id, "c2", "c3"]) g = reducer(g, { type: "companionActive", id, active: true });
+  assert.deepEqual(g.companions.map((c) => c.active), [true, true, false]);
+
+  // gear moves to and from the hero's bag; cached outfit picture is reused
+  const torso = Object.values(ITEMS).filter((i) => i.slot === "torso").slice(0, 2);
+  g.character.inventory = { [torso[0].id]: 1, [torso[1].id]: 1 };
+  g.companions[0].image = "old.png";
+  g = reducer(g, { type: "companionEquip", id: mira.id, itemId: torso[0].id });
+  assert.equal(g.companions[0].equipment.torso, torso[0].id);
+  assert.equal(g.character.inventory[torso[0].id] ?? 0, 0);
+  assert.equal(g.companions[0].image, "old.png", "no cached picture: old one stays");
+  g.companions[0].gallery = { [companionOutfitKey({ ...g.companions[0], equipment: { torso: torso[1].id } })]: "t1.png" };
+  g = reducer(g, { type: "companionEquip", id: mira.id, itemId: torso[1].id });
+  assert.equal(g.character.inventory[torso[0].id], 1, "swapped item returns to the bag");
+  assert.equal(g.companions[0].image, "t1.png", "cached picture for the outfit");
+  assert.equal(reducer(g, { type: "companionEquip", id: mira.id, itemId: "nope" }).companions[0].equipment.torso, torso[1].id);
+  const off = reducer(g, { type: "companionUnequip", id: mira.id, slot: "torso" });
+  assert.equal(off.companions[0].equipment.torso, undefined);
+  assert.equal(off.character.inventory[torso[1].id], 1);
+
+  g = reducer(g, { type: "companionImage", id: mira.id, outfitKey: "k", image: "new.png", prompt: "p", tags: "t" });
+  assert.equal(g.companions[0].image, "new.png");
+  assert.equal(g.companions[0].gallery.k, "new.png");
+  assert.equal(g.companions[0].tags, "t");
+
+  // save round-trip, old saves
+  assert.deepEqual(normalize(JSON.parse(serialize(g))).companions, g.companions);
+  const old = JSON.parse(serialize(g));
+  delete old.companions;
+  assert.deepEqual(normalize(old).companions, []);
+
+  // release returns gear
+  g = reducer(g, { type: "releaseCompanion", id: mira.id });
+  assert.equal(g.companions.length, 2);
+  assert.equal(g.character.inventory[torso[1].id], 1, "released companion's gear back in the bag");
+  console.log("✓ companions");
 }

@@ -80,6 +80,7 @@ export function clampEffects(s: GameState, q: ActiveQuest, effects: QuestEffect[
   let hp = s.character.hp;
   let fought = false;
   let items = r.maxItems - (q.items ?? 0);
+  let invited = q.steps.some((st) => st.invite);
   const out: QuestEffect[] = [];
   for (const e of effects) {
     switch (e.type) {
@@ -124,6 +125,14 @@ export function clampEffects(s: GameState, q: ActiveQuest, effects: QuestEffect[
         const recipeOk = e.recipe && Object.keys(e.recipe.mats).every(isLive);
         const recipe = recipeOk ? { gold: clamp(e.recipe!.gold, 0, 10_000), mats: Object.fromEntries(Object.entries(e.recipe!.mats).map(([id, n]) => [id, clamp(n, 1, 99)])) } : undefined;
         out.push(recipe ? { type: "createItem", item, give: !!e.give, recipe } : { type: "createItem", item, give: !!e.give });
+        break;
+      }
+      case "recruit": {
+        const cut = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
+        const rc = { ...e.recruit, name: cut(e.recruit.name, 40), personality: cut(e.recruit.personality, 600), looks: cut(e.recruit.looks, 600) };
+        if (invited || !rc.name) break;
+        invited = true;
+        out.push({ type: "recruit", recruit: rc });
         break;
       }
       case "fight": {

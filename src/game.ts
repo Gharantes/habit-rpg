@@ -8,6 +8,7 @@ import type {
   Appearance,
   Attribute,
   Character,
+  Companion,
   Daily,
   DayStats,
   Difficulty,
@@ -428,6 +429,14 @@ export type Action =
   | { type: "questStep"; narration: string; effects: QuestEffect[]; choices: QuestChoice[]; end?: "won" | "failed" }
   | { type: "questPick"; index: number; roll: number; custom?: QuestChoice }
   | { type: "abandonQuest" }
+  /** accept or decline the current step's companion invitation */
+  | { type: "answerInvite"; accept: boolean }
+  | { type: "companionEquip"; id: string; itemId: string }
+  | { type: "companionUnequip"; id: string; slot: Slot }
+  | { type: "companionActive"; id: string; active: boolean }
+  | { type: "releaseCompanion"; id: string }
+  /** a finished companion picture for an outfit */
+  | { type: "companionImage"; id: string; outfitKey: string; image: string; prompt?: string; tags?: string; base?: Companion["base"] }
   | { type: "closeQuest" }
   | { type: "saveMonster"; monster: Monster }
   | { type: "deleteMonster"; id: string }
@@ -988,7 +997,7 @@ export function reducer(state: GameState, action: Action): GameState {
     case "questPick": {
       const q = s.activeQuest;
       const step = q?.steps[q.steps.length - 1];
-      if (!q || q.status !== "running" || !step || step.picked !== undefined || (step.fight && !step.fight.result)) break;
+      if (!q || q.status !== "running" || !step || step.picked !== undefined || (step.fight && !step.fight.result) || (step.invite && !step.invite.answer)) break;
       let index = action.index;
       if (action.custom) {
         // player-written action: a check on a stat that doesn't exist is dropped
@@ -1005,6 +1014,73 @@ export function reducer(state: GameState, action: Action): GameState {
         const chance = checkChance(statLevelOf(s, choice.check.stat)?.level ?? 0, choice.check.difficulty);
         step.roll = { stat: choice.check.stat, chance, roll: action.roll, passed: action.roll <= chance };
       }
+      break;
+    }
+
+    case "answerInvite": {
+      const q = s.activeQuest;
+      const inv = q?.status === "running" ? q.steps[q.steps.length - 1]?.invite : undefined;
+      if (!inv || inv.answer) break;
+      inv.answer = action.accept ? "accepted" : "declined";
+      if (!action.accept) break;
+      const { answer: _, ...spec } = inv;
+      s.companions.push({
+        ...spec, id: uid(), active: false, equipment: {}, tags: "", base: { top: "", bottom: "", shoes: "" },
+        seed: Math.floor(Math.random() * 1e9), image: null, outfitKey: null, gallery: {},
+      });
+      log(s, "🤝", `${spec.name} joined you.`);
+      fx(s, `🤝 ${spec.name} joined you`, "info");
+      break;
+    }
+
+    case "companionEquip": {
+      const comp = s.companions.find((x) => x.id === action.id);
+      const item = ITEMS[action.itemId];
+      if (!comp || !item?.slot || !c.inventory[item.id]) break;
+      const prev = comp.equipment[item.slot];
+      if (prev) addItem(s, prev);
+      addItem(s, item.id, -1);
+      comp.equipment[item.slot] = item.id;
+      showCachedOutfit(comp);
+      break;
+    }
+
+    case "companionUnequip": {
+      const comp = s.companions.find((x) => x.id === action.id);
+      const prev = comp?.equipment[action.slot];
+      if (!comp || !prev) break;
+      addItem(s, prev);
+      delete comp.equipment[action.slot];
+      showCachedOutfit(comp);
+      break;
+    }
+
+    case "companionActive": {
+      const comp = s.companions.find((x) => x.id === action.id);
+      if (!comp) break;
+      if (action.active && !comp.active && s.companions.filter((x) => x.active).length >= MAX_ACTIVE_COMPANIONS) break;
+      comp.active = action.active;
+      break;
+    }
+
+    case "releaseCompanion": {
+      const comp = s.companions.find((x) => x.id === action.id);
+      if (!comp) break;
+      for (const id of Object.values(comp.equipment)) if (id) addItem(s, id);
+      s.companions = s.companions.filter((x) => x.id !== comp.id);
+      log(s, "👋", `${comp.name} went their own way.`);
+      break;
+    }
+
+    case "companionImage": {
+      const comp = s.companions.find((x) => x.id === action.id);
+      if (!comp) break;
+      comp.gallery = { ...comp.gallery, [action.outfitKey]: action.image };
+      comp.image = action.image;
+      comp.outfitKey = action.outfitKey;
+      if (action.prompt) comp.lastPrompt = action.prompt;
+      if (action.tags) comp.tags = action.tags;
+      if (action.base) comp.base = action.base;
       break;
     }
 
@@ -1059,6 +1135,20 @@ export function reducer(state: GameState, action: Action): GameState {
 }
 
 // ---------------------------------------------------------------- quests
+
+export const MAX_ACTIVE_COMPANIONS = 2;
+const COMPANION_SLOTS: Slot[] = ["head", "torso", "legs", "feet", "weapon", "offhand"];
+
+/** Identifies a companion's outfit; same format as the hero's outfitKey. */
+export const companionOutfitKey = (comp: Companion) => COMPANION_SLOTS.map((k) => comp.equipment[k] ?? "-").join("|");
+
+/** After a gear change: show the picture already drawn for this outfit, if any. */
+function showCachedOutfit(comp: Companion) {
+  const key = companionOutfitKey(comp);
+  if (!comp.gallery[key]) return;
+  comp.image = comp.gallery[key];
+  comp.outfitKey = key;
+}
 
 const RARITY_PRICE: Record<ItemDef["rarity"], number> = { common: 20, uncommon: 50, rare: 120, epic: 300, legendary: 800 };
 
@@ -1116,6 +1206,9 @@ function applyQuestEffect(s: GameState, q: ActiveQuest, step: QuestStep, e: Ques
       if (id) step.fight = { monsterId: id };
       break;
     }
+    case "recruit":
+      step.invite = { ...e.recruit };
+      break;
   }
 }
 
