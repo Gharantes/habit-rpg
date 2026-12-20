@@ -1,5 +1,5 @@
 import { ITEMS, ITEM_LIST, applyCatalog, baseItem, isBuiltIn, isLive, marketMode, type ItemDef } from "./data/items";
-import { ACHIEVEMENTS, BOSSES, MONSTERS, RANKS, rankProgress } from "./data/world";
+import { ACHIEVEMENTS, MONSTERS, RANKS, rankProgress } from "./data/world";
 import type {
   AiLook,
   Appearance,
@@ -304,33 +304,6 @@ export function combatStats(s: GameState) {
   };
 }
 
-/** Damage your real-world tasks deal to the active boss. */
-export function bossHit(s: GameState, r: Reward, mult = 1) {
-  const st = combatStats(s);
-  return Math.round((6 + r.xp * 0.6 + st.atk * 0.5 + st.mag * 0.3) * mult);
-}
-
-function damageBoss(s: GameState, amount: number) {
-  if (!s.boss || amount <= 0) return;
-  const boss = BOSSES.find((b) => b.id === s.boss!.bossId);
-  if (!boss) return;
-  s.boss.hp = Math.max(0, s.boss.hp - amount);
-  fx(s, `${boss.emoji} −${amount} to ${boss.name}`, "info");
-  if (s.boss.hp > 0) return;
-  s.stats.bossesDefeated++;
-  const g = Math.round(boss.gold * combatStats(s).goldBonus);
-  grant(s, { xp: boss.xp, gold: g, attrs: {}, skills: {}, qp: 0 }, 1);
-  const bossLoot = boss.loot.filter(isLive);
-  for (const id of bossLoot) addItem(s, id);
-  log(s, "🏆", `Defeated ${boss.name}!`);
-  s.popups.push({
-    kind: "loot",
-    title: `${boss.emoji} ${boss.name} defeated!`,
-    lines: [`+${boss.xp} XP`, `+${g} gold`, ...bossLoot.map((id) => `${ITEMS[id].icon} ${ITEMS[id].name}`)],
-  });
-  s.boss = null;
-}
-
 // ---------------------------------------------------------------- market
 
 export const marketPrice = (id: string) => Math.round(ITEMS[id].price * 1.25);
@@ -340,7 +313,7 @@ export const sellPrice = (id: string) => Math.max(1, Math.floor(ITEMS[id].price 
 
 /**
  * Runs once per new day: dailies due on the last active day that weren't done
- * cost HP (more while a boss rages);
+ * cost HP;
  * streaks break; checklists reset.
  */
 export function cron(s: GameState, now = Date.now()) {
@@ -380,17 +353,10 @@ export function cron(s: GameState, now = Date.now()) {
     if (t.history.length > 120) t.history = t.history.slice(-120);
   }
 
-  const boss = s.boss ? BOSSES.find((b) => b.id === s.boss!.bossId) : undefined;
   if (missed.length) {
     log(s, "🌙", `New day. Missed ${missed.length} daily(s): ${missed.join(", ")}.`);
     fx(s, `Missed dailies yesterday: ${missed.join(", ")}`, "bad");
     hurt(s, damage);
-    if (boss) {
-      const rage = boss.rage * missed.length;
-      fx(s, `${boss.emoji} ${boss.name} lashes out for ${rage} HP!`, "bad");
-      log(s, boss.emoji, `${boss.name} punished ${missed.length} missed daily(s) for ${rage} HP.`);
-      hurt(s, rage);
-    }
   } else {
     log(s, "🌅", s.settings.restMode ? "New day (resting)." : "New day. No dailies missed.");
   }
@@ -462,18 +428,10 @@ export type Action =
   | { type: "sellItem"; itemId: string }
   | { type: "buyMarket"; itemId: string }
   | { type: "craft"; itemId: string }
-  | { type: "startBoss"; bossId: string }
-  | { type: "abandonBoss" }
   | { type: "battleEnd"; monsterId: string; won: boolean; fled?: boolean; potionsUsed: number }
   | { type: "dismissFx"; id: string }
   | { type: "dismissPopup" }
   | { type: "replace"; state: GameState };
-
-/** Completing a daily/to-do for the first time today: loot, boss damage. */
-function completionBonus(s: GameState, t: Task, reward: Reward) {
-  maybeDrop(s, t.difficulty);
-  damageBoss(s, bossHit(s, reward));
-}
 
 export function reducer(state: GameState, action: Action): GameState {
   if (action.type === "load" || action.type === "replace") return action.state;
@@ -522,11 +480,10 @@ export function reducer(state: GameState, action: Action): GameState {
           day(s).ups++;
           const r = effective(s, t.reward);
           grant(s, r, 1);
-          // progress = today's highest count, so click/undo/click can't farm boss damage
+          // progress = today's highest count
           if (t.progressOn !== today) t.progress = 0;
           t.progressOn = today;
           if (n + 1 > t.progress) {
-            damageBoss(s, bossHit(s, r, 0.5));
             t.progress = n + 1;
           }
         } else grant(s, effective(s, t.reward), -1);
@@ -580,7 +537,7 @@ export function reducer(state: GameState, action: Action): GameState {
         grant(s, award, 1);
         if (firstToday) {
           t.lootOn = today;
-          completionBonus(s, t, award);
+          maybeDrop(s, t.difficulty);
         }
         if (t.streak > 1 && t.streak % 7 === 0) {
           fx(s, `🔥 ${t.streak}-day streak on "${t.title}"!`, "level");
@@ -609,7 +566,7 @@ export function reducer(state: GameState, action: Action): GameState {
         grant(s, t.awarded, 1);
         if (!t.lootOn) {
           t.lootOn = today;
-          completionBonus(s, t, t.awarded);
+          maybeDrop(s, t.difficulty);
         }
         log(s, "✅", `Completed: ${t.title}`);
       }
@@ -939,19 +896,6 @@ export function reducer(state: GameState, action: Action): GameState {
       log(s, "⚒️", `Crafted ${it.name}`);
       break;
     }
-
-    case "startBoss": {
-      const b = BOSSES.find((x) => x.id === action.bossId);
-      if (!b || s.boss || b.minRank > c.rank) break;
-      s.boss = { bossId: b.id, hp: b.hp, startedOn: today };
-      log(s, b.emoji, `Challenged ${b.name}. Every task you finish now strikes it.`);
-      break;
-    }
-
-    case "abandonBoss":
-      if (s.boss) log(s, "🏳️", "Abandoned the boss quest.");
-      s.boss = null;
-      break;
 
     case "battleEnd": {
       const m = MONSTERS[action.monsterId];

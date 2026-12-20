@@ -1,7 +1,7 @@
 // Game-rule checks. Run with `npm test` (bundled by Vite, executed by Node).
 import assert from "node:assert/strict";
 import { startBattle, takeTurn } from "../src/battle";
-import { MONSTERS } from "../src/data/world";
+import { MONSTERS, rankProgress } from "../src/data/world";
 import { addDays, attrLevel, cron, gameToday, isDueOn, reducer, skillLevel, xpToNext } from "../src/game";
 import { makeInitialState } from "../src/seed";
 import { normalize, serialize } from "../src/storage";
@@ -127,27 +127,33 @@ for (const t of rest.tasks) t.createdAt -= 3 * 86_400_000;
 cron(rest);
 assert.equal(rest.character.hp, s.character.hp);
 
-// ---- Boss quests take damage from real tasks.
-let b = reducer(quiet(s), { type: "startBoss", bossId: "hydra" });
-assert.equal(b.boss!.hp, 250);
-b = reducer(b, { type: "toggleTodo", id: plan.id });
-assert.ok(b.boss!.hp < 250, "completing a task strikes the boss");
-b.boss!.hp = 1;
-b = reducer(b, { type: "dailyStep", id: water.id, delta: 1 });
-assert.equal(b.boss, null, "boss defeated");
-let f = reducer(quiet(s), { type: "startBoss", bossId: "hydra" });
+// ---- Habit click/undo nets zero quest points.
+let f = quiet(s);
 const w0 = f.tasks.find((t) => t.id === water.id) as Daily;
 f = reducer(f, { type: "saveTask", task: { ...w0, counts: {}, progressOn: null, progress: 0, lootOn: null } });
 f = reducer(f, { type: "dailyStep", id: water.id, delta: 1 });
-const e1 = f.character.questPoints, h1 = f.boss!.hp;
+const e1 = f.character.questPoints;
 for (let i = 0; i < 3; i++) {
   f = reducer(f, { type: "dailyStep", id: water.id, delta: -1 });
   f = reducer(f, { type: "dailyStep", id: water.id, delta: 1 });
 }
 assert.equal(f.character.questPoints, e1, "click/undo nets zero qp");
-assert.equal(f.boss!.hp, h1, "click/undo can't farm boss damage");
-assert.equal(b.stats.bossesDefeated, 1);
-assert.ok(b.achievements.boss1);
+
+// ---- Ranks and achievements count completed quests (bosses are gone).
+{
+  const rq = structuredClone(quiet(s));
+  rq.character.rank = 2;
+  const items = rankProgress(rq).items;
+  const qi = items.find((i) => i.key === "quests")!;
+  assert.equal(qi.label, "Quests completed");
+  assert.equal(qi.need, 1);
+  assert.equal("boss" in rq, false, "no boss state");
+  rq.stats.questsCompleted = 1;
+  const after = reducer(rq, { type: "cron", now: Date.now() + 86_400_000 });
+  assert.ok(after.achievements.quest1, "first quest achievement");
+  const oldSave = { ...JSON.parse(serialize(rq)), boss: { bossId: "hydra", hp: 3 }, stats: { ...rq.stats, questsCompleted: undefined, bossesDefeated: 2 } };
+  assert.equal(normalize(oldSave).stats.questsCompleted, 2, "bosses defeated migrate to quests completed");
+}
 
 // ---- Items: craft, equip, use.
 let it = quiet(s);

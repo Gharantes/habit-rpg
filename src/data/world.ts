@@ -1,4 +1,4 @@
-// Monsters, zones, bosses, ranks and achievements.
+// Monsters, zones, ranks and achievements.
 import type { GameState } from "../types";
 
 export interface Monster {
@@ -70,48 +70,23 @@ export const MONSTERS: Record<string, Monster> = Object.fromEntries(
   ZONES.flatMap((z) => z.monsters).map((m) => [m.id, m]),
 );
 
-// ------------------------------------------------------------------ bosses
-
-/** Bosses are fought by doing real tasks over several days. */
-export interface Boss {
-  id: string;
-  name: string;
-  emoji: string;
-  hp: number;
-  /** HP you lose per missed daily while this boss is active */
-  rage: number;
-  minRank: number;
-  desc: string;
-  xp: number;
-  gold: number;
-  loot: string[];
-}
-
-export const BOSSES: Boss[] = [
-  { id: "hydra", name: "The Procrastination Hydra", emoji: "🐍", hp: 250, rage: 2, minRank: 0, desc: "Every task you put off grows another head.", xp: 150, gold: 80, loot: ["potion", "potion", "ore", "crystal"] },
-  { id: "wraith", name: "Doomscroll Wraith", emoji: "👻", hp: 450, rage: 3, minRank: 1, desc: "Feeds on idle thumbs and endless feeds.", xp: 260, gold: 140, loot: ["scroll", "crystal", "crystal", "spartan"] },
-  { id: "golem", name: "Sloth Golem", emoji: "🗿", hp: 700, rage: 4, minRank: 2, desc: "Unmovable, until you start moving.", xp: 400, gold: 220, loot: ["elixir", "goldbar", "goldbar", "plate"] },
-  { id: "chaos", name: "Chaos Imp Swarm", emoji: "👺", hp: 1000, rage: 5, minRank: 3, desc: "Thrives in messy rooms and messier calendars.", xp: 600, gold: 320, loot: ["scale", "scale", "goldbar", "archstaff"] },
-  { id: "dragon", name: "Elder Burnout Dragon", emoji: "🐉", hp: 1600, rage: 7, minRank: 4, desc: "Only steady, sustainable effort can topple it.", xp: 1000, gold: 600, loot: ["scale", "scale", "scale", "goldbar", "herosword"] },
-];
-
 // ------------------------------------------------------------------ ranks
 
 export interface Rank {
   letter: string;
   title: string;
   color: string;
-  req: { level: number; tasks: number; streak: number; achievements: number; bosses: number };
+  req: { level: number; tasks: number; streak: number; achievements: number; quests: number };
 }
 
 export const RANKS: Rank[] = [
-  { letter: "F", title: "Awakened", color: "#9a9893", req: { level: 1, tasks: 0, streak: 0, achievements: 0, bosses: 0 } },
-  { letter: "E", title: "Apprentice", color: "#8fb3d9", req: { level: 3, tasks: 15, streak: 3, achievements: 2, bosses: 0 } },
-  { letter: "D", title: "Adept", color: "#6fd39a", req: { level: 6, tasks: 50, streak: 7, achievements: 5, bosses: 0 } },
-  { letter: "C", title: "Vanguard", color: "#4fd1c5", req: { level: 10, tasks: 120, streak: 14, achievements: 9, bosses: 1 } },
-  { letter: "B", title: "Champion", color: "#5fa8e0", req: { level: 16, tasks: 250, streak: 21, achievements: 14, bosses: 2 } },
-  { letter: "A", title: "Paragon", color: "#b48ae6", req: { level: 24, tasks: 500, streak: 30, achievements: 19, bosses: 3 } },
-  { letter: "S", title: "Ascendant", color: "#e9b44c", req: { level: 35, tasks: 1000, streak: 60, achievements: 24, bosses: 5 } },
+  { letter: "F", title: "Awakened", color: "#9a9893", req: { level: 1, tasks: 0, streak: 0, achievements: 0, quests: 0 } },
+  { letter: "E", title: "Apprentice", color: "#8fb3d9", req: { level: 3, tasks: 15, streak: 3, achievements: 2, quests: 0 } },
+  { letter: "D", title: "Adept", color: "#6fd39a", req: { level: 6, tasks: 50, streak: 7, achievements: 5, quests: 0 } },
+  { letter: "C", title: "Vanguard", color: "#4fd1c5", req: { level: 10, tasks: 120, streak: 14, achievements: 9, quests: 1 } },
+  { letter: "B", title: "Champion", color: "#5fa8e0", req: { level: 16, tasks: 250, streak: 21, achievements: 14, quests: 2 } },
+  { letter: "A", title: "Paragon", color: "#b48ae6", req: { level: 24, tasks: 500, streak: 30, achievements: 19, quests: 3 } },
+  { letter: "S", title: "Ascendant", color: "#e9b44c", req: { level: 35, tasks: 1000, streak: 60, achievements: 24, quests: 5 } },
 ];
 
 export function rankProgress(s: GameState) {
@@ -122,10 +97,10 @@ export function rankProgress(s: GameState) {
     tasks: s.stats.tasksCompleted,
     streak: best,
     achievements: Object.keys(s.achievements).length,
-    bosses: s.stats.bossesDefeated,
+    quests: s.stats.questsCompleted,
   };
   if (!next) return { next: null, have, items: [], ready: false, score: 100 };
-  const labels = { level: "Character level", tasks: "Tasks completed", streak: "Best daily streak", achievements: "Achievements", bosses: "Bosses defeated" };
+  const labels = { level: "Character level", tasks: "Tasks completed", streak: "Best daily streak", achievements: "Achievements", quests: "Quests completed" };
   const items = (Object.keys(labels) as (keyof typeof labels)[])
     .filter((k) => next.req[k] > 0)
     .map((k) => ({ key: k, label: labels[k], have: have[k], need: next.req[k], pct: Math.min(1, have[k] / next.req[k]) }));
@@ -169,8 +144,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "spender", name: "Treat Yourself", icon: "🎁", desc: "Spend 200 gold.", gold: 20, check: (s) => s.stats.goldSpent >= 200 },
   { id: "first_win", name: "Monster Slayer", icon: "⚔️", desc: "Win your first battle.", gold: 20, check: (s) => s.stats.battlesWon >= 1 },
   { id: "wins25", name: "Battle-Hardened", icon: "🗡️", desc: "Win 25 battles.", gold: 100, check: (s) => s.stats.battlesWon >= 25 },
-  { id: "boss1", name: "Giant Killer", icon: "🏆", desc: "Defeat a boss.", gold: 60, check: (s) => s.stats.bossesDefeated >= 1 },
-  { id: "boss3", name: "Nemesis of Sloth", icon: "👑", desc: "Defeat 3 bosses.", gold: 200, check: (s) => s.stats.bossesDefeated >= 3 },
+  { id: "quest1", name: "First Quest", icon: "🧭", desc: "Complete a quest.", gold: 60, check: (s) => s.stats.questsCompleted >= 1 },
+  { id: "quest10", name: "Guild Regular", icon: "📜", desc: "Complete 10 quests.", gold: 200, check: (s) => s.stats.questsCompleted >= 10 },
   { id: "crafter", name: "Tinkerer", icon: "⚒️", desc: "Craft an item.", gold: 15, check: (s) => s.stats.itemsCrafted >= 1 },
   { id: "crafter10", name: "Artisan", icon: "🏺", desc: "Craft 10 items.", gold: 60, check: (s) => s.stats.itemsCrafted >= 10 },
   { id: "hoarder", name: "Hoarder", icon: "🎒", desc: "Hold 50 items at once.", gold: 30, check: (s) => owned(s) >= 50 },

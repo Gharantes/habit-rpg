@@ -1,9 +1,8 @@
-import { ask } from "../ask";
 import { useRef, useState } from "react";
 import { canUse, MOVES, startBattle, takeTurn, type BattleState, type Move } from "../battle";
 import { useGame } from "../context";
 import { ITEMS } from "../data/items";
-import { BOSSES, RANKS, ZONES, type Monster } from "../data/world";
+import { ZONES, type Monster } from "../data/world";
 import { combatStats } from "../game";
 import { useAiImage } from "../ai/images";
 import { Bar } from "./ui";
@@ -134,10 +133,9 @@ function Arena({ monster, onExit }: { monster: Monster; onExit: () => void }) {
 }
 
 export function BattleView() {
-  const { state, dispatch } = useGame();
+  const { state } = useGame();
   const c = state.character;
   const [fighting, setFighting] = useState<Monster | null>(null);
-  const activeBoss = state.boss ? BOSSES.find((x) => x.id === state.boss!.bossId) : undefined;
 
   if (fighting) return <Arena monster={fighting} onExit={() => setFighting(null)} />;
 
@@ -188,46 +186,6 @@ export function BattleView() {
         </div>
       </section>
 
-      <section>
-        <h3 className="card-title">👹 Boss Quests</h3>
-        <p className="hint">
-          Bosses are beaten by doing real tasks over several days. Every daily, to-do and good habit you finish strikes the boss. But each daily you
-          miss lets it hit you back.
-        </p>
-        {activeBoss && state.boss && (
-          <div className="boss-active">
-            <div className="boss-big">{activeBoss.emoji}</div>
-            <b>{activeBoss.name}</b>
-            <p className="muted">{activeBoss.desc}</p>
-            <Bar icon="💀" label="Boss HP" value={state.boss.hp} max={activeBoss.hp} color="var(--hp)" />
-            <p className="hint">
-              Reward: +{activeBoss.xp} XP, +{activeBoss.gold} gold, {activeBoss.loot.map((id) => ITEMS[id].icon).join(" ")}
-            </p>
-            <button className="btn ghost small" onClick={async () => await ask("Abandon this boss? Its progress is lost.") && dispatch({ type: "abandonBoss" })}>
-              Abandon
-            </button>
-          </div>
-        )}
-        <div className="boss-list">
-          {BOSSES.map((bo) => {
-            const locked = bo.minRank > c.rank;
-            return (
-              <div key={bo.id} className={`boss-row ${locked ? "dim" : ""}`}>
-                <span className="boss-emoji">{bo.emoji}</span>
-                <div className="grow">
-                  <b>{bo.name}</b>
-                  <div className="hint">
-                    {bo.hp} HP · rage {bo.rage}/missed daily · {locked ? `🔒 Rank ${RANKS[bo.minRank].letter}` : `+${bo.xp} XP, +${bo.gold}g`}
-                  </div>
-                </div>
-                <button className="btn small" disabled={locked || !!state.boss} onClick={() => dispatch({ type: "startBoss", bossId: bo.id })}>
-                  Challenge
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </section>
     </div>
   );
 }

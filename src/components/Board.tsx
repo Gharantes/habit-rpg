@@ -1,6 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "../context";
-import { BOSSES } from "../data/world";
 import { addDays, gameToday, isDueOn, newTask, parseKey, perClick, scheduleLabel, streakBonus } from "../game";
 import type { ChecklistItem, Daily, ShopItem, Task, TaskKind, Todo } from "../types";
 import { TaskEditor } from "./TaskEditor";
@@ -299,30 +298,6 @@ function ShopCard({ r }: { r: ShopItem }) {
   );
 }
 
-function BossBanner() {
-  const { state } = useGame();
-  if (!state.boss) return null;
-  const b = BOSSES.find((x) => x.id === state.boss!.bossId);
-  if (!b) return null;
-  return (
-    <section className="boss-banner">
-      <span className="boss-emoji">{b.emoji}</span>
-      <div className="grow">
-        <div className="row gap">
-          <b>{b.name}</b>
-          <span className="muted">· finishing tasks strikes it · each missed daily lets it hit you for {b.rage} HP</span>
-        </div>
-        <div className="bar-track">
-          <div className="bar-fill" style={{ width: `${(state.boss.hp / b.hp) * 100}%`, background: "var(--hp)" }} />
-        </div>
-      </div>
-      <span className="bar-num">
-        {state.boss.hp} / {b.hp}
-      </span>
-    </section>
-  );
-}
-
 export type BoardPage = "dailies" | "todos" | "rewards";
 
 /** Replaces the hero header on the Shop tab: the art of the place you're in, its name, and your gold. */
@@ -367,7 +342,6 @@ export function Board({ page, place, setPlace }: { page: BoardPage; place: Place
     <>
       {page !== "rewards" && (
         <div className="board-top">
-          <BossBanner />
         </div>
       )}
       {page === "rewards" && !place && (

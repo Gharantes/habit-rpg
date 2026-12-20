@@ -47,7 +47,7 @@ interface TaskBase {
   category: string;
   /** small JPEG data URL shown behind the card */
   bg: string | null;
-  /** day energy/loot/boss damage were last granted, so check-uncheck can't farm them */
+  /** day loot was last granted, so check-uncheck can't farm it */
   lootOn?: string | null;
 }
 
@@ -213,14 +213,6 @@ export interface Settings {
   ai?: AiSettings;
 }
 
-// ------------------------------------------------------------ bosses
-
-export interface ActiveBoss {
-  bossId: string;
-  hp: number;
-  startedOn: string;
-}
-
 // ------------------------------------------------------------ log & stats
 
 export interface LogEntry {
@@ -249,7 +241,8 @@ export interface Stats {
   faints: number;
   battlesWon: number;
   battlesLost: number;
-  bossesDefeated: number;
+  /** quests finished successfully */
+  questsCompleted: number;
   itemsCrafted: number;
   /** date key -> totals */
   byDay: Record<string, DayStats>;
@@ -282,7 +275,6 @@ export interface GameState {
   lastCron: string | null;
   log: LogEntry[];
   stats: Stats;
-  boss: ActiveBoss | null;
   /** achievement id -> unlocked at */
   achievements: Record<string, number>;
   /** the player's own items, plus their edited copies of built-in items (same id) */

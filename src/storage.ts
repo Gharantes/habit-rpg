@@ -72,7 +72,6 @@ export function normalize(raw: unknown): GameState {
     lastCron: typeof r.lastCron === "string" ? r.lastCron : null,
     log: Array.isArray(r.log) ? r.log : [],
     stats: { ...d.stats, ...r.stats, byDay: { ...(r.stats?.byDay ?? {}) } },
-    boss: r.boss ?? null,
     achievements: { ...(r.achievements ?? {}) },
     customItems: Array.isArray(r.customItems) ? r.customItems : [],
     deletedItems: Array.isArray(r.deletedItems) ? r.deletedItems : [],
@@ -82,6 +81,9 @@ export function normalize(raw: unknown): GameState {
     popups: [],
   };
   applyCatalog(s.customItems, s.deletedItems);
+  const oldStats = (r.stats ?? {}) as { questsCompleted?: number; bossesDefeated?: number };
+  s.stats.questsCompleted = oldStats.questsCompleted ?? oldStats.bossesDefeated ?? 0;
+  delete (s.stats as { bossesDefeated?: number }).bossesDefeated;
   const legacy = rc as { energy?: number; maxEnergy?: number };
   s.character.questPoints = rc.questPoints ?? legacy.energy ?? d.character.questPoints;
   delete (s.character as typeof legacy).energy;

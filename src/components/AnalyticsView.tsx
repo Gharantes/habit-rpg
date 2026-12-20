@@ -242,7 +242,7 @@ export function AnalyticsView() {
             <Rec label="Tasks done" value={s.tasksCompleted} />
             <Rec label="Best streak" value={Math.max(0, ...state.tasks.map((t) => (t.kind === "daily" ? t.bestStreak : 0)))} />
             <Rec label="Battles won" value={s.battlesWon} />
-            <Rec label="Bosses slain" value={s.bossesDefeated} />
+            <Rec label="Quests completed" value={s.questsCompleted} />
             <Rec label="Items crafted" value={s.itemsCrafted} />
             <Rec label="Faints" value={s.faints} />
           </div>
