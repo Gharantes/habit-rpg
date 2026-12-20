@@ -156,7 +156,7 @@ function MonsterEditor({ monster, isNew, onClose }: { monster: Monster; isNew: b
   const valid = !!m.name.trim();
 
   // the shared picture panel speaks items: map its fields onto the monster
-  const asItem: ItemDef = { id: m.id, name: m.name, icon: m.emoji, img: m.img, desc: m.desc ?? "", kind: "material", rarity: "common", price: 0 };
+  const asItem: ItemDef = { id: m.id, name: m.name, icon: m.emoji, img: m.img, desc: m.desc ?? "", iconPrompt: m.iconPrompt, kind: "material", rarity: "common", price: 0 };
   const patchFromItem = (p: Partial<ItemDef>) =>
     setM((x) => ({
       ...x,

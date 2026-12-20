@@ -1,13 +1,14 @@
 // One generation at a time, with progress, shared by every screen.
 import { useSyncExternalStore } from "react";
 import { ITEMS } from "../data/items";
+import { MONSTERS } from "../data/monsters";
 import type { Action } from "../game";
 import type { AiSettings, GameState, Slot } from "../types";
 import { claudeReady, composeLocal, composeOutfit, expandCharacter, type OutfitInput } from "./claude";
-import { generate } from "./comfy";
+import { generate, listCheckpoints } from "./comfy";
 import { newImageName, saveAiImage } from "./images";
 import { LOOKS } from "./looks";
-import { HERO_FRAMING, HERO_NEGATIVE, ICON_FRAMING, ICON_NEGATIVE, profileFor } from "./profiles";
+import { HERO_FRAMING, HERO_NEGATIVE, ICON_FRAMING, ICON_NEGATIVE, familyOf, profileFor } from "./profiles";
 
 export const DEFAULT_AI: AiSettings = {
   comfyUrl: "http://127.0.0.1:8188",
@@ -151,6 +152,20 @@ export function iconPositive(s: GameState, ckpt: string, iconTags: string) {
 }
 
 export const iconNegative = (ckpt: string) => `${profileFor(ckpt).negative}, ${ICON_NEGATIVE}`;
+
+/** Draws an item or monster a quest created, from the look Claude wrote, and stores the picture on it. */
+export async function drawCreation(s: GameState, dispatch: (a: Action) => void, kind: "item" | "monster", id: string) {
+  const cfg = aiSettings(s);
+  const target = kind === "item" ? ITEMS[id] : MONSTERS[id];
+  if (!target?.iconPrompt) throw new Error("Nothing to draw from.");
+  const models = cfg.iconModel ? [] : await listCheckpoints(cfg.comfyUrl);
+  const ckpt = cfg.iconModel || models.find((m) => familyOf(m) === "sd15") || models[0];
+  if (!ckpt) throw new Error("No ComfyUI model found.");
+  const img = await generateIcon(s, ckpt, iconPositive(s, ckpt, target.iconPrompt));
+  // re-read: the player may have edited it while it was drawing
+  if (kind === "item" && ITEMS[id]) dispatch({ type: "saveItem", item: { ...ITEMS[id], img } });
+  if (kind === "monster" && MONSTERS[id]) dispatch({ type: "saveMonster", monster: { ...MONSTERS[id], img } });
+}
 
 /** Draws a finished icon prompt (from iconPositive, maybe edited) and stores the picture; returns its file name. */
 export async function generateIcon(s: GameState, ckpt: string, positive: string, seed = Math.floor(Math.random() * 1e9)) {

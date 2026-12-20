@@ -4,7 +4,9 @@ import { canUse, MOVES, startBattle, takeTurn, type BattleState, type Move } fro
 import { useGame } from "../context";
 import { claudeReady } from "../ai/claude";
 import { useAiImage } from "../ai/images";
-import { aiSettings } from "../ai/jobs";
+import { aiSettings, drawCreation, useJob } from "../ai/jobs";
+import { useComfy } from "../ai/useComfy";
+import { ComfyOffline, JobBar } from "./AiHero";
 import { nextStep, writeNotices } from "../ai/quest";
 import { ITEMS } from "../data/items";
 import { MONSTERS, type Monster } from "../data/monsters";
@@ -271,6 +273,28 @@ function QuestScreen() {
 
   useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [q.steps.length, busy]);
 
+  // with the setting on, draw what the newest step created (one picture at a time)
+  const comfy = useComfy(cfg.comfyUrl);
+  const job = useJob();
+  const auto = !!cfg.drawQuestCreations;
+  const drawn = useRef(new Set<string>());
+  const made = last?.made ?? [];
+  useEffect(() => {
+    if (!auto || !comfy.alive) return;
+    (async () => {
+      for (const m of made) {
+        if (drawn.current.has(m.id)) continue;
+        drawn.current.add(m.id);
+        try {
+          await drawCreation(live.current, dispatch, m.kind, m.id);
+        } catch {
+          // the chip keeps its emoji and its Draw button
+        }
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, comfy.alive, q.steps.length]);
+
   if (fighting) return <Arena monster={fighting} onExit={() => setFighting(null)} />;
 
   const pick = (i: number) => dispatch({ type: "questPick", index: i, roll: 1 + Math.floor(Math.random() * 100) });
@@ -301,8 +325,10 @@ function QuestScreen() {
 
         <div className="quest-log">
           {q.steps.map((st, i) => (
-            <StepView key={i} step={st} current={i === q.steps.length - 1} onPick={pick} />
+            <StepView key={i} step={st} current={i === q.steps.length - 1} onPick={pick} drawButtons={!auto || comfy.alive === false} />
           ))}
+          {auto && comfy.alive === false && made.length > 0 && <ComfyOffline url={cfg.comfyUrl} launcher={cfg.launcher} />}
+          <JobBar job={job} kind="icon" />
           {busy && <p className="quest-wait">✒️ The story continues…</p>}
           {err && (
             <div className="row gap">
@@ -340,7 +366,7 @@ function QuestScreen() {
   );
 }
 
-function StepView({ step, current, onPick }: { step: QuestStep; current: boolean; onPick: (i: number) => void }) {
+function StepView({ step, current, onPick, drawButtons }: { step: QuestStep; current: boolean; onPick: (i: number) => void; drawButtons: boolean }) {
   const { state } = useGame();
   const canPick = current && step.picked === undefined && !step.fight && state.activeQuest?.status === "running";
   const statOf = (id: string) => {
@@ -358,7 +384,7 @@ function StepView({ step, current, onPick }: { step: QuestStep; current: boolean
             const t = effectChip(e);
             return t && <span key={i} className={`chip ${e.type === "hp" && e.amount < 0 ? "bad" : e.type}`}>{t}</span>;
           })}
-          {step.made?.map((m) => <MadeChip key={m.id} kind={m.kind} id={m.id} step={step} />)}
+          {step.made?.map((m) => <MadeChip key={m.id} kind={m.kind} id={m.id} step={step} drawButton={drawButtons} />)}
         </div>
       )}
       {step.fight?.result && <p className="hint">⚔️ Fight: {step.fight.result === "won" ? "you won" : step.fight.result === "fled" ? "you got away" : "you lost"}.</p>}
@@ -400,14 +426,29 @@ function effectChip(e: QuestEffect): string | null {
   }
 }
 
-/** Something this step created: a new item (given or a recipe) or a new monster. */
-function MadeChip({ kind, id, step }: { kind: "item" | "monster"; id: string; step: QuestStep }) {
-  if (kind === "monster") {
-    const m = MONSTERS[id];
-    return m ? <span className="chip">{m.emoji} New monster: {m.name}</span> : null;
-  }
-  const it = ITEMS[id];
-  if (!it) return null;
-  const given = step.effects.some((e) => e.type === "createItem" && e.give && e.item.name === it.name);
-  return <span className="chip item">{given ? `${it.icon} Found: ${it.name}` : `📜 Recipe: ${it.icon} ${it.name}`}</span>;
+/** Something this step created: a new item (given or a recipe) or a new monster, with its picture once drawn. */
+function MadeChip({ kind, id, step, drawButton }: { kind: "item" | "monster"; id: string; step: QuestStep; drawButton: boolean }) {
+  const { state, dispatch } = useGame();
+  const job = useJob();
+  const [err, setErr] = useState("");
+  const thing = kind === "item" ? ITEMS[id] : MONSTERS[id];
+  const pic = useAiImage(thing?.img);
+  if (!thing) return null;
+  const emoji = "icon" in thing ? thing.icon : thing.emoji;
+  const given = kind === "item" && step.effects.some((e) => e.type === "createItem" && e.give && e.item.name === thing.name);
+  const label = kind === "monster" ? `New monster: ${thing.name}` : given ? `Found: ${thing.name}` : `📜 Recipe: ${thing.name}`;
+  const draw = () => {
+    setErr("");
+    drawCreation(state, dispatch, kind, id).catch((e) => setErr(errText(e)));
+  };
+  return (
+    <span className="chip item made-chip" title={err || undefined}>
+      {pic ? <img src={pic} alt="" /> : emoji} {label}
+      {!thing.img && drawButton && thing.iconPrompt && (
+        <button className="btn small ghost" disabled={!!job && !job.done && !job.error} onClick={draw} title={err || "Draw it with ComfyUI"}>
+          🎨 Draw
+        </button>
+      )}
+    </span>
+  );
 }

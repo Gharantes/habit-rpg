@@ -125,7 +125,7 @@ export function ItemManager() {
                 <ItemIcon id={it.id} size={32} bodyType={state.character.appearance.bodyType} />
                 <span className="im-name">
                   <b style={{ color: RARITY_COLOR[it.rarity] }}>{it.name}</b>
-                  {!isBuiltIn(it.id) && <span className="chip cat">mine</span>}
+                  {it.fromQuest ? <span className="chip cat">found on a quest</span> : !isBuiltIn(it.id) && <span className="chip cat">mine</span>}
                   {edited.has(it.id) && <span className="chip muted">edited</span>}
                   <span className="hint">{statLine(it) || it.desc}</span>
                 </span>
@@ -625,7 +625,7 @@ function AiDraw({ it, patch, onClose, what: forWhat }: { it: ItemDef; patch: (p:
   const cfg = aiSettings(state);
   const comfy = useComfy(cfg.comfyUrl);
   const job = useJob();
-  const [desc, setDesc] = useState("");
+  const [desc, setDesc] = useState(it.iconPrompt ?? "");
   const [positive, setPositive] = useState("");
   const [model, setModel] = useState(cfg.iconModel);
   const [step, setStep] = useState<"" | "claude" | "draw">("");

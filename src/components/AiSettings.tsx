@@ -72,6 +72,10 @@ export function AiSettingsCard() {
           />
           <span>Redraw my hero automatically when I equip something new</span>
         </label>
+        <label className="toggle">
+          <input type="checkbox" checked={!!cfg.drawQuestCreations} onChange={(e) => set({ drawQuestCreations: e.target.checked })} />
+          <span>Draw quest creations with ComfyUI</span>
+        </label>
       </section>
 
       <section className="card span2">

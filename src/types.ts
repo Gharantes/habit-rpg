@@ -203,6 +203,8 @@ export interface AiSettings {
   /** art-style words added to every image prompt */
   style: string;
   autoOnEquip: boolean;
+  /** draw items and monsters that quests create with ComfyUI, right away */
+  drawQuestCreations?: boolean;
   iconModel: string;
 }
 

@@ -449,6 +449,8 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .quest-end h2 { margin: 0 0 10px; }
 .chip.bad { color: var(--hp); border-color: #e0685f44; }
 .chip.item { color: var(--fg); }
+.made-chip { display: inline-flex; align-items: center; gap: 6px; }
+.made-chip img { width: 28px; height: 28px; object-fit: cover; border-radius: 4px; }
 .monster-img { width: 220px; height: 220px; object-fit: contain; }
 .monster-emoji { font-size: 120px; line-height: 1; filter: drop-shadow(0 10px 12px #000a); }
 .monster-emoji.small { font-size: 34px; filter: none; }
