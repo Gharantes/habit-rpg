@@ -1,5 +1,6 @@
+import { ask } from "../ask";
 import { CLAUDE_MODELS } from "../ai/claude";
-import { aiSettings } from "../ai/jobs";
+import { DEFAULT_AI, aiSettings } from "../ai/jobs";
 import { profileFor } from "../ai/profiles";
 import { useComfy } from "../ai/useComfy";
 import { useGame } from "../context";
@@ -148,6 +149,38 @@ export function AiSettingsCard() {
               value={cfg.questTone}
               onChange={(e) => set({ questTone: e.target.value })}
             />
+          </div>
+          <div className="field span2">
+            <label>Guild board instructions</label>
+            <textarea
+              rows={4}
+              value={cfg.questNoticePrompt}
+              onChange={(e) => set({ questNoticePrompt: e.target.value })}
+            />
+            <span className="hint">{"{style}"} = the writing style above, {"{maxRank}"} = highest rank allowed.</span>
+          </div>
+          <div className="field span2">
+            <label>Quest step instructions</label>
+            <textarea
+              rows={10}
+              value={cfg.questStepPrompt}
+              onChange={(e) => set({ questStepPrompt: e.target.value })}
+            />
+            <span className="hint">{"{style}"} = the writing style above, {"{maxSteps}"} = longest a quest may run.</span>
+          </div>
+          <div className="field span2">
+            <button
+              onClick={async () =>
+                (await ask("Replace the quest style and instructions with the defaults? Your edits will be lost.")) &&
+                set({
+                  questTone: DEFAULT_AI.questTone,
+                  questNoticePrompt: DEFAULT_AI.questNoticePrompt,
+                  questStepPrompt: DEFAULT_AI.questStepPrompt,
+                })
+              }
+            >
+              ↺ Revert quest prompts to default
+            </button>
           </div>
         </div>
       </section>

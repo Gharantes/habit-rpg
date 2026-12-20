@@ -9,6 +9,10 @@ import { MAX_STEPS, QUEST_RANKS, RARITIES } from "../quest/rules";
 import type { AiSettings, GameState, QuestChoice, QuestEffect, QuestNotice } from "../types";
 import { ask } from "./claude";
 
+/** Puts values into a prompt's {placeholders}; unknown ones stay as typed. */
+const fill = (text: string, vars: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (m, k: string) => String(vars[k] ?? m));
+
 const LETTERS = RANKS.map((r) => r.letter) as [string, ...string[]];
 
 /** Everything Claude needs to know: the hero, and the quest so far when one is running. Pure. */
@@ -78,8 +82,7 @@ export async function writeNotices(ai: AiSettings, s: GameState): Promise<Omit<Q
   const top = Math.min(RANKS.length - 1, s.character.rank + 1);
   const r = await ask(
     ai,
-    `You write quest notices for the guild board of a habit-tracker RPG, in the style of ${ai.questTone}
-Write 3 varied notices (different kinds of jobs: hunting, investigating, escorting, retrieving, odd requests). Ranks go from F (easy errands) to S (legendary). Use ranks from F up to ${LETTERS[top]}, mostly around the hero's own rank.`,
+    fill(ai.questNoticePrompt, { style: ai.questTone, maxRank: LETTERS[top] }),
     `${questContext({ ...s, activeQuest: null })}\n\nAlready on the board: ${s.questBoard.map((n) => n.title).join(", ") || "nothing"}. Don't repeat them.`,
     Notices,
   );
@@ -135,13 +138,7 @@ export type StepReply = { narration: string; effects: QuestEffect[]; choices: Qu
 export async function nextStep(ai: AiSettings, s: GameState): Promise<StepReply> {
   const r = await ask(
     ai,
-    `You are the narrator of a text-adventure quest in a habit-tracker RPG, in the style of ${ai.questTone}
-Each reply is ONE step: narrate what happens, apply effects, and offer 2-4 choices. A quest lasts 5-${MAX_STEPS} steps and ends in success ("won") or failure ("failed").
-- Choices may carry a check on one of the listed attribute/skill ids. The game rolls it; you get the result next step. Make outcomes matter: a failed sneak can start a fight that could have been avoided, a failed climb can cost HP, a sharp investigation can find extra gold or an item.
-- To start a fight, add a "fight" effect and no choices; you'll get the result next step. Prefer monsters from the list; create a new one only when the story needs it.
-- Rewards should fit what happened and stay within the stated budget and rarity. You may give listed items, create new equipment or items, or let the hero find a recipe (createItem with give=false and a recipe of listed ingredients).
-- Every new item or monster needs an iconPrompt.
-- Keep it moving; don't repeat earlier narration.`,
+    fill(ai.questStepPrompt, { style: ai.questTone, maxSteps: MAX_STEPS }),
     questContext(s),
     Step,
     8000,

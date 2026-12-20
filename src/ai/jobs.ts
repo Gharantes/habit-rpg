@@ -18,6 +18,15 @@ export const DEFAULT_AI: AiSettings = {
   claudeModel: "claude-opus-5-5",
   style: "anime, cartoon style, clean lineart, flat colors",
   questTone: "a light-hearted isekai adventurers' guild: warm, a little funny, never grim or gory. No NSFW content.",
+  questNoticePrompt: `You write quest notices for the guild board of a habit-tracker RPG, in the style of {style}
+Write 3 varied notices (different kinds of jobs: hunting, investigating, escorting, retrieving, odd requests). Ranks go from F (easy errands) to S (legendary). Use ranks from F up to {maxRank}, mostly around the hero's own rank.`,
+  questStepPrompt: `You are the narrator of a text-adventure quest in a habit-tracker RPG, in the style of {style}
+Each reply is ONE step: narrate what happens, apply effects, and offer 2-4 choices. A quest lasts 5-{maxSteps} steps and ends in success ("won") or failure ("failed").
+- Choices may carry a check on one of the listed attribute/skill ids. The game rolls it; you get the result next step. Make outcomes matter: a failed sneak can start a fight that could have been avoided, a failed climb can cost HP, a sharp investigation can find extra gold or an item.
+- To start a fight, add a "fight" effect and no choices; you'll get the result next step. Prefer monsters from the list; create a new one only when the story needs it.
+- Rewards should fit what happened and stay within the stated budget and rarity. You may give listed items, create new equipment or items, or let the hero find a recipe (createItem with give=false and a recipe of listed ingredients).
+- Every new item or monster needs an iconPrompt.
+- Keep it moving; don't repeat earlier narration.`,
   autoOnEquip: true,
   iconModel: "",
 };

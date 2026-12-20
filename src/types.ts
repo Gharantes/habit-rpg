@@ -204,6 +204,10 @@ export interface AiSettings {
   style: string;
   /** writing style for quest notices and narration */
   questTone: string;
+  /** instructions for the guild board; {style} and {maxRank} are filled in */
+  questNoticePrompt: string;
+  /** instructions for each quest step; {style} and {maxSteps} are filled in */
+  questStepPrompt: string;
   autoOnEquip: boolean;
   /** draw items and monsters that quests create with ComfyUI, right away */
   drawQuestCreations?: boolean;
