@@ -5,7 +5,7 @@ import { rankProgress } from "../src/data/world";
 import { MONSTERS, MONSTER_LIST } from "../src/data/monsters";
 import { ITEMS, craftable } from "../src/data/items";
 import { questContext } from "../src/ai/quest";
-import { DEFAULT_AI, aiSettings, drawCreation } from "../src/ai/jobs";
+import { DEFAULT_AI, aiSettings, companionPrompt, drawCreation, gearLooks } from "../src/ai/jobs";
 import { addDays, attrLevel, combatStats, companionOutfitKey, cron, gameToday, isDueOn, multipliers, reducer, skillLevel, xpToNext } from "../src/game";
 import { makeInitialState } from "../src/seed";
 import { OLD_STEP_PROMPT, normalize, serialize } from "../src/storage";
@@ -612,4 +612,21 @@ console.log("✓ all game-logic checks passed");
   assert.equal(aiSettings(normalize(old)).questStepPrompt, DEFAULT_AI.questStepPrompt);
   assert.match(DEFAULT_AI.questStepPrompt, /never an animal/);
   console.log("✓ companions in quest context");
+}
+
+// ---- Companion picture prompt (no Claude: plain merge of looks + gear).
+{
+  const ps = structuredClone(quiet(s));
+  ps.settings.ai = { ...DEFAULT_AI, claudeVia: "api", claudeKey: "" };
+  const torso = Object.values(ITEMS).find((i) => i.slot === "torso")!;
+  const comp = {
+    id: "c", name: "Mira", active: true, personality: "p", looks: "tall woman, red braid", equipment: { torso: torso.id },
+    tags: "", base: { top: "", bottom: "", shoes: "" }, seed: 1, image: null, outfitKey: null, gallery: {},
+  };
+  const r = await companionPrompt(ps, comp, "someModel.safetensors");
+  assert.ok(r.positive.includes("red braid"), "looks in prompt");
+  assert.ok(r.positive.includes(gearLooks(ps, comp.equipment).torso!), "gear look in prompt");
+  assert.ok(r.tags.length > 0);
+  assert.ok(r.base.top.length > 0, "a base outfit is filled in");
+  console.log("✓ companion picture prompt");
 }

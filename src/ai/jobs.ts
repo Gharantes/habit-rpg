@@ -2,8 +2,8 @@
 import { useSyncExternalStore } from "react";
 import { ITEMS } from "../data/items";
 import { MONSTERS } from "../data/monsters";
-import type { Action } from "../game";
-import type { AiSettings, GameState, Slot } from "../types";
+import { companionOutfitKey, type Action } from "../game";
+import type { AiSettings, Companion, GameState, Slot } from "../types";
 import { claudeReady, composeLocal, composeOutfit, expandCharacter, type OutfitInput } from "./claude";
 import { generate, listCheckpoints } from "./comfy";
 import { newImageName, saveAiImage } from "./images";
@@ -44,10 +44,10 @@ export function outfitKey(s: GameState): string {
   return SLOTS.map((k) => eq[k] ?? "-").join("|");
 }
 
-export function gearLooks(s: GameState): Partial<Record<Slot, string>> {
+export function gearLooks(s: GameState, equipment = s.character.equipment): Partial<Record<Slot, string>> {
   const out: Partial<Record<Slot, string>> = {};
   for (const k of SLOTS) {
-    const id = s.character.equipment[k];
+    const id = equipment[k];
     if (!id) continue;
     const it = ITEMS[id];
     out[k] = (it?.look?.trim() || LOOKS[id]) ?? it?.name ?? id;
@@ -58,7 +58,7 @@ export function gearLooks(s: GameState): Partial<Record<Slot, string>> {
 // ------------------------------------------------------------ job store
 
 export interface Job {
-  kind: "hero" | "icon";
+  kind: "hero" | "icon" | "companion";
   label: string;
   progress: number;
   startedAt: number;
@@ -104,21 +104,24 @@ async function run<T>(kind: Job["kind"], label: string, work: (onProgress: (p: n
 
 // ------------------------------------------------------------ hero
 
-/** The exact positive prompt for the current gear, plus the person tags it used (written from the description when none are cached). */
-export async function heroPrompt(s: GameState, model: string): Promise<{ tags: string; positive: string }> {
-  const ai = s.character.ai;
+type Who = { tags: string; description: string; gender?: string; age?: number; base: { top: string; bottom: string; shoes: string } };
+
+/** Shared by hero and companions: person tags (written from the description when none are cached) + gear → positive prompt. */
+async function lookPrompt(s: GameState, who: Who, gear: Partial<Record<Slot, string>>, model: string, fillBase = false): Promise<{ tags: string; base: Who["base"]; positive: string }> {
   const cfg = aiSettings(s);
-  if (!ai?.tags && !ai?.description.trim()) throw new Error("Describe your hero first.");
   const p = profileFor(model);
-  let tags = ai.tags;
+  let { tags, base } = who;
   if (!tags) {
-    const who = [ai.gender && `Gender: ${ai.gender}`, ai.age && `Age: ${ai.age}`, ai.description].filter(Boolean).join("\n");
-    tags = claudeReady(cfg)
-      ? (await expandCharacter(cfg, p.family, who)).tags
-      : ai.description.split("\n").map((l) => l.trim()).filter(Boolean).join(", ");
+    const desc = [who.gender && `Gender: ${who.gender}`, who.age && `Age: ${who.age}`, who.description].filter(Boolean).join("\n");
+    if (claudeReady(cfg)) {
+      const x = await expandCharacter(cfg, p.family, desc);
+      tags = x.tags;
+      if (fillBase && !base.top) base = { top: x.top, bottom: x.bottom, shoes: x.shoes };
+    } else tags = who.description.split("\n").map((l) => l.trim()).filter(Boolean).join(", ");
   }
-  const character = [ai.gender, ai.age && `${ai.age} years old`, tags].filter(Boolean).join(", ");
-  const input: OutfitInput = { character, base: ai.base, gear: gearLooks(s), style: cfg.style };
+  if (fillBase && !base.top) base = { top: "simple shirt", bottom: "trousers", shoes: "boots" };
+  const character = [who.gender, who.age && `${who.age} years old`, tags].filter(Boolean).join(", ");
+  const input: OutfitInput = { character, base, gear, style: cfg.style };
   let core = composeLocal(input);
   if (claudeReady(cfg)) {
     try {
@@ -127,7 +130,39 @@ export async function heroPrompt(s: GameState, model: string): Promise<{ tags: s
       /* fall back to the plain merge */
     }
   }
-  return { tags, positive: [p.prefix, core, HERO_FRAMING, p.suffix].filter(Boolean).join(", ") };
+  return { tags, base, positive: [p.prefix, core, HERO_FRAMING, p.suffix].filter(Boolean).join(", ") };
+}
+
+/** The exact positive prompt for the current gear, plus the person tags it used. */
+export async function heroPrompt(s: GameState, model: string): Promise<{ tags: string; positive: string }> {
+  const ai = s.character.ai;
+  if (!ai?.tags && !ai?.description.trim()) throw new Error("Describe your hero first.");
+  const { tags, positive } = await lookPrompt(s, ai, gearLooks(s), model);
+  return { tags, positive };
+}
+
+/** A companion's prompt for their current gear; tags and base outfit come back so they can be cached. */
+export function companionPrompt(s: GameState, comp: Companion, model: string) {
+  return lookPrompt(s, { tags: comp.tags, description: comp.looks, gender: comp.gender, age: comp.age, base: comp.base }, gearLooks(s, comp.equipment), model, true);
+}
+
+/** Draws a companion in their current gear with the hero's model, and puts the picture on them. */
+export async function drawCompanion(s: GameState, dispatch: (a: Action) => void, id: string) {
+  const comp = s.companions.find((x) => x.id === id);
+  if (!comp) throw new Error("That companion is gone.");
+  const model = s.character.ai?.model;
+  if (!model) throw new Error("Pick an image model for your hero first.");
+  const key = companionOutfitKey(comp);
+  const { tags, base, positive } = await companionPrompt(s, comp, model);
+  const cfg = aiSettings(s);
+  const p = profileFor(model);
+  const image = await run("companion", `Drawing ${comp.name}…`, async (onProgress, signal) => {
+    const b64 = await generate(cfg.comfyUrl, { ckpt: model, positive, negative: heroNegative(model), width: p.hero.w, height: p.hero.h, seed: comp.seed }, onProgress, signal);
+    const name = newImageName("hero");
+    await saveAiImage(name, b64);
+    return name;
+  });
+  dispatch({ type: "companionImage", id, outfitKey: key, image, prompt: positive, tags, base });
 }
 
 export const heroNegative = (model: string) => `${profileFor(model).negative}, ${HERO_NEGATIVE}`;
