@@ -53,7 +53,7 @@ export function GalleryView() {
 
   const shown = names.filter((n) => n.endsWith(".png") && (filter === "all" || kindOf(n) === filter));
   return (
-    <section className="card">
+    <section>
       <h3 className="card-title">🖼️ Gallery</h3>
       <div className="gallery-head">
         <Tabs value={filter} onChange={setFilter} options={[["all", `All (${names.length})`], ["upload", "Uploaded"], ["ai", "AI generated"]]} />
