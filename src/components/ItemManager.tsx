@@ -77,7 +77,7 @@ export function ItemManager() {
 
   return (
     <div className="item-manager">
-      <section className="card">
+      <section>
         <div className="row gap wrap im-toolbar">
           <h3 className="card-title" style={{ margin: 0 }}>
             🗂️ Item manager
@@ -173,7 +173,7 @@ function RewardsCard() {
   const { state } = useGame();
   const [editing, setEditing] = useState<{ item: ShopItem; isNew: boolean } | null>(null);
   return (
-    <section className="card">
+    <section>
       <div className="row gap wrap im-toolbar">
         <h3 className="card-title" style={{ margin: 0 }}>
           🎁 Rewards
