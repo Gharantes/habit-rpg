@@ -798,5 +798,9 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .companion-personality { margin: 0 0 12px; line-height: 1.5; }
 .companion-slots { display: grid; grid-template-columns: repeat(6, 56px); gap: 10px 8px; margin-bottom: 18px; }
 .companion-picker { display: flex; flex-direction: column; gap: 6px; }
+.companion-pick { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; text-align: left; padding: 6px 10px 6px 6px; background: #1b1b1b; border: 1px solid #2a2a2a; border-radius: 8px; cursor: pointer; }
+.companion-pick:hover { background: #242424; border-color: #3a3a3a; }
+.companion-pick .gcell { width: 52px; pointer-events: none; }
+.companion-pick-text { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .quest-invite { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; }
 .quest-invite p { margin: 0; }

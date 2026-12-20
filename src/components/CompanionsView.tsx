@@ -133,11 +133,21 @@ function GearPicker({ comp, slot, onClose }: { comp: Companion; slot: Slot; onCl
     <Modal title={`${comp.name}: ${SLOTS.find(([s]) => s === slot)?.[1]}`} onClose={onClose}>
       {owned.length === 0 && <p className="empty">Nothing for this slot in your bag.</p>}
       <div className="companion-picker">
-        {owned.map(([id, n]) => (
-          <button key={id} className="btn" onClick={() => (dispatch({ type: "companionEquip", id: comp.id, itemId: id }), onClose())}>
-            <ItemIcon id={id} size={28} /> {ITEMS[id].name} {n > 1 && <span className="muted">×{n}</span>}
-          </button>
-        ))}
+        {owned.map(([id, n]) => {
+          const it = ITEMS[id];
+          return (
+            <button key={id} className="companion-pick" onClick={() => (dispatch({ type: "companionEquip", id: comp.id, itemId: id }), onClose())}>
+              <span className="gcell" style={{ "--rar": RARITY_COLOR[it.rarity] } as React.CSSProperties}>
+                <ItemIcon id={id} size={36} />
+                {n > 1 && <span className="gcell-count">{n}</span>}
+              </span>
+              <span className="companion-pick-text">
+                <b style={{ color: RARITY_COLOR[it.rarity] }}>{it.name}</b>
+                <span className="muted">{statLine(it) || "Cosmetic"}</span>
+              </span>
+            </button>
+          );
+        })}
         {worn && (
           <button className="btn ghost" onClick={() => (dispatch({ type: "companionUnequip", id: comp.id, slot }), onClose())}>
             Unequip {ITEMS[worn]?.name}
