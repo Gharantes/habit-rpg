@@ -287,6 +287,8 @@ export interface ActiveQuest {
   /** bonus gold/XP already given, counted against the rank's cap */
   bonusGold: number;
   bonusXp: number;
+  /** item effects (gifts, new items, recipes) used so far; missing in older saves */
+  items?: number;
   status: "running" | "won" | "failed";
 }
 

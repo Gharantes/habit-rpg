@@ -15,13 +15,15 @@ export interface QuestRank {
   maxRarity: Rarity;
   minLevel: number;
   maxLevel: number;
+  /** most item effects (gifts, new items, recipes) over one quest */
+  maxItems: number;
   /** granted on success */
   baseXp: number;
   baseGold: number;
 }
 
 const row = (cost: number, bonusGold: number, bonusXp: number, maxRarity: Rarity, minLevel: number, maxLevel: number, i: number): QuestRank => ({
-  cost, bonusGold, bonusXp, maxRarity, minLevel, maxLevel, baseXp: 20 * 2 ** i, baseGold: 15 * 2 ** i,
+  cost, bonusGold, bonusXp, maxRarity, minLevel, maxLevel, maxItems: [1, 2, 2, 3, 3, 4, 4][i], baseXp: 20 * 2 ** i, baseGold: 15 * 2 ** i,
 });
 
 /** Index = rank (F = 0 … S = 6). Tune the numbers here. */
@@ -77,6 +79,7 @@ export function clampEffects(s: GameState, q: ActiveQuest, effects: QuestEffect[
   let xp = r.bonusXp - q.bonusXp;
   let hp = s.character.hp;
   let fought = false;
+  let items = r.maxItems - (q.items ?? 0);
   const out: QuestEffect[] = [];
   for (const e of effects) {
     switch (e.type) {
@@ -99,9 +102,14 @@ export function clampEffects(s: GameState, q: ActiveQuest, effects: QuestEffect[
         break;
       }
       case "giveItem":
-        if (isLive(e.itemId) && rarityAt(ITEMS[e.itemId].rarity) <= maxR) out.push({ type: "giveItem", itemId: e.itemId, qty: clamp(e.qty, 1, MAX_QTY) });
+        if (items > 0 && isLive(e.itemId) && rarityAt(ITEMS[e.itemId].rarity) <= maxR) {
+          out.push({ type: "giveItem", itemId: e.itemId, qty: clamp(e.qty, 1, MAX_QTY) });
+          items--;
+        }
         break;
       case "createItem": {
+        if (items <= 0) break;
+        items--;
         const it = e.item;
         const rarity = RARITIES[Math.min(Math.max(0, rarityAt(it.rarity)), maxR)];
         const item = { ...it, rarity };

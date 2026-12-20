@@ -970,6 +970,8 @@ export function reducer(state: GameState, action: Action): GameState {
       }
       q.steps.push(step);
       const end = action.end ?? (q.steps.length >= MAX_STEPS ? "won" : undefined);
+      // nothing to click and nothing to fight (e.g. the fight was dropped): let the story move on
+      if (!end && !step.fight && !step.choices.length) step.choices = [{ text: "Continue" }];
       if (end) {
         step.choices = [];
         delete step.fight; // the story is over; a fight it named never happens
@@ -1050,6 +1052,7 @@ const RARITY_PRICE: Record<ItemDef["rarity"], number> = { common: 20, uncommon: 
 function applyQuestEffect(s: GameState, q: ActiveQuest, step: QuestStep, e: QuestEffect) {
   const c = s.character;
   const none = { xp: 0, gold: 0, attrs: {}, skills: {}, qp: 0 };
+  if (e.type === "giveItem" || e.type === "createItem") q.items = (q.items ?? 0) + 1;
   switch (e.type) {
     case "hp":
       if (e.amount < 0) hurt(s, -e.amount); // clamped above 0, so never faints

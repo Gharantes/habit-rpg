@@ -157,6 +157,7 @@ export const iconNegative = (ckpt: string) => `${profileFor(ckpt).negative}, ${I
 export async function drawCreation(s: GameState, dispatch: (a: Action) => void, kind: "item" | "monster", id: string) {
   const cfg = aiSettings(s);
   const target = kind === "item" ? ITEMS[id] : MONSTERS[id];
+  if (target?.img) return; // already drawn (or the player picked a picture)
   if (!target?.iconPrompt) throw new Error("Nothing to draw from.");
   const models = cfg.iconModel ? [] : await listCheckpoints(cfg.comfyUrl);
   const ckpt = cfg.iconModel || models.find((m) => familyOf(m) === "sd15") || models[0];

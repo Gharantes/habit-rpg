@@ -5,6 +5,7 @@ import { rankProgress } from "../src/data/world";
 import { MONSTERS, MONSTER_LIST } from "../src/data/monsters";
 import { ITEMS, craftable } from "../src/data/items";
 import { questContext } from "../src/ai/quest";
+import { drawCreation } from "../src/ai/jobs";
 import { addDays, attrLevel, combatStats, cron, gameToday, isDueOn, multipliers, reducer, skillLevel, xpToNext } from "../src/game";
 import { makeInitialState } from "../src/seed";
 import { normalize, serialize } from "../src/storage";
@@ -345,6 +346,35 @@ assert.ok(it.character.xp + it.stats.totalXp > xpBefore);
   const old = normalize(JSON.parse(serialize(base)));
   assert.deepEqual([old.questBoard, old.activeQuest], [[], null]);
   normalize(JSON.parse(serialize(quiet(s)))); // reset catalogues
+}
+
+// ---- Review fixes: no stuck steps, per-quest item limit, no redraws.
+{
+  let k = structuredClone(quiet(s));
+  k.achievements.quest1 = 1;
+  k.activeQuest = null;
+  k.questBoard = [];
+  k.character.questPoints = 5;
+  k = reducer(k, { type: "postNotices", notices: [{ title: "Lost cat", rank: 0, summary: "s", hook: "h" }] });
+  k = reducer(k, { type: "takeQuest", id: k.questBoard[0].id });
+  k = reducer(k, { type: "questStep", narration: "A beast!", effects: [{ type: "fight", monsterId: "made-up" }], choices: [] });
+  assert.deepEqual(k.activeQuest!.steps[0].choices, [{ text: "Continue" }], "a step with nothing to do gets a Continue choice");
+  assert.equal(k.activeQuest!.steps[0].fight, undefined);
+
+  const many: QuestEffect[] = Array.from({ length: 5 }, () => ({ type: "giveItem" as const, itemId: "dust", qty: 1 }));
+  k = reducer(k, { type: "questPick", index: 0, roll: 1 });
+  const before = k.character.inventory.dust ?? 0;
+  k = reducer(k, { type: "questStep", narration: "Loot!", effects: many, choices: [{ text: "go" }] });
+  assert.equal((k.character.inventory.dust ?? 0) - before, QUEST_RANKS[0].maxItems, "item rewards capped per quest");
+  assert.equal(k.activeQuest!.items, QUEST_RANKS[0].maxItems);
+
+  // a creation that already has a picture is never redrawn (returns before touching ComfyUI)
+  const drawnItem = { ...ITEMS.dust, id: "q_drawn", img: "icon-x.png", iconPrompt: "dust", custom: true };
+  const pic = reducer(quiet(s), { type: "saveItem", item: drawnItem });
+  let dispatched = 0;
+  await drawCreation(pic, () => dispatched++, "item", "q_drawn");
+  assert.equal(dispatched, 0, "already drawn: nothing to do");
+  normalize(JSON.parse(serialize(quiet(s))));
 }
 
 // ---- What Claude is told about the hero and the quest so far.

@@ -41,7 +41,7 @@ export function questContext(s: GameState): string {
   lines.push(
     "",
     `This is step ${next} of at most ${MAX_STEPS}.${next >= MAX_STEPS ? " This step MUST end the quest." : ""}`,
-    `Bonus budget left for this quest: ${r.bonusGold - q.bonusGold} gold, ${r.bonusXp - q.bonusXp} XP. Item rarity up to ${r.maxRarity}.`,
+    `Bonus budget left for this quest: ${r.bonusGold - q.bonusGold} gold, ${r.bonusXp - q.bonusXp} XP. Item rarity up to ${r.maxRarity}; ${r.maxItems - (q.items ?? 0)} item reward(s) left (gifts, new items and recipes each count).`,
     `Monsters that fit this quest (id · name · level · what it is): ${
       MONSTER_LIST.filter((m) => m.level >= r.minLevel && m.level <= r.maxLevel).map((m) => `${m.id} · ${m.name} · Lv ${m.level} · ${m.desc ?? ""}`).join(" | ") || "none"
     }`,
