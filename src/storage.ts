@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { applyCatalog } from "./data/items";
 import { applyMonsters } from "./data/monsters";
 import { newTask, uid } from "./game";
-import { makeInitialState } from "./seed";
+import { DEFAULT_SKILLS, makeInitialState } from "./seed";
 import type { Daily, GameState } from "./types";
 
 const KEY = "habit-rpg-save";
@@ -95,6 +95,7 @@ export function normalize(raw: unknown): GameState {
   s.character.questPoints = rc.questPoints ?? legacy.energy ?? d.character.questPoints;
   delete (s.character as typeof legacy).energy;
   delete (s.character as typeof legacy).maxEnergy;
+  migrateSkills(s);
   s.character.attrs = { ...(rc.attrs ?? {}) };
   s.character.skillXp = { ...(rc.skillXp ?? {}) };
   for (const a of s.attributes) s.character.attrs[a.id] ??= 0;
@@ -130,6 +131,32 @@ export function normalize(raw: unknown): GameState {
     }
   }
   return s;
+}
+
+/** Old default skill (id + original name) → its RPG replacement in DEFAULT_SKILLS. */
+const OLD_SKILLS: Record<string, [string, string]> = {
+  fitness: ["Fitness", "athletics"],
+  learning: ["Learning", "lore"],
+  mindfulness: ["Mindfulness", "meditation"],
+  productivity: ["Productivity", "tactics"],
+  creativity: ["Creativity", "performance"],
+};
+
+/**
+ * Renames un-renamed old default skills in place (id kept, so XP and rewards stay linked)
+ * and adds the new defaults once. Runs only while an old default is still present.
+ */
+export function migrateSkills(s: GameState): void {
+  const stale = s.skills.filter((k) => OLD_SKILLS[k.id]?.[0] === k.name);
+  if (!stale.length) return;
+  for (const k of stale) {
+    const { id: _id, ...look } = DEFAULT_SKILLS.find((d) => d.id === OLD_SKILLS[k.id][1])!;
+    Object.assign(k, look);
+  }
+  const replaced = new Set(Object.values(OLD_SKILLS).map(([, id]) => id));
+  for (const d of DEFAULT_SKILLS) {
+    if (!replaced.has(d.id) && !s.skills.some((k) => k.id === d.id || k.name === d.name)) s.skills.push({ ...d });
+  }
 }
 
 /** Pre-2026-12 saves had a separate "habit" kind: + / − buttons and a per-day tap log. */

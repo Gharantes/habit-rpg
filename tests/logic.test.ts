@@ -25,14 +25,14 @@ const workout = s.tasks.find((t) => t.title === "Workout")!;
 s = reducer(s, { type: "toggleDaily", id: workout.id });
 assert.equal(s.character.xp, 20);
 assert.equal(s.character.attrs.str, 2);
-assert.equal(s.character.skillXp.fitness, 20);
+assert.equal(s.character.skillXp.athletics, 20);
 assert.equal(s.character.questPoints, START_QP + 1);
 assert.ok(s.achievements.first_step, "first task achievement");
 assert.equal(s.character.gold, 4 + 10);
 s = reducer(s, { type: "toggleDaily", id: workout.id });
 assert.equal(s.character.xp, 0);
 assert.equal(s.character.attrs.str, 0);
-assert.equal(s.character.skillXp.fitness, 0);
+assert.equal(s.character.skillXp.athletics, 0);
 assert.equal(s.character.gold, 10, "task gold refunded, achievement gold kept");
 assert.equal(s.character.questPoints, START_QP, "undo takes QP back");
 s = reducer(s, { type: "toggleDaily", id: workout.id });
@@ -467,3 +467,19 @@ assert.equal(h.character.ai?.tags, "", "new age clears tags");
 }
 
 console.log("✓ all game-logic checks passed");
+
+// ---- Old default skills are renamed in place (XP kept), new ones added once, custom names left alone.
+{
+  const old = JSON.parse(serialize(quiet(makeInitialState())));
+  old.skills = [
+    { id: "fitness", name: "Fitness", icon: "🏋️", color: "#e0685f" },
+    { id: "creativity", name: "Art", icon: "🎨", color: "#e58fc0" },
+  ];
+  old.character.skillXp = { fitness: 30, creativity: 5 };
+  const m = normalize(old);
+  assert.deepEqual(m.skills.map((k) => k.name), ["Athletics", "Art", "Persuasion", "Survival"]);
+  assert.equal(m.skills[0].id, "fitness");
+  assert.equal(m.character.skillXp.fitness, 30);
+  m.skills = m.skills.filter((k) => k.name !== "Survival");
+  assert.ok(!normalize(JSON.parse(serialize(m))).skills.some((k) => k.name === "Survival"), "deleted new skill stays deleted");
+}
