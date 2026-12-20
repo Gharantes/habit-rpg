@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { startBattle, takeTurn } from "../src/battle";
 import { rankProgress } from "../src/data/world";
 import { MONSTERS, MONSTER_LIST } from "../src/data/monsters";
-import { addDays, attrLevel, cron, gameToday, isDueOn, reducer, skillLevel, xpToNext } from "../src/game";
+import { ITEMS, craftable } from "../src/data/items";
+import { addDays, attrLevel, combatStats, cron, gameToday, isDueOn, multipliers, reducer, skillLevel, xpToNext } from "../src/game";
 import { makeInitialState } from "../src/seed";
 import { normalize, serialize } from "../src/storage";
 import type { ActiveQuest, Daily, GameState, QuestEffect, Todo } from "../src/types";
-import { QUEST_RANKS, checkChance, clampEffects, itemStatCap, monsterCap, statLevelOf } from "../src/quest/rules";
+import { MAX_STEPS, QUEST_RANKS, checkChance, clampEffects, itemStatCap, monsterCap, statLevelOf } from "../src/quest/rules";
 
 const quiet = (s: GameState) => ({ ...s, popups: [], fx: [] });
 let s = makeInitialState();
@@ -245,6 +246,104 @@ assert.ok(it.character.xp + it.stats.totalXp > xpBefore);
   const rc = clampEffects(qs, q, [{ type: "createItem", give: false, recipe: { gold: 5, mats: { nope: 1 } }, item: { name: "Y", emoji: "🧪", kind: "consumable", rarity: "common", desc: "", iconPrompt: "" } }]);
   assert.equal(rc.length, 1);
   assert.equal((rc[0] as Extract<QuestEffect, { type: "createItem" }>).recipe, undefined);
+}
+
+// ---- Quest board and quest steps in the reducer.
+{
+  const base = structuredClone(quiet(s));
+  base.activeQuest = null;
+  base.questBoard = [];
+  base.achievements.quest1 = 1; // its gold would muddy the reward checks
+  let g = reducer(base, { type: "postNotices", notices: [{ title: "Rats in the cellar", rank: 0, summary: "s", hook: "h" }, { title: "Too hard", rank: 6, summary: "s", hook: "h" }] });
+  assert.equal(g.questBoard.length, 2);
+  assert.equal(g.questBoard[1].rank, 1, "notice rank clamped to player rank + 1");
+  const [n1] = g.questBoard;
+
+  // takeQuest guards
+  g.character.questPoints = 1;
+  assert.equal(reducer(g, { type: "takeQuest", id: n1.id }).activeQuest, null, "not enough QP");
+  g.character.questPoints = 5;
+  const tooHigh = structuredClone(g);
+  tooHigh.questBoard[0].rank = 2;
+  assert.equal(reducer(tooHigh, { type: "takeQuest", id: n1.id }).activeQuest, null, "rank above player + 1");
+  g = reducer(g, { type: "takeQuest", id: n1.id });
+  assert.equal(g.character.questPoints, 3);
+  assert.equal(g.activeQuest?.status, "running");
+  assert.equal(g.questBoard.length, 1, "taken notice leaves the board");
+  const second = reducer(g, { type: "takeQuest", id: g.questBoard[0].id });
+  assert.equal(second.character.questPoints, 3, "quest already running");
+
+  // a step with gold + a found recipe + a checked choice
+  const gold0 = g.character.gold;
+  g = reducer(g, {
+    type: "questStep",
+    narration: "You find a chest.",
+    effects: [
+      { type: "gold", amount: 10 },
+      { type: "createItem", give: false, recipe: { gold: 5, mats: { dust: 1 } }, item: { name: "Cellar Lamp", emoji: "🏮", kind: "consumable", rarity: "common", desc: "glows", iconPrompt: "a small paper lamp" } },
+    ],
+    choices: [{ text: "Lift it", check: { stat: "str", difficulty: 0 } }, { text: "Leave" }],
+  });
+  assert.equal(g.character.gold, gold0 + 10);
+  assert.equal(g.activeQuest!.bonusGold, 10);
+  const made = g.activeQuest!.steps[0].made![0];
+  assert.equal(made.kind, "item");
+  assert.ok(ITEMS[made.id]?.fromQuest && ITEMS[made.id].recipe, "found recipe item exists");
+  assert.equal(g.character.inventory[made.id], undefined, "recipe only, no copy");
+  assert.ok(craftable().some((i) => i.id === made.id));
+
+  const strPts = g.character.attrs.str;
+  g.character.attrs.str = 0;
+  const pass = reducer(g, { type: "questPick", index: 0, roll: 50 });
+  assert.deepEqual(pass.activeQuest!.steps[0].roll, { stat: "str", chance: 50, roll: 50, passed: true });
+  const fail = reducer(g, { type: "questPick", index: 0, roll: 51 });
+  assert.equal(fail.activeQuest!.steps[0].roll!.passed, false);
+  g = pass;
+  g.character.attrs.str = strPts;
+
+  // a fight, then the battle result is recorded on the step
+  g = reducer(g, { type: "questStep", narration: "A rat!", effects: [{ type: "fight", monsterId: "rat" }], choices: [] });
+  assert.deepEqual(g.activeQuest!.steps[1].fight, { monsterId: "rat" });
+  const saved = normalize(JSON.parse(serialize(g)));
+  assert.deepEqual(saved.activeQuest, g.activeQuest, "activeQuest with pendingFight survives save/load");
+  const xp0 = g.character.xp + g.stats.totalXp;
+  g = reducer(g, { type: "battleEnd", monsterId: "rat", won: true, potionsUsed: 0 });
+  assert.equal(g.activeQuest!.steps[1].fight!.result, "won");
+  assert.ok(g.character.xp + g.stats.totalXp > xp0, "monster XP granted");
+
+  // a new monster gets saved as found on a quest
+  g = reducer(g, { type: "questStep", narration: "Something else!", effects: [{ type: "fight", newMonster: { name: "Cellar Mimic", emoji: "📦", level: 3, hp: 40, atk: 6, def: 2, xp: 15, gold: 8, desc: "a box with teeth", iconPrompt: "a wooden box with teeth", drops: [] } }], choices: [] });
+  const nmId = g.activeQuest!.steps[2].fight!.monsterId;
+  assert.ok(MONSTERS[nmId]?.fromQuest, "new monster saved");
+  g = reducer(g, { type: "battleEnd", monsterId: nmId, won: false, potionsUsed: 0 });
+  assert.equal(g.activeQuest!.steps[2].fight!.result, "lost");
+
+  // ending: won grants the base reward and counts the quest
+  const done0 = g.stats.questsCompleted, gold1 = g.character.gold;
+  g = reducer(g, { type: "questStep", narration: "The cellar is quiet.", effects: [], choices: [{ text: "ignored" }], end: "won" });
+  assert.equal(g.activeQuest!.status, "won");
+  assert.deepEqual(g.activeQuest!.steps.at(-1)!.choices, []);
+  assert.equal(g.stats.questsCompleted, done0 + 1);
+  assert.equal(g.character.gold, gold1 + Math.round(QUEST_RANKS[0].baseGold * combatStats(g).goldBonus * multipliers(g).gold));
+  const after = reducer(g, { type: "questStep", narration: "more", effects: [{ type: "gold", amount: 5 }], choices: [] });
+  assert.equal(after.character.gold, g.character.gold, "questStep ignored when not running");
+  g = reducer(g, { type: "closeQuest" });
+  assert.equal(g.activeQuest, null);
+
+  // eight steps without an ending count as won
+  let h = structuredClone(base);
+  h.character.questPoints = 5;
+  h = reducer(h, { type: "postNotices", notices: [{ title: "Long road", rank: 0, summary: "s", hook: "h" }] });
+  h = reducer(h, { type: "takeQuest", id: h.questBoard[0].id });
+  for (let i = 0; i < MAX_STEPS; i++) h = reducer(h, { type: "questStep", narration: `step ${i}`, effects: [], choices: [{ text: "go on" }] });
+  assert.equal(h.activeQuest!.status, "won");
+  assert.equal(h.stats.questsCompleted, base.stats.questsCompleted + 1);
+  h = reducer(h, { type: "abandonQuest" });
+  assert.equal(h.activeQuest, null);
+
+  const old = normalize(JSON.parse(serialize(base)));
+  assert.deepEqual([old.questBoard, old.activeQuest], [[], null]);
+  normalize(JSON.parse(serialize(quiet(s)))); // reset catalogues
 }
 
 // ---- Rank promotion requires meeting every requirement.

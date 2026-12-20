@@ -1,7 +1,9 @@
 import { ITEMS, ITEM_LIST, applyCatalog, baseItem, isBuiltIn, isLive, marketMode, type ItemDef } from "./data/items";
 import { ACHIEVEMENTS, RANKS, rankProgress } from "./data/world";
 import { MONSTERS, applyMonsters, baseMonster, isBuiltInMonster, type Monster } from "./data/monsters";
+import { MAX_STEPS, QUEST_RANKS, checkChance, clampEffects, statLevelOf } from "./quest/rules";
 import type {
+  ActiveQuest,
   AiLook,
   Appearance,
   Attribute,
@@ -11,6 +13,10 @@ import type {
   Difficulty,
   FxKind,
   GameState,
+  QuestChoice,
+  QuestEffect,
+  QuestNotice,
+  QuestStep,
   Reward,
   Settings,
   ShopItem,
@@ -416,6 +422,13 @@ export type Action =
   | { type: "deleteItem"; id: string }
   /** undo edits to / deletion of a built-in item */
   | { type: "resetItem"; id: string }
+  | { type: "postNotices"; notices: Omit<QuestNotice, "id">[] }
+  | { type: "discardNotice"; id: string }
+  | { type: "takeQuest"; id: string }
+  | { type: "questStep"; narration: string; effects: QuestEffect[]; choices: QuestChoice[]; end?: "won" | "failed" }
+  | { type: "questPick"; index: number; roll: number }
+  | { type: "abandonQuest" }
+  | { type: "closeQuest" }
   | { type: "saveMonster"; monster: Monster }
   | { type: "deleteMonster"; id: string }
   | { type: "resetMonster"; id: string }
@@ -925,7 +938,72 @@ export function reducer(state: GameState, action: Action): GameState {
       break;
     }
 
+    case "postNotices": {
+      const top = Math.min(QUEST_RANKS.length - 1, c.rank + 1);
+      for (const n of action.notices) s.questBoard.push({ ...n, id: uid(), rank: Math.max(0, Math.min(top, Math.round(n.rank) || 0)) });
+      break;
+    }
+
+    case "discardNotice":
+      s.questBoard = s.questBoard.filter((n) => n.id !== action.id);
+      break;
+
+    case "takeQuest": {
+      const n = s.questBoard.find((x) => x.id === action.id);
+      if (!n || s.activeQuest?.status === "running" || n.rank > c.rank + 1) break;
+      const cost = QUEST_RANKS[n.rank].cost;
+      if (c.questPoints < cost) break;
+      c.questPoints -= cost;
+      s.questBoard = s.questBoard.filter((x) => x.id !== n.id);
+      s.activeQuest = { notice: n, steps: [], bonusGold: 0, bonusXp: 0, status: "running" };
+      log(s, "🧭", `Took the quest "${n.title}".`);
+      break;
+    }
+
+    case "questStep": {
+      const q = s.activeQuest;
+      if (!q || q.status !== "running") break;
+      const step: QuestStep = { narration: action.narration, effects: [], choices: action.choices, made: [] };
+      for (const e of clampEffects(s, q, action.effects)) {
+        applyQuestEffect(s, q, step, e);
+        step.effects.push(e);
+      }
+      q.steps.push(step);
+      const end = action.end ?? (q.steps.length >= MAX_STEPS ? "won" : undefined);
+      if (end) {
+        step.choices = [];
+        delete step.fight; // the story is over; a fight it named never happens
+        finishQuest(s, q, end);
+      }
+      break;
+    }
+
+    case "questPick": {
+      const q = s.activeQuest;
+      const step = q?.steps[q.steps.length - 1];
+      if (!q || q.status !== "running" || !step || step.picked !== undefined || (step.fight && !step.fight.result)) break;
+      const choice = step.choices[action.index];
+      if (!choice) break;
+      step.picked = action.index;
+      if (choice.check) {
+        const chance = checkChance(statLevelOf(s, choice.check.stat)?.level ?? 0, choice.check.difficulty);
+        step.roll = { stat: choice.check.stat, chance, roll: action.roll, passed: action.roll <= chance };
+      }
+      break;
+    }
+
+    case "abandonQuest":
+      if (s.activeQuest?.status === "running") log(s, "🏳️", `Abandoned the quest "${s.activeQuest.notice.title}".`);
+      s.activeQuest = null;
+      break;
+
+    case "closeQuest":
+      if (s.activeQuest?.status !== "running") s.activeQuest = null;
+      break;
+
     case "battleEnd": {
+      const fight = s.activeQuest?.status === "running" ? s.activeQuest.steps[s.activeQuest.steps.length - 1]?.fight : undefined;
+      if (fight && fight.monsterId === action.monsterId && !fight.result) fight.result = action.won ? "won" : action.fled ? "fled" : "lost";
       const m = MONSTERS[action.monsterId];
       if (!m) break;
       if (action.potionsUsed) addItem(s, "potion", -Math.min(action.potionsUsed, c.inventory.potion ?? 0));
@@ -962,6 +1040,89 @@ export function reducer(state: GameState, action: Action): GameState {
   }
   checkAchievements(s);
   return s;
+}
+
+// ---------------------------------------------------------------- quests
+
+const RARITY_PRICE: Record<ItemDef["rarity"], number> = { common: 20, uncommon: 50, rare: 120, epic: 300, legendary: 800 };
+
+/** Applies one already-clamped effect of a quest step. */
+function applyQuestEffect(s: GameState, q: ActiveQuest, step: QuestStep, e: QuestEffect) {
+  const c = s.character;
+  const none = { xp: 0, gold: 0, attrs: {}, skills: {}, qp: 0 };
+  switch (e.type) {
+    case "hp":
+      if (e.amount < 0) hurt(s, -e.amount); // clamped above 0, so never faints
+      else {
+        c.hp = Math.min(c.maxHp, c.hp + e.amount);
+        fx(s, `+${e.amount} HP`, "level");
+      }
+      break;
+    case "gold":
+      grant(s, { ...none, gold: e.amount }, 1);
+      q.bonusGold += e.amount;
+      break;
+    case "xp":
+      grant(s, { ...none, xp: e.amount }, 1);
+      q.bonusXp += e.amount;
+      break;
+    case "giveItem":
+      addItem(s, e.itemId, e.qty);
+      fx(s, `${ITEMS[e.itemId].icon} ${ITEMS[e.itemId].name}${e.qty > 1 ? ` ×${e.qty}` : ""}`, "item");
+      break;
+    case "createItem": {
+      const it = e.item;
+      const item: ItemDef = {
+        id: `q_${uid().slice(0, 8)}`, name: it.name, icon: it.emoji || "✨", kind: it.kind, rarity: it.rarity, price: RARITY_PRICE[it.rarity],
+        desc: it.desc, iconPrompt: it.iconPrompt, custom: true, fromQuest: true, market: "off",
+        ...(it.kind === "equip" && { slot: it.slot, stats: it.stats }),
+        ...(e.recipe && { recipe: { qty: 1, gold: e.recipe.gold, mats: e.recipe.mats } }),
+      };
+      s.customItems = [...(s.customItems ?? []), item];
+      applyCatalog(s.customItems, s.deletedItems);
+      step.made!.push({ kind: "item", id: item.id });
+      if (e.give) {
+        addItem(s, item.id);
+        fx(s, `${item.icon} Found: ${item.name}`, "item");
+      } else if (e.recipe) fx(s, `📜 Recipe: ${item.name}`, "item");
+      break;
+    }
+    case "fight": {
+      let id = e.monsterId;
+      if (e.newMonster) {
+        const m: Monster = { ...e.newMonster, emoji: e.newMonster.emoji || "👾", id: `qm_${uid().slice(0, 8)}`, custom: true, fromQuest: true };
+        s.customMonsters = [...(s.customMonsters ?? []), m];
+        applyMonsters(s.customMonsters, s.deletedMonsters);
+        step.made!.push({ kind: "monster", id: m.id });
+        id = m.id;
+      }
+      if (id) step.fight = { monsterId: id };
+      break;
+    }
+  }
+}
+
+function finishQuest(s: GameState, q: ActiveQuest, end: "won" | "failed") {
+  q.status = end;
+  const lines: string[] = [];
+  const gold = q.steps.flatMap((st) => st.effects).reduce((a, e) => a + (e.type === "gold" ? e.amount : 0), 0);
+  const xp = q.steps.flatMap((st) => st.effects).reduce((a, e) => a + (e.type === "xp" ? e.amount : 0), 0);
+  if (end === "won") {
+    const r = QUEST_RANKS[q.notice.rank];
+    const reward = effective(s, { xp: r.baseXp, gold: Math.round(r.baseGold * combatStats(s).goldBonus), attrs: {}, skills: {}, qp: 0 });
+    grant(s, reward, 1);
+    s.stats.questsCompleted++;
+    lines.push(`+${reward.xp + xp} XP`, `+${reward.gold + gold} gold`);
+  } else if (gold || xp) lines.push(`+${xp} XP`, `+${gold} gold`);
+  for (const st of q.steps) {
+    for (const e of st.effects) if (e.type === "giveItem" && ITEMS[e.itemId]) lines.push(`${ITEMS[e.itemId].icon} ${ITEMS[e.itemId].name}${e.qty > 1 ? ` ×${e.qty}` : ""}`);
+    for (const m of st.made ?? []) {
+      const it = m.kind === "item" ? ITEMS[m.id] : undefined;
+      if (it) lines.push(`${it.icon} ${it.name}${it.recipe && !st.effects.some((e) => e.type === "createItem" && e.give && e.item.name === it.name) ? " (recipe)" : ""}`);
+    }
+  }
+  log(s, end === "won" ? "🏆" : "💔", `${end === "won" ? "Completed" : "Failed"} the quest "${q.notice.title}".`);
+  s.popups.push({ kind: "loot", title: `${end === "won" ? "🏆 Quest complete" : "💔 Quest failed"}: ${q.notice.title}`, lines: lines.length ? lines : ["Nothing gained this time."] });
 }
 
 // ---------------------------------------------------------------- factories

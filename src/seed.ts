@@ -105,6 +105,8 @@ export function makeInitialState(): GameState {
       byDay: {},
     },
     achievements: {},
+    questBoard: [],
+    activeQuest: null,
     fx: [],
     popups: [],
   };

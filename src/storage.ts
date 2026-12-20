@@ -78,6 +78,8 @@ export function normalize(raw: unknown): GameState {
     deletedItems: Array.isArray(r.deletedItems) ? r.deletedItems : [],
     customMonsters: Array.isArray(r.customMonsters) ? r.customMonsters : [],
     deletedMonsters: Array.isArray(r.deletedMonsters) ? r.deletedMonsters : [],
+    questBoard: Array.isArray(r.questBoard) ? r.questBoard : [],
+    activeQuest: r.activeQuest ?? null,
     todoSections: Array.isArray(r.todoSections) ? r.todoSections : [],
     looseCollapsed: r.looseCollapsed === true,
     fx: [],

@@ -360,6 +360,10 @@ export interface GameState {
   customMonsters?: Monster[];
   /** built-in monster ids the player deleted */
   deletedMonsters?: string[];
+  /** notices on the Battle page's quest board */
+  questBoard: QuestNotice[];
+  /** the quest being played (or just finished, until closed) */
+  activeQuest: ActiveQuest | null;
   /** headings on the To-Dos page, in display order */
   todoSections?: TodoSection[];
   /** the "No section" group on the To-Dos page is folded */
