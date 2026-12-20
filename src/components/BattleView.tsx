@@ -363,7 +363,7 @@ function QuestScreen() {
           {q.status !== "running" && (
             <div className={`quest-end ${q.status}`}>
               <h2>{q.status === "won" ? "🏆 Quest complete!" : "💔 Quest failed"}</h2>
-              <button className="btn primary" onClick={() => dispatch({ type: "closeQuest" })}>
+              <button className="btn primary" disabled={!!last?.invite && !last.invite.answer} onClick={() => dispatch({ type: "closeQuest" })}>
                 Back to the board
               </button>
             </div>
@@ -413,7 +413,7 @@ function StepView({ step, current, onPick, onWrite, drawButtons }: { step: Quest
           {step.made?.map((m) => <MadeChip key={m.id} kind={m.kind} id={m.id} step={step} drawButton={drawButtons} />)}
         </div>
       )}
-      {step.invite && <InviteCard invite={step.invite} open={running} />}
+      {step.invite && <InviteCard invite={step.invite} open={current} />}
       {step.fight?.result && <p className="hint">⚔️ Fight: {step.fight.result === "won" ? "you won" : step.fight.result === "fled" ? "you got away" : "you lost"}.</p>}
       {step.choices.length > 0 && (
         <div className="quest-choices">

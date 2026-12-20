@@ -767,7 +767,8 @@ export function reducer(state: GameState, action: Action): GameState {
       }
       applyCatalog(s.customItems, s.deletedItems);
       delete c.inventory[id];
-      for (const slot of Object.keys(c.equipment) as Slot[]) if (c.equipment[slot] === id) delete c.equipment[slot];
+      for (const eq of [c.equipment, ...s.companions.map((x) => x.equipment)])
+        for (const slot of Object.keys(eq) as Slot[]) if (eq[slot] === id) delete eq[slot];
       break;
     }
 
@@ -1019,7 +1020,8 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case "answerInvite": {
       const q = s.activeQuest;
-      const inv = q?.status === "running" ? q.steps[q.steps.length - 1]?.invite : undefined;
+      // also after the quest ended: "she asks to come along" is a natural last step
+      const inv = q?.steps[q.steps.length - 1]?.invite;
       if (!inv || inv.answer) break;
       inv.answer = action.accept ? "accepted" : "declined";
       if (!action.accept) break;

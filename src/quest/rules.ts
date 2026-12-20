@@ -149,7 +149,8 @@ export function clampEffects(s: GameState, q: ActiveQuest, effects: QuestEffect[
       }
     }
   }
-  return out;
+  // an invite next to a fight would be skipped by the fight flow and lost
+  return fought ? out.filter((e) => e.type !== "recruit") : out;
 }
 
 function clampMonster(m: NewMonsterSpec, rank: number): NewMonsterSpec {

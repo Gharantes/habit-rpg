@@ -630,3 +630,24 @@ console.log("✓ all game-logic checks passed");
   assert.ok(r.base.top.length > 0, "a base outfit is filled in");
   console.log("✓ companion picture prompt");
 }
+
+// ---- Review fixes: invite with a fight is dropped; invite on the final step can still be answered; deleting an item strips companions.
+{
+  const base = structuredClone(quiet(s));
+  base.companions = [];
+  base.activeQuest = { notice: { id: "n", title: "T", rank: 0, summary: "s", hook: "h" }, steps: [], bonusGold: 0, bonusXp: 0, status: "running" };
+  const rec: QuestEffect = { type: "recruit", recruit: { name: "Mira", personality: "p", looks: "l" } };
+  const fx2 = clampEffects(base, base.activeQuest!, [rec, { type: "fight", monsterId: "rat" }]);
+  assert.ok(!fx2.some((e) => e.type === "recruit"), "no invite in a fight step");
+
+  let g = reducer(base, { type: "questStep", narration: "She asks to come along.", effects: [rec], choices: [], end: "won" });
+  assert.equal(g.activeQuest!.status, "won");
+  g = reducer(g, { type: "answerInvite", accept: true });
+  assert.equal(g.companions.length, 1, "final-step invite can be accepted");
+
+  const torso = Object.values(ITEMS).find((i) => i.slot === "torso")!;
+  g.companions[0].equipment = { torso: torso.id };
+  g = reducer(g, { type: "deleteItem", id: torso.id });
+  assert.equal(g.companions[0].equipment.torso, undefined, "deleted item leaves companion gear");
+  console.log("✓ companion review fixes");
+}
