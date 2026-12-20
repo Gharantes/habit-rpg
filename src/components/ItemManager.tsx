@@ -595,7 +595,7 @@ function IconPicker({ it, patch, onClose }: { it: ItemDef; patch: (p: Partial<It
           <input autoFocus value={it.icon} maxLength={4} onChange={(e) => patch({ icon: e.target.value, img: undefined })} style={{ width: 70, textAlign: "center", fontSize: 24 }} />
         </div>
       )}
-      {tab === "ai" && <AiDraw it={it} patch={patch} />}
+      {tab === "ai" && <AiDraw it={it} patch={patch} onClose={onClose} />}
       {err && <p className="hint warn">{err}</p>}
     </Modal>
   );
@@ -620,7 +620,7 @@ function IconPanel({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) =>
   );
 }
 
-function AiDraw({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void }) {
+function AiDraw({ it, patch, onClose }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; onClose: () => void }) {
   const { state } = useGame();
   const cfg = aiSettings(state);
   const comfy = useComfy(cfg.comfyUrl);
@@ -631,6 +631,9 @@ function AiDraw({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) => vo
   const [step, setStep] = useState<"" | "claude" | "draw">("");
   const [err, setErr] = useState("");
   const [helping, setHelping] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+  const current = useAiImage(it.img);
+  const fresh = useAiImage(result);
   const ckpt = model || comfy.models.find((m) => familyOf(m) === "sd15") || comfy.models[0] || "";
   const busy = step !== "" || (!!job && !job.done && !job.error);
   const what = it.kind === "equip" ? (it.slot ?? "torso") : it.kind;
@@ -660,11 +663,12 @@ function AiDraw({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) => vo
     setPositive(iconPositive(state, ckpt, tags));
   };
 
+  // the new picture waits here until Save; Retry/Discard leave it in the Gallery
   const draw = async () => {
     setErr("");
     setStep("draw");
     try {
-      patch({ img: await generateIcon(state, ckpt, positive) });
+      setResult(await generateIcon(state, ckpt, positive));
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -674,6 +678,16 @@ function AiDraw({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) => vo
 
   return (
     <div className="col-list">
+      <div className="redraw-pics">
+        <figure style={{ minHeight: 160 }}>
+          <figcaption>Current</figcaption>
+          {current ? <img src={current} alt="Current icon" /> : it.sprite ? <ItemIcon id={it.id} size={96} /> : <span style={{ fontSize: 64 }}>{it.icon || "—"}</span>}
+        </figure>
+        <figure style={{ minHeight: 160 }}>
+          <figcaption>New</figcaption>
+          {fresh ? <img src={fresh} alt="New icon" /> : <span className="hint">{step === "draw" ? "Drawing…" : "Press Draw"}</span>}
+        </figure>
+      </div>
       <div className="field" style={{ width: "100%" }}>
         <label>
           Describe it{" "}
@@ -708,13 +722,23 @@ function AiDraw({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) => vo
         </div>
       ) : null}
       {positive ? (
-        <button className="btn primary" style={{ width: "100%" }} disabled={busy || !comfy.alive || !positive.trim()} onClick={draw}>
-          {step === "draw" ? "Drawing…" : it.img ? "🎲 Draw again" : "🎨 Draw"}
+        <button className={`btn ${result ? "" : "primary"}`} style={{ width: "100%" }} disabled={busy || !comfy.alive || !positive.trim()} onClick={draw} title={result ? "Draw again with a new seed; the last one stays in your Gallery" : ""}>
+          {step === "draw" ? "Drawing…" : result ? "🎲 Retry" : "🎨 Draw"}
         </button>
       ) : (
         <button className="btn primary" style={{ width: "100%" }} disabled={busy || !desc.trim() || !ckpt} onClick={writePrompt}>
           {step === "claude" ? "Claude is writing the prompt…" : "✍️ Write the prompt"}
         </button>
+      )}
+      {result && (
+        <div className="row gap">
+          <button className="btn ghost grow" disabled={busy} onClick={onClose} title="The picture stays in your Gallery">
+            Discard
+          </button>
+          <button className="btn primary grow" disabled={busy} onClick={() => (patch({ img: result }), onClose())}>
+            Save
+          </button>
+        </div>
       )}
       <JobBar job={job} kind="icon" />
       {err && <p className="hint warn">{err}</p>}
