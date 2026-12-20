@@ -9,18 +9,19 @@ import type { Daily, GameState, Todo } from "../src/types";
 
 const quiet = (s: GameState) => ({ ...s, popups: [], fx: [] });
 let s = makeInitialState();
+const START_QP = s.character.questPoints;
 s = reducer(s, { type: "cron", now: Date.now() });
 const today = gameToday(s.settings);
 const yesterday = addDays(today, -1);
 assert.equal(s.lastCron, today);
 
-// ---- Daily: rewards incl. skill XP, energy, first achievement; undo refunds.
+// ---- Daily: rewards incl. skill XP, quest points, first achievement; undo refunds.
 const workout = s.tasks.find((t) => t.title === "Workout")!;
 s = reducer(s, { type: "toggleDaily", id: workout.id });
 assert.equal(s.character.xp, 20);
 assert.equal(s.character.attrs.str, 2);
 assert.equal(s.character.skillXp.fitness, 20);
-assert.equal(s.character.energy, 6);
+assert.equal(s.character.questPoints, START_QP + 1);
 assert.ok(s.achievements.first_step, "first task achievement");
 assert.equal(s.character.gold, 4 + 10);
 s = reducer(s, { type: "toggleDaily", id: workout.id });
@@ -28,8 +29,28 @@ assert.equal(s.character.xp, 0);
 assert.equal(s.character.attrs.str, 0);
 assert.equal(s.character.skillXp.fitness, 0);
 assert.equal(s.character.gold, 10, "task gold refunded, achievement gold kept");
+assert.equal(s.character.questPoints, START_QP, "undo takes QP back");
 s = reducer(s, { type: "toggleDaily", id: workout.id });
-assert.equal(s.character.energy, 6, "re-checking doesn't farm energy");
+assert.equal(s.character.questPoints, START_QP + 1, "re-check grants again (no first-of-day rule)");
+
+// ---- Quest points: per-task amount, habit taps, scroll with no cap.
+{
+  let q = quiet(s);
+  const w = q.tasks.find((t) => t.title.startsWith("Drink"))!;
+  const qp0 = q.character.questPoints;
+  q = reducer(q, { type: "dailyStep", id: w.id, delta: 1 });
+  assert.equal(q.character.questPoints, qp0 + w.reward.qp, "habit tap grants qp");
+  q = reducer(q, { type: "dailyStep", id: w.id, delta: -1 });
+  assert.equal(q.character.questPoints, qp0, "habit undo removes qp");
+  const tq = q.tasks.find((t) => t.kind === "todo")!;
+  q = reducer(q, { type: "saveTask", task: { ...tq, reward: { ...tq.reward, qp: 3 } } });
+  q = reducer(q, { type: "toggleTodo", id: tq.id });
+  assert.equal(q.character.questPoints, qp0 + 3, "custom qp reward");
+  q.character.questPoints = 50;
+  q.character.inventory.tonic = 1;
+  q = reducer(q, { type: "useItem", itemId: "tonic" });
+  assert.equal(q.character.questPoints, 53, "quest scroll, no cap");
+}
 
 // ---- Habits: level up grants stat points.
 const water = s.tasks.find((t) => t.title.startsWith("Drink"))!;
@@ -118,12 +139,12 @@ let f = reducer(quiet(s), { type: "startBoss", bossId: "hydra" });
 const w0 = f.tasks.find((t) => t.id === water.id) as Daily;
 f = reducer(f, { type: "saveTask", task: { ...w0, counts: {}, progressOn: null, progress: 0, lootOn: null } });
 f = reducer(f, { type: "dailyStep", id: water.id, delta: 1 });
-const e1 = f.character.energy, h1 = f.boss!.hp;
+const e1 = f.character.questPoints, h1 = f.boss!.hp;
 for (let i = 0; i < 3; i++) {
   f = reducer(f, { type: "dailyStep", id: water.id, delta: -1 });
   f = reducer(f, { type: "dailyStep", id: water.id, delta: 1 });
 }
-assert.equal(f.character.energy, e1, "click/undo can't farm energy");
+assert.equal(f.character.questPoints, e1, "click/undo nets zero qp");
 assert.equal(f.boss!.hp, h1, "click/undo can't farm boss damage");
 assert.equal(b.stats.bossesDefeated, 1);
 assert.ok(b.achievements.boss1);
@@ -177,6 +198,9 @@ const v1 = { version: 1, character: { name: "Old", level: 4, xp: 3, hp: 20, maxH
 const m = normalize(v1);
 assert.equal(m.character.level, 4);
 assert.equal(m.character.rank, 0);
+assert.equal(m.tasks[0].reward.qp, 1, "old tasks get 1 qp");
+assert.equal(normalize({ ...v1, character: { ...v1.character, energy: 7 } }).character.questPoints, 7, "energy migrates to qp");
+assert.equal("energy" in m.character, false);
 assert.deepEqual(m.tasks[0].reward.skills, {});
 assert.equal((m.tasks[0] as Daily).target, 1);
 const m2 = reducer(m, { type: "cron", now: Date.now() });

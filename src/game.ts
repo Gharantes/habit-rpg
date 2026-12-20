@@ -72,7 +72,7 @@ export function presetReward(
   const k: Record<string, number> = {};
   for (const [id, v] of Object.entries(attrs)) if (v > 0) a[id] = p.attr;
   for (const [id, v] of Object.entries(skills)) if (v > 0) k[id] = p.skill;
-  return { xp: p.xp, gold: p.gold, attrs: a, skills: k };
+  return { xp: p.xp, gold: p.gold, attrs: a, skills: k, qp: 1 };
 }
 
 // ---------------------------------------------------------------- dates
@@ -169,6 +169,7 @@ export function effective(s: GameState, r: Reward, extra = 1): Reward {
   return {
     xp: Math.round(r.xp * extra * m.xp),
     gold: Math.round(r.gold * extra * m.gold),
+    qp: r.qp ?? 0,
     attrs: { ...r.attrs },
     skills: { ...r.skills },
   };
@@ -187,6 +188,10 @@ function grant(s: GameState, r: Reward, sign: 1 | -1) {
   d.gold = Math.max(0, d.gold + sign * r.gold);
   if (r.xp) fx(s, `${plus}${r.xp} XP`, "xp");
   if (r.gold) fx(s, `${plus}${r.gold} gold`, "gold");
+  if (r.qp) {
+    c.questPoints = Math.max(0, c.questPoints + sign * r.qp);
+    fx(s, `${plus}${r.qp} 🧭`, "info");
+  }
 
   for (const [id, n] of Object.entries(r.attrs)) {
     const a = attrById(s, id);
@@ -217,10 +222,9 @@ function grant(s: GameState, r: Reward, sign: 1 | -1) {
     c.xp -= xpToNext(c.level);
     c.level++;
     c.hp = c.maxHp;
-    c.energy = Math.max(c.energy, c.maxEnergy);
     c.statPoints += 3;
     fx(s, `Level up! You are now level ${c.level}`, "level");
-    log(s, "⭐", `Reached level ${c.level}. Health & energy restored, +3 stat points.`);
+    log(s, "⭐", `Reached level ${c.level}. Health restored, +3 stat points.`);
     s.popups.push({ kind: "levelUp", level: c.level });
   }
   while (c.xp < 0 && c.level > 1) {
@@ -252,13 +256,6 @@ function addItem(s: GameState, id: string, n = 1) {
   const inv = s.character.inventory;
   inv[id] = (inv[id] ?? 0) + n;
   if (inv[id] <= 0) delete inv[id];
-}
-
-function gainEnergy(s: GameState, n: number) {
-  const c = s.character;
-  if (c.energy >= c.maxEnergy) return;
-  c.energy = Math.min(c.maxEnergy, c.energy + n);
-  fx(s, `+${n} energy`, "info");
 }
 
 /** Chance of a crafting material when a task is completed. */
@@ -322,7 +319,7 @@ function damageBoss(s: GameState, amount: number) {
   if (s.boss.hp > 0) return;
   s.stats.bossesDefeated++;
   const g = Math.round(boss.gold * combatStats(s).goldBonus);
-  grant(s, { xp: boss.xp, gold: g, attrs: {}, skills: {} }, 1);
+  grant(s, { xp: boss.xp, gold: g, attrs: {}, skills: {}, qp: 0 }, 1);
   const bossLoot = boss.loot.filter(isLive);
   for (const id of bossLoot) addItem(s, id);
   log(s, "🏆", `Defeated ${boss.name}!`);
@@ -467,15 +464,13 @@ export type Action =
   | { type: "craft"; itemId: string }
   | { type: "startBoss"; bossId: string }
   | { type: "abandonBoss" }
-  | { type: "battleStart" }
   | { type: "battleEnd"; monsterId: string; won: boolean; fled?: boolean; potionsUsed: number }
   | { type: "dismissFx"; id: string }
   | { type: "dismissPopup" }
   | { type: "replace"; state: GameState };
 
-/** Completing a daily/to-do for the first time today: energy, loot, boss damage. */
+/** Completing a daily/to-do for the first time today: loot, boss damage. */
 function completionBonus(s: GameState, t: Task, reward: Reward) {
-  gainEnergy(s, 1);
   maybeDrop(s, t.difficulty);
   damageBoss(s, bossHit(s, reward));
 }
@@ -527,11 +522,10 @@ export function reducer(state: GameState, action: Action): GameState {
           day(s).ups++;
           const r = effective(s, t.reward);
           grant(s, r, 1);
-          // progress = today's highest count, so click/undo/click can't farm energy or boss damage
+          // progress = today's highest count, so click/undo/click can't farm boss damage
           if (t.progressOn !== today) t.progress = 0;
           t.progressOn = today;
           if (n + 1 > t.progress) {
-            if (t.progress === 0) gainEnergy(s, 1);
             damageBoss(s, bossHit(s, r, 0.5));
             t.progress = n + 1;
           }
@@ -842,7 +836,7 @@ export function reducer(state: GameState, action: Action): GameState {
       const a = attrById(s, action.attrId);
       if (!a || c.statPoints <= 0) break;
       c.statPoints--;
-      grant(s, { xp: 0, gold: 0, attrs: { [a.id]: 5 }, skills: {} }, 1);
+      grant(s, { xp: 0, gold: 0, attrs: { [a.id]: 5 }, skills: {}, qp: 0 }, 1);
       break;
     }
 
@@ -888,13 +882,9 @@ export function reducer(state: GameState, action: Action): GameState {
         c.hp = Math.min(c.maxHp, c.hp + e.heal);
         fx(s, `+${e.heal} HP`, "level");
       }
-      if (e.energy) {
-        if (c.energy >= c.maxEnergy) {
-          fx(s, "Energy already full", "info");
-          break;
-        }
-        c.energy = Math.min(c.maxEnergy, c.energy + e.energy);
-        fx(s, `+${e.energy} energy`, "info");
+      if (e.qp) {
+        c.questPoints += e.qp;
+        fx(s, `+${e.qp} 🧭 Quest Points`, "info");
       }
       if (e.boost) {
         const now = Date.now();
@@ -963,10 +953,6 @@ export function reducer(state: GameState, action: Action): GameState {
       s.boss = null;
       break;
 
-    case "battleStart":
-      if (c.energy > 0) c.energy--;
-      break;
-
     case "battleEnd": {
       const m = MONSTERS[action.monsterId];
       if (!m) break;
@@ -974,7 +960,7 @@ export function reducer(state: GameState, action: Action): GameState {
       if (action.won) {
         s.stats.battlesWon++;
         const gold = Math.round(m.gold * combatStats(s).goldBonus);
-        const r = effective(s, { xp: m.xp, gold, attrs: {}, skills: {} });
+        const r = effective(s, { xp: m.xp, gold, attrs: {}, skills: {}, qp: 0 });
         grant(s, r, 1);
         const loot: string[] = [];
         for (const [id, chance] of m.drops) {

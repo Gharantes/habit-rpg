@@ -27,6 +27,8 @@ export interface Reward {
   attrs: Record<string, number>;
   /** skill id -> skill XP */
   skills: Record<string, number>;
+  /** quest points, spent to take quests on the Battle page */
+  qp: number;
 }
 
 export interface ChecklistItem {
@@ -146,8 +148,8 @@ export interface Character {
   hp: number;
   maxHp: number;
   gold: number;
-  energy: number;
-  maxEnergy: number;
+  /** spent to take quests; no cap */
+  questPoints: number;
   /** attribute id -> total points */
   attrs: Record<string, number>;
   /** skill id -> total skill XP */

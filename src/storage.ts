@@ -82,6 +82,10 @@ export function normalize(raw: unknown): GameState {
     popups: [],
   };
   applyCatalog(s.customItems, s.deletedItems);
+  const legacy = rc as { energy?: number; maxEnergy?: number };
+  s.character.questPoints = rc.questPoints ?? legacy.energy ?? d.character.questPoints;
+  delete (s.character as typeof legacy).energy;
+  delete (s.character as typeof legacy).maxEnergy;
   s.character.attrs = { ...(rc.attrs ?? {}) };
   s.character.skillXp = { ...(rc.skillXp ?? {}) };
   for (const a of s.attributes) s.character.attrs[a.id] ??= 0;
@@ -91,6 +95,7 @@ export function normalize(raw: unknown): GameState {
     t.reward = {
       xp: t.reward?.xp ?? 0,
       gold: t.reward?.gold ?? 0,
+      qp: t.reward?.qp ?? 1,
       attrs: { ...(t.reward?.attrs ?? {}) },
       skills: { ...(t.reward?.skills ?? {}) },
     };

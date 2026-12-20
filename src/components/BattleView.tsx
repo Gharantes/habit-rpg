@@ -142,8 +142,6 @@ export function BattleView() {
   if (fighting) return <Arena monster={fighting} onExit={() => setFighting(null)} />;
 
   const fight = (m: Monster) => {
-    if (c.energy <= 0) return;
-    dispatch({ type: "battleStart" });
     setFighting(m);
   };
 
@@ -154,12 +152,10 @@ export function BattleView() {
           <h3 className="card-title grow" style={{ margin: 0 }}>
             🗺️ Hunting Grounds
           </h3>
-          <span className="energy-pill">
-            ⚡ {c.energy}/{c.maxEnergy} energy
-          </span>
+          <span className="energy-pill">🧭 {c.questPoints} Quest Points</span>
         </div>
         <p className="hint">
-          Each battle costs 1 energy. You earn energy by finishing dailies and to-dos and with the first tap of each good habit every day.
+          Quests are coming to this page.
           Your gear and attributes decide the fight. {(c.inventory.potion ?? 0) > 0 && `You carry ${c.inventory.potion} ${ITEMS.potion.name}(s).`}
         </p>
         <div className="zones">
@@ -173,7 +169,7 @@ export function BattleView() {
                 </div>
                 <div className="monsters">
                   {z.monsters.map((m) => (
-                    <button key={m.id} className="monster-card" disabled={locked || c.energy <= 0} onClick={() => fight(m)}>
+                    <button key={m.id} className="monster-card" disabled={locked} onClick={() => fight(m)}>
                       <span className="monster-emoji small">{m.emoji}</span>
                       <b>{m.name}</b>
                       <small className="muted">

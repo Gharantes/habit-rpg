@@ -215,7 +215,7 @@ export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolea
 
   const applyDifficulty = (d: Difficulty) =>
     setT((cur) => {
-      const next = { ...cur, difficulty: d, reward: presetReward(d, cur.reward.attrs, cur.reward.skills) } as Task;
+      const next = { ...cur, difficulty: d, reward: { ...presetReward(d, cur.reward.attrs, cur.reward.skills), qp: cur.reward.qp } } as Task;
       if (next.kind !== "todo") next.hpPenalty = DIFFICULTIES[d].hp;
       return next;
     });
@@ -367,6 +367,10 @@ export function TaskEditor({ task, isNew, onClose }: { task: Task; isNew: boolea
               <div className="reward-row">
                 <span className="reward-label gold">💰 Gold</span>
                 <Num value={t.reward.gold} onChange={(gold) => patch({ reward: { ...t.reward, gold } })} />
+              </div>
+              <div className="reward-row">
+                <span className="reward-label qp">🧭 Quest Points</span>
+                <Num value={t.reward.qp} onChange={(qp) => patch({ reward: { ...t.reward, qp } })} />
               </div>
               <h3 className="panel-title">Attribute points</h3>
               {state.attributes.map((a) => {

@@ -25,7 +25,7 @@ export interface ItemDef {
   sprite?: { piece: string; color?: string };
   /** what attack animation this weapon uses */
   anim?: "slash" | "thrust" | "spellcast";
-  effect?: { heal?: number; energy?: number; boost?: { kind: "xp" | "gold"; mult: number; minutes: number } };
+  effect?: { heal?: number; qp?: number; boost?: { kind: "xp" | "gold"; mult: number; minutes: number } };
   /** minimum rank index for the item to appear in the market */
   minRank?: number;
   /** how it looks when worn, as image-prompt tags (AI hero) */
@@ -105,7 +105,7 @@ const list: ItemDef[] = [
   // ---------------------------------------------------------------- consumables
   { id: "potion", name: "Health Potion", icon: "🧪", kind: "consumable", rarity: "common", price: 25, desc: "Restores 20 HP.", effect: { heal: 20 } },
   { id: "bigpotion", name: "Greater Health Potion", icon: "🍷", kind: "consumable", rarity: "uncommon", price: 60, desc: "Restores 50 HP.", effect: { heal: 50 }, minRank: 1 },
-  { id: "tonic", name: "Energy Tonic", icon: "🥤", kind: "consumable", rarity: "common", price: 40, desc: "Restores 3 energy for battles.", effect: { energy: 3 } },
+  { id: "tonic", name: "Quest Scroll", icon: "📜", kind: "consumable", rarity: "common", price: 40, desc: "Grants 3 Quest Points.", effect: { qp: 3 } },
   { id: "scroll", name: "Scholar's Draught", icon: "📜", kind: "consumable", rarity: "uncommon", price: 90, desc: "+50% XP for 1 hour.", effect: { boost: { kind: "xp", mult: 1.5, minutes: 60 } } },
   { id: "luckycoin", name: "Lucky Coin", icon: "🍀", kind: "consumable", rarity: "uncommon", price: 90, desc: "+50% gold for 1 hour.", effect: { boost: { kind: "gold", mult: 1.5, minutes: 60 } } },
   { id: "elixir", name: "Elixir of Ambition", icon: "⚗️", kind: "consumable", rarity: "rare", price: 220, desc: "+100% XP for 2 hours.", effect: { boost: { kind: "xp", mult: 2, minutes: 120 } }, minRank: 2 },

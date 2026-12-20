@@ -28,7 +28,7 @@ export function PopupLayer() {
     icon = "⭐";
     head = "LEVEL UP";
     title = `Level ${p.level}`;
-    lines = ["Health & energy restored", "+3 stat points to spend"];
+    lines = ["Health restored", "+3 stat points to spend"];
   } else {
     icon = "🎁";
     head = "REWARD";

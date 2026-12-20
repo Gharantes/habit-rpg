@@ -84,6 +84,8 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; backg
 .bar-num { font-variant-numeric: tabular-nums; color: var(--fg); }
 .bar-track { height: 10px; background: #2d2d2d; border-radius: 999px; overflow: hidden; }
 .bar-track.thin { height: 6px; }
+.qp-stat .bar-head { margin-bottom: 0; }
+.qp-num { font-size: 20px; font-weight: 700; line-height: 1; color: var(--energy); font-variant-numeric: tabular-nums; }
 .bar-fill { height: 100%; border-radius: inherit; transition: width 0.45s cubic-bezier(.2,.8,.2,1); }
 .hero-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding-bottom: 4px; }
 .gold-pill { background: #2e2817; border: 1px solid #5c4b1c; color: var(--gold); padding: 4px 12px; border-radius: 999px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -255,6 +257,7 @@ input[type="color"] { width: 34px; height: 30px; padding: 0; border: 1px solid #
 .reward-row.dim input { opacity: 0.5; }
 .reward-label.xp { color: var(--xp); }
 .reward-label.gold { color: var(--gold); }
+.reward-label.qp { color: var(--energy); }
 .reward-label.hp { color: var(--hp); }
 .attr-toggle { background: none; border: none; cursor: pointer; padding: 2px 0; text-align: left; }
 .attr-toggle:hover { text-decoration: underline; }

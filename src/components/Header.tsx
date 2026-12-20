@@ -57,7 +57,12 @@ export function HeroInfo() {
       <div className="bars three">
         <Bar icon="❤️" label="Health" value={c.hp} max={c.maxHp} color="var(--hp)" />
         <Bar icon="⭐" label="Experience" value={c.xp} max={xpToNext(c.level)} color="var(--xp)" />
-        <Bar icon="⚡" label="Energy" value={c.energy} max={c.maxEnergy} color="var(--energy)" />
+        <div className="bar qp-stat">
+          <div className="bar-head">
+            <span>🧭 Quest Points</span>
+          </div>
+          <span className="qp-num">{c.questPoints}</span>
+        </div>
       </div>
     </>
   );

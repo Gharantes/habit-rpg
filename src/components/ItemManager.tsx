@@ -449,8 +449,8 @@ function EffectEditor({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>)
           <input type="number" className="num" min={0} value={e.heal ?? 0} onChange={(x) => set({ heal: int(x.target.value) })} />
         </label>
         <label className="im-stat">
-          <span>Energy</span>
-          <input type="number" className="num" min={0} value={e.energy ?? 0} onChange={(x) => set({ energy: int(x.target.value) })} />
+          <span>Quest Points</span>
+          <input type="number" className="num" min={0} value={e.qp ?? 0} onChange={(x) => set({ qp: int(x.target.value) })} />
         </label>
         <label className="im-stat">
           <span>Boost</span>
