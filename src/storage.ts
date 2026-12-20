@@ -96,6 +96,7 @@ export function normalize(raw: unknown): GameState {
   delete (s.character as typeof legacy).energy;
   delete (s.character as typeof legacy).maxEnergy;
   migrateSkills(s);
+  migrateQuestStyle(s);
   s.character.attrs = { ...(rc.attrs ?? {}) };
   s.character.skillXp = { ...(rc.skillXp ?? {}) };
   for (const a of s.attributes) s.character.attrs[a.id] ??= 0;
@@ -131,6 +132,18 @@ export function normalize(raw: unknown): GameState {
     }
   }
   return s;
+}
+
+/** Quest style defaults before 2026-12-20; saves store the whole AI config, so they kept these. */
+const OLD_QUEST_TONE = "a light-hearted isekai adventurers' guild: warm, a little funny, never grim or gory. No NSFW content.";
+const OLD_NOTICE_PROMPT = `You write quest notices for the guild board of a habit-tracker RPG, in the style of {style}
+Write 3 varied notices (different kinds of jobs: hunting, investigating, escorting, retrieving, odd requests). Ranks go from F (easy errands) to S (legendary). Use ranks from F up to {maxRank}, mostly around the hero's own rank.`;
+
+/** Drops unedited old quest-style defaults so the current ones apply; the player's own edits stay. */
+export function migrateQuestStyle(s: GameState): void {
+  const ai = s.settings.ai;
+  if (ai?.questTone === OLD_QUEST_TONE) delete (ai as Partial<typeof ai>).questTone;
+  if (ai?.questNoticePrompt === OLD_NOTICE_PROMPT) delete (ai as Partial<typeof ai>).questNoticePrompt;
 }
 
 /** Old default skill (id + original name) → its RPG replacement in DEFAULT_SKILLS. */

@@ -5,7 +5,7 @@ import { rankProgress } from "../src/data/world";
 import { MONSTERS, MONSTER_LIST } from "../src/data/monsters";
 import { ITEMS, craftable } from "../src/data/items";
 import { questContext } from "../src/ai/quest";
-import { drawCreation } from "../src/ai/jobs";
+import { DEFAULT_AI, aiSettings, drawCreation } from "../src/ai/jobs";
 import { addDays, attrLevel, combatStats, cron, gameToday, isDueOn, multipliers, reducer, skillLevel, xpToNext } from "../src/game";
 import { makeInitialState } from "../src/seed";
 import { normalize, serialize } from "../src/storage";
@@ -495,4 +495,13 @@ console.log("✓ all game-logic checks passed");
   assert.equal(m.character.skillXp.fitness, 30);
   m.skills = m.skills.filter((k) => k.name !== "Survival");
   assert.ok(!normalize(JSON.parse(serialize(m))).skills.some((k) => k.name === "Survival"), "deleted new skill stays deleted");
+}
+
+// old default quest tone in a save gives way to the new default; edited tones stay
+{
+  const old = JSON.parse(serialize(quiet(makeInitialState())));
+  old.settings.ai = { questTone: "a light-hearted isekai adventurers' guild: warm, a little funny, never grim or gory. No NSFW content." };
+  assert.equal(aiSettings(normalize(old)).questTone, DEFAULT_AI.questTone);
+  old.settings.ai = { questTone: "my own tone" };
+  assert.equal(aiSettings(normalize(old)).questTone, "my own tone");
 }

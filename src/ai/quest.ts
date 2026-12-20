@@ -73,7 +73,7 @@ const Notices = z.object({
   notices: z.array(z.object({
     title: z.string().describe("short notice title, like on a guild board"),
     rank: z.enum(LETTERS).describe("quest rank letter"),
-    summary: z.string().describe("1-2 sentences pinned on the board: the job and the client"),
+    summary: z.string().describe("2-3 plain sentences pinned on the board: the problem and the client"),
     hook: z.string().describe("the situation the quest opens with, for whoever runs it (2-3 sentences)"),
   })).describe("exactly 3 notices"),
 });

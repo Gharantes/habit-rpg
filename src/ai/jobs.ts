@@ -17,9 +17,10 @@ export const DEFAULT_AI: AiSettings = {
   claudeKey: "",
   claudeModel: "claude-opus-5-5",
   style: "anime, cartoon style, clean lineart, flat colors",
-  questTone: "a light-hearted isekai adventurers' guild: warm, a little funny, never grim or gory. No NSFW content.",
+  questTone: "grounded low fantasy: a believable, lived-in world with real stakes and a bit of an edge. Serious, plain-spoken narration. No jokes, puns, whimsy or cute names. Danger is real but never gory. No NSFW content.",
   questNoticePrompt: `You write quest notices for the guild board of a habit-tracker RPG, in the style of {style}
-Write 3 varied notices (different kinds of jobs: hunting, investigating, escorting, retrieving, odd requests). Ranks go from F (easy errands) to S (legendary). Use ranks from F up to {maxRank}, mostly around the hero's own rank.`,
+Write 3 varied notices (different kinds of jobs: hunting, investigating, escorting, retrieving, odd requests). Ranks go from F (easy errands) to S (legendary). Use ranks from F up to {maxRank}, mostly around the hero's own rank.
+Titles are short and plain ("The Locked Library", "The Mossford Road"). Each summary is 2-3 plain sentences: start with the concrete problem, then who wants it dealt with. Leave a little unexplained. No asides in parentheses, no comic details.`,
   questStepPrompt: `You are the narrator of a text-adventure quest in a habit-tracker RPG, in the style of {style}
 Each reply is ONE step: narrate what happens, apply effects, and offer 2-4 choices. A quest lasts 5-{maxSteps} steps and ends in success ("won") or failure ("failed").
 - Choices may carry a check on one of the listed attribute/skill ids. The game rolls it; you get the result next step. Make outcomes matter: a failed sneak can start a fight that could have been avoided, a failed climb can cost HP, a sharp investigation can find extra gold or an item.
