@@ -11,11 +11,13 @@ export const DEFAULT_ATTRIBUTES: Attribute[] = [
 ];
 
 export const DEFAULT_SKILLS: Skill[] = [
-  { id: "fitness", name: "Fitness", icon: "🏋️", color: "#e0685f" },
-  { id: "learning", name: "Learning", icon: "📚", color: "#5fa8e0" },
-  { id: "mindfulness", name: "Mindfulness", icon: "🧘", color: "#b48ae6" },
-  { id: "productivity", name: "Productivity", icon: "⏱️", color: "#e9b44c" },
-  { id: "creativity", name: "Creativity", icon: "🎨", color: "#e58fc0" },
+  { id: "athletics", name: "Athletics", icon: "🏃", color: "#e0685f" },
+  { id: "lore", name: "Lore", icon: "📜", color: "#5fa8e0" },
+  { id: "meditation", name: "Meditation", icon: "🧘", color: "#b48ae6" },
+  { id: "tactics", name: "Tactics", icon: "♟️", color: "#e9b44c" },
+  { id: "performance", name: "Performance", icon: "🎻", color: "#e58fc0" },
+  { id: "persuasion", name: "Persuasion", icon: "🗣️", color: "#f0a05a" },
+  { id: "survival", name: "Survival", icon: "🏕️", color: "#6fd39a" },
 ];
 
 /** No-limit daily (old "habit"); bad ones are negative. */
@@ -39,15 +41,15 @@ function daily(title: string, attr: string, skill: string, d: keyof typeof DIFFI
 
 export function makeInitialState(): GameState {
   const tasks: Task[] = [
-    { ...habit("Drink a glass of water", "vit", null), category: "Health" },
-    { ...habit("Practice an instrument (15 min)", "spi", "creativity"), category: "Creative" },
+    { ...habit("Drink a glass of water", "vit", "survival"), category: "Health" },
+    { ...habit("Practice an instrument (15 min)", "spi", "performance"), category: "Creative" },
     { ...habit("Doomscrolling", null, null, true), hpPenalty: 3, category: "Vices" },
-    daily("Workout", "str", "fitness", "medium", "Health", "Any movement counts. Bonus for sweat."),
-    daily("Read 20 pages", "int", "learning", "easy", "Learning"),
-    daily("Meditate 10 minutes", "spi", "mindfulness", "easy", "Mind"),
+    daily("Workout", "str", "athletics", "medium", "Health", "Any movement counts. Bonus for sweat."),
+    daily("Read 20 pages", "int", "lore", "easy", "Learning"),
+    daily("Meditate 10 minutes", "spi", "meditation", "easy", "Mind"),
   ];
   const todo = newTask("todo", "Plan the week") as Todo;
-  todo.reward = presetReward("easy", { int: 1 }, { productivity: 1 });
+  todo.reward = presetReward("easy", { int: 1 }, { tactics: 1 });
   todo.category = "Work";
   todo.checklist = [
     { id: uid(), text: "Review last week", done: false },
