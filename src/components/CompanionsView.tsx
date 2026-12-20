@@ -27,9 +27,11 @@ export function CompanionsView() {
           <p className="hint">
             {activeCount}/{MAX_ACTIVE_COMPANIONS} travelling with you. Active companions join your next quests.
           </p>
-          {list.map((comp) => (
-            <CompanionCard key={comp.id} comp={comp} full={activeCount >= MAX_ACTIVE_COMPANIONS} />
-          ))}
+          <div className="companion-grid">
+            {list.map((comp) => (
+              <CompanionCard key={comp.id} comp={comp} full={activeCount >= MAX_ACTIVE_COMPANIONS} />
+            ))}
+          </div>
         </>
       )}
     </div>
@@ -40,69 +42,85 @@ function CompanionCard({ comp, full }: { comp: Companion; full: boolean }) {
   const { dispatch } = useGame();
   const job = useJob();
   const img = useAiImage(comp.image);
-  const [slot, setSlot] = useState<Slot | null>(null);
+  const [open, setOpen] = useState(false);
   const [redraw, setRedraw] = useState(false);
   const drawing = !!job && !job.done && !job.error;
   const stale = !!comp.image && comp.outfitKey !== companionOutfitKey(comp);
-  const release = async () => {
-    if (await ask(`Part ways with ${comp.name}? Their gear goes back to your bag.`)) dispatch({ type: "releaseCompanion", id: comp.id });
-  };
+  const blocked = full && !comp.active;
 
   return (
-    <section className="card companion-card">
-      <div className="companion-pic">
+    <section className={`card companion-card ${comp.active ? "active" : ""}`}>
+      <div className="companion-open" role="button" tabIndex={0} title="Open gear" onClick={() => setOpen(true)} onKeyDown={(e) => e.key === "Enter" && setOpen(true)}>
         <div className="companion-frame">
           {img ? <img src={img} className={`ai-hero ${stale ? "stale" : ""}`} alt={comp.name} /> : <div className="ai-empty">No picture yet</div>}
-          <button className={`brush-btn ${drawing ? "busy" : ""}`} title={drawing ? "Drawing…" : `Draw ${comp.name}`} onClick={() => setRedraw(true)}>
+          <button
+            className={`brush-btn ${drawing ? "busy" : ""}`}
+            title={drawing ? "Drawing…" : `Draw ${comp.name}`}
+            onClick={(e) => (e.stopPropagation(), setRedraw(true))}
+          >
             🖌️
           </button>
         </div>
+        <h3 className="card-title companion-name">{comp.name}</h3>
         {stale && <span className="hint">Picture shows older gear</span>}
-        {redraw && <RedrawModal comp={comp} onClose={() => setRedraw(false)} />}
       </div>
-      <div className="companion-body">
-        <div className="row gap wrap">
-          <h3 className="card-title grow" style={{ margin: 0 }}>
-            {comp.name}
-          </h3>
-          <label className="row gap" title={full && !comp.active ? `${MAX_ACTIVE_COMPANIONS} already active` : undefined}>
-            <input
-              type="checkbox"
-              checked={comp.active}
-              disabled={full && !comp.active}
-              onChange={(e) => dispatch({ type: "companionActive", id: comp.id, active: e.target.checked })}
-            />
-            Active
-          </label>
-          <button className="btn ghost small" onClick={release}>
-            Release
-          </button>
-        </div>
-        {full && !comp.active && <p className="hint">{MAX_ACTIVE_COMPANIONS} companions already active.</p>}
-        <p>{comp.personality}</p>
-        <div className="companion-slots">
-          {SLOTS.map(([s, label, icon]) => {
-            const id = comp.equipment[s];
-            const it = id ? ITEMS[id] : undefined;
-            return (
-              <button
-                key={s}
-                className="gcell"
-                style={it ? ({ "--rar": RARITY_COLOR[it.rarity] } as React.CSSProperties) : undefined}
-                title={it ? `${it.name}\n${statLine(it) || "Cosmetic"}` : `${label}: empty`}
-                onClick={() => setSlot(s)}
-                onContextMenu={it ? (e) => (e.preventDefault(), dispatch({ type: "companionUnequip", id: comp.id, slot: s })) : undefined}
-              >
-                {it ? <ItemIcon id={id!} size={40} /> : <span className="gcell-ghost">{icon}</span>}
-                <span className="gcell-label">{label}</span>
-              </button>
-            );
-          })}
-        </div>
-        <p className="hint">Click a slot to change gear · right-click to unequip</p>
-      </div>
-      {slot && <GearPicker comp={comp} slot={slot} onClose={() => setSlot(null)} />}
+      <button
+        className={`btn small ${comp.active ? "ghost" : ""}`}
+        disabled={blocked}
+        title={blocked ? `${MAX_ACTIVE_COMPANIONS} companions already active` : undefined}
+        onClick={() => dispatch({ type: "companionActive", id: comp.id, active: !comp.active })}
+      >
+        {comp.active ? "Deactivate" : "Activate"}
+      </button>
+      {redraw && <RedrawModal comp={comp} onClose={() => setRedraw(false)} />}
+      {open && <GearDialog comp={comp} onClose={() => setOpen(false)} />}
     </section>
+  );
+}
+
+/** Personality, gear slots and release, opened from the companion's card. */
+function GearDialog({ comp, onClose }: { comp: Companion; onClose: () => void }) {
+  const { dispatch } = useGame();
+  const [slot, setSlot] = useState<Slot | null>(null);
+  const release = async () => {
+    if (await ask(`Part ways with ${comp.name}? Their gear goes back to your bag.`)) {
+      dispatch({ type: "releaseCompanion", id: comp.id });
+      onClose();
+    }
+  };
+  return (
+    <Modal
+      title={comp.name}
+      onClose={onClose}
+      footer={
+        <button className="btn ghost small" onClick={release}>
+          Release
+        </button>
+      }
+    >
+      <p className="companion-personality">{comp.personality}</p>
+      <div className="companion-slots">
+        {SLOTS.map(([s, label, icon]) => {
+          const id = comp.equipment[s];
+          const it = id ? ITEMS[id] : undefined;
+          return (
+            <button
+              key={s}
+              className="gcell"
+              style={it ? ({ "--rar": RARITY_COLOR[it.rarity] } as React.CSSProperties) : undefined}
+              title={it ? `${it.name}\n${statLine(it) || "Cosmetic"}` : `${label}: empty`}
+              onClick={() => setSlot(s)}
+              onContextMenu={it ? (e) => (e.preventDefault(), dispatch({ type: "companionUnequip", id: comp.id, slot: s })) : undefined}
+            >
+              {it ? <ItemIcon id={id!} size={40} /> : <span className="gcell-ghost">{icon}</span>}
+              <span className="gcell-label">{label}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="hint">Click a slot to change gear · right-click to unequip</p>
+      {slot && <GearPicker comp={comp} slot={slot} onClose={() => setSlot(null)} />}
+    </Modal>
   );
 }
 

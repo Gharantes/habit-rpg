@@ -788,12 +788,14 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 
 /* companions */
 .companions-view { display: flex; flex-direction: column; gap: 14px; max-width: 900px; }
-.companion-card { display: grid; grid-template-columns: 240px 1fr; gap: 16px; }
-.companion-pic { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.companion-grid { display: flex; flex-wrap: wrap; gap: 14px; }
+.companion-card { display: flex; flex-direction: column; gap: 8px; align-items: stretch; width: 212px; }
+.companion-card.active { border-color: var(--accent, #4caf50); }
+.companion-open { display: flex; flex-direction: column; gap: 6px; align-items: center; cursor: pointer; }
 .companion-frame { position: relative; }
-.companion-pic .ai-hero, .companion-pic .ai-empty { width: 240px; height: 320px; object-fit: contain; display: grid; place-items: center; background: #121212; border-radius: 8px; }
-.companion-body { display: flex; flex-direction: column; gap: 8px; }
-.companion-body > p { margin: 0; line-height: 1.5; }
+.companion-open .ai-hero, .companion-open .ai-empty { width: 180px; height: 240px; object-fit: contain; display: grid; place-items: center; background: #121212; border-radius: 8px; }
+.companion-name { margin: 0; text-align: center; }
+.companion-personality { margin: 0 0 12px; line-height: 1.5; }
 .companion-slots { display: grid; grid-template-columns: repeat(6, 56px); gap: 10px 8px; margin-bottom: 18px; }
 .companion-picker { display: flex; flex-direction: column; gap: 6px; }
 .quest-invite { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; }
