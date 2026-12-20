@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { ask } from "../ask";
-import { drawCompanion, isBusy, useJob } from "../ai/jobs";
+import { useJob } from "../ai/jobs";
 import { useAiImage } from "../ai/images";
 import { useGame } from "../context";
 import { ITEMS, RARITY_COLOR, statLine } from "../data/items";
 import { MAX_ACTIVE_COMPANIONS, companionOutfitKey } from "../game";
 import type { Companion, Slot } from "../types";
-import { JobBar } from "./AiHero";
+import { JobBar, RedrawModal } from "./AiHero";
 import { SLOTS } from "./HeroView";
 import { ItemIcon } from "./ItemIcon";
 import { Modal } from "./ui";
@@ -37,18 +37,13 @@ export function CompanionsView() {
 }
 
 function CompanionCard({ comp, full }: { comp: Companion; full: boolean }) {
-  const { state, dispatch } = useGame();
+  const { dispatch } = useGame();
   const job = useJob();
   const img = useAiImage(comp.image);
   const [slot, setSlot] = useState<Slot | null>(null);
-  const [err, setErr] = useState("");
-  const drawing = job?.kind === "companion" && !job.done && !job.error;
+  const [redraw, setRedraw] = useState(false);
+  const drawing = !!job && !job.done && !job.error;
   const stale = !!comp.image && comp.outfitKey !== companionOutfitKey(comp);
-
-  const draw = () => {
-    setErr("");
-    drawCompanion(state, dispatch, comp.id).catch((e) => setErr(e instanceof Error ? e.message : String(e)));
-  };
   const release = async () => {
     if (await ask(`Part ways with ${comp.name}? Their gear goes back to your bag.`)) dispatch({ type: "releaseCompanion", id: comp.id });
   };
@@ -57,11 +52,11 @@ function CompanionCard({ comp, full }: { comp: Companion; full: boolean }) {
     <section className="card companion-card">
       <div className="companion-pic">
         {img ? <img src={img} className={`ai-hero ${stale ? "stale" : ""}`} alt={comp.name} /> : <div className="ai-empty">No picture yet</div>}
-        <button className="btn small" disabled={drawing || isBusy()} onClick={draw}>
+        <button className="btn small" disabled={drawing} onClick={() => setRedraw(true)}>
           🖌️ {comp.image ? "Redraw" : "Draw"}
         </button>
         {stale && <span className="hint">Picture shows older gear</span>}
-        {err && <span className="hint warn">{err}</span>}
+        {redraw && <RedrawModal comp={comp} onClose={() => setRedraw(false)} />}
       </div>
       <div className="companion-body">
         <div className="row gap wrap">

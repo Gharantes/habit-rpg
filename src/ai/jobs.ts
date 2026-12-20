@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 import { ITEMS } from "../data/items";
 import { MONSTERS } from "../data/monsters";
-import { companionOutfitKey, type Action } from "../game";
+import type { Action } from "../game";
 import type { AiSettings, Companion, GameState, Slot } from "../types";
 import { claudeReady, composeLocal, composeOutfit, expandCharacter, type OutfitInput } from "./claude";
 import { generate, listCheckpoints } from "./comfy";
@@ -106,7 +106,7 @@ async function run<T>(kind: Job["kind"], label: string, work: (onProgress: (p: n
 
 type Who = { tags: string; description: string; gender?: string; age?: number; base: { top: string; bottom: string; shoes: string } };
 
-/** Shared by hero and companions: person tags (written from the description when none are cached) + gear → positive prompt. */
+/** Shared by hero and companions: person tags (written from the description when none are cached) + gear â†’ positive prompt. */
 async function lookPrompt(s: GameState, who: Who, gear: Partial<Record<Slot, string>>, model: string, fillBase = false): Promise<{ tags: string; base: Who["base"]; positive: string }> {
   const cfg = aiSettings(s);
   const p = profileFor(model);
@@ -146,32 +146,13 @@ export function companionPrompt(s: GameState, comp: Companion, model: string) {
   return lookPrompt(s, { tags: comp.tags, description: comp.looks, gender: comp.gender, age: comp.age, base: comp.base }, gearLooks(s, comp.equipment), model, true);
 }
 
-/** Draws a companion in their current gear with the hero's model, and puts the picture on them. */
-export async function drawCompanion(s: GameState, dispatch: (a: Action) => void, id: string) {
-  const comp = s.companions.find((x) => x.id === id);
-  if (!comp) throw new Error("That companion is gone.");
-  const model = s.character.ai?.model;
-  if (!model) throw new Error("Pick an image model for your hero first.");
-  const key = companionOutfitKey(comp);
-  const { tags, base, positive } = await companionPrompt(s, comp, model);
-  const cfg = aiSettings(s);
-  const p = profileFor(model);
-  const image = await run("companion", `Drawing ${comp.name}…`, async (onProgress, signal) => {
-    const b64 = await generate(cfg.comfyUrl, { ckpt: model, positive, negative: heroNegative(model), width: p.hero.w, height: p.hero.h, seed: comp.seed }, onProgress, signal);
-    const name = newImageName("hero");
-    await saveAiImage(name, b64);
-    return name;
-  });
-  dispatch({ type: "companionImage", id, outfitKey: key, image, prompt: positive, tags, base });
-}
-
 export const heroNegative = (model: string) => `${profileFor(model).negative}, ${HERO_NEGATIVE}`;
 
 /** Sends a finished prompt to ComfyUI and stores the picture (it shows in the Gallery); returns its file name. */
 export function drawHero(s: GameState, model: string, positive: string, seed: number): Promise<string> {
   const cfg = aiSettings(s);
   const p = profileFor(model);
-  return run("hero", "Drawing your hero…", async (onProgress, signal) => {
+  return run("hero", "Drawing your heroâ€¦", async (onProgress, signal) => {
     const b64 = await generate(cfg.comfyUrl, { ckpt: model, positive, negative: heroNegative(model), width: p.hero.w, height: p.hero.h, seed }, onProgress, signal);
     const name = newImageName("hero");
     await saveAiImage(name, b64);
@@ -220,7 +201,7 @@ export async function drawCreation(s: GameState, dispatch: (a: Action) => void, 
 export async function generateIcon(s: GameState, ckpt: string, positive: string, seed = Math.floor(Math.random() * 1e9)) {
   const cfg = aiSettings(s);
   const p = profileFor(ckpt);
-  return run("icon", "Drawing the item icon…", async (onProgress, signal) => {
+  return run("icon", "Drawing the item iconâ€¦", async (onProgress, signal) => {
     const b64 = await generate(cfg.comfyUrl, { ckpt, positive, negative: iconNegative(ckpt), width: p.icon.w, height: p.icon.h, seed }, onProgress, signal);
     const name = newImageName("icon");
     await saveAiImage(name, b64);

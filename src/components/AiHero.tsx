@@ -2,7 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { claudeReady, suggestHeroDescriptions } from "../ai/claude";
 import { useAiImage } from "../ai/images";
-import { aiSettings, cancelJob, clearJob, drawHero, generateHero, heroNegative, heroPrompt, isBusy, outfitKey, useJob, type Job } from "../ai/jobs";
+import { aiSettings, cancelJob, clearJob, companionPrompt, drawHero, generateHero, heroNegative, heroPrompt, isBusy, outfitKey, useJob, type Job } from "../ai/jobs";
+import { companionOutfitKey } from "../game";
+import type { Companion } from "../types";
 import { familyOf, modelName, profileFor } from "../ai/profiles";
 import { useComfy } from "../ai/useComfy";
 import { useGame } from "../context";
@@ -109,16 +111,18 @@ export function AiHeroPanel() {
   );
 }
 
-/** Draw a new picture: see the exact prompt first, then keep, retry or discard the result. */
-export function RedrawModal({ onClose }: { onClose: () => void }) {
+/** Draw a new picture: see the exact prompt first, then keep, retry or discard the result. With `comp`, draws that companion instead of the hero. */
+export function RedrawModal({ onClose, comp }: { onClose: () => void; comp?: Companion }) {
   const { state, dispatch } = useGame();
   const cfg = aiSettings(state);
   const ai = state.character.ai;
   const comfy = useComfy(cfg.comfyUrl);
   const job = useJob();
-  const current = useAiImage(ai?.image);
+  const current = useAiImage(comp ? comp.image : ai?.image);
+  const seed0 = comp ? comp.seed : ai?.seed;
   const [model, setModel] = useState(ai?.model ?? "");
   const [tags, setTags] = useState("");
+  const [base, setBase] = useState<Companion["base"]>();
   const [positive, setPositive] = useState("");
   const [building, setBuilding] = useState(false);
   const [err, setErr] = useState("");
@@ -136,8 +140,8 @@ export function RedrawModal({ onClose }: { onClose: () => void }) {
     let live = true;
     setBuilding(true);
     setErr("");
-    heroPrompt(state, model)
-      .then((r) => live && (setTags(r.tags), setPositive(r.positive)))
+    (comp ? companionPrompt(state, comp, model) : heroPrompt(state, model).then((r) => ({ ...r, base: undefined })))
+      .then((r) => live && (setTags(r.tags), setPositive(r.positive), setBase(r.base)))
       .catch((e) => live && setErr(e instanceof Error ? e.message : String(e)))
       .finally(() => live && setBuilding(false));
     return () => {
@@ -158,8 +162,11 @@ export function RedrawModal({ onClose }: { onClose: () => void }) {
 
   const save = () => {
     if (!result) return;
-    dispatch({ type: "aiImage", outfitKey: outfitKey(state), image: result.image, prompt: result.prompt });
-    dispatch({ type: "setAi", patch: { seed: result.seed, model, tags } });
+    if (comp) dispatch({ type: "companionImage", id: comp.id, outfitKey: companionOutfitKey(comp), image: result.image, prompt: result.prompt, tags, base });
+    else {
+      dispatch({ type: "aiImage", outfitKey: outfitKey(state), image: result.image, prompt: result.prompt });
+      dispatch({ type: "setAi", patch: { seed: result.seed, model, tags } });
+    }
     onClose();
   };
 
@@ -167,7 +174,7 @@ export function RedrawModal({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="Redraw your hero"
+      title={comp ? `Draw ${comp.name}` : "Redraw your hero"}
       onClose={close}
       wide
       footer={
@@ -190,7 +197,7 @@ export function RedrawModal({ onClose }: { onClose: () => void }) {
               <button className="btn ghost" onClick={close}>
                 Cancel
               </button>
-              <button className="btn primary" disabled={!canDraw} onClick={() => draw(ai?.seed ?? Math.floor(Math.random() * 1e9))}>
+              <button className="btn primary" disabled={!canDraw} onClick={() => draw(seed0 ?? Math.floor(Math.random() * 1e9))}>
                 🎨 Draw
               </button>
             </>
@@ -219,7 +226,7 @@ export function RedrawModal({ onClose }: { onClose: () => void }) {
         <textarea rows={6} value={positive} disabled={building} onChange={(e) => setPositive(e.target.value)} />
         {model && (
           <span className="hint">
-            Negative prompt: <i>{heroNegative(model)}</i> · seed {result?.seed ?? ai?.seed ?? "new"}
+            Negative prompt: <i>{heroNegative(model)}</i> · seed {result?.seed ?? seed0 ?? "new"}
           </span>
         )}
       </div>
