@@ -48,6 +48,8 @@ export const baseMonster = (id: string): Monster | undefined => BASE[id];
 
 /** Every monster by id (built-ins as edited, plus custom ones), deleted ones excluded. */
 export const MONSTERS: Record<string, Monster> = { ...BASE };
+/** The built-in monsters as shipped (the reference for capping what quests create). */
+export const BUILT_IN_MONSTERS: readonly Monster[] = list;
 export const MONSTER_LIST: Monster[] = [...list];
 
 /** Rebuilds the catalogue from the save, like applyCatalog does for items. */

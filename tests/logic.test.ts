@@ -6,7 +6,8 @@ import { MONSTERS, MONSTER_LIST } from "../src/data/monsters";
 import { addDays, attrLevel, cron, gameToday, isDueOn, reducer, skillLevel, xpToNext } from "../src/game";
 import { makeInitialState } from "../src/seed";
 import { normalize, serialize } from "../src/storage";
-import type { Daily, GameState, Todo } from "../src/types";
+import type { ActiveQuest, Daily, GameState, QuestEffect, Todo } from "../src/types";
+import { QUEST_RANKS, checkChance, clampEffects, itemStatCap, monsterCap, statLevelOf } from "../src/quest/rules";
 
 const quiet = (s: GameState) => ({ ...s, popups: [], fx: [] });
 let s = makeInitialState();
@@ -198,6 +199,52 @@ assert.ok(it.character.xp + it.stats.totalXp > xpBefore);
   assert.deepEqual(mb.deletedMonsters, ["rat"]);
   normalize(JSON.parse(serialize(quiet(s)))); // restore the default catalogue for later checks
   assert.ok(MONSTER_LIST.some((m) => m.id === "rat"));
+}
+
+// ---- Quest rules: rank table, check odds, effect clamping.
+{
+  assert.deepEqual(QUEST_RANKS.map((r) => r.cost), [2, 4, 7, 11, 16, 22, 30]);
+  assert.deepEqual(QUEST_RANKS.map((r) => r.baseXp), [20, 40, 80, 160, 320, 640, 1280]);
+  assert.equal(checkChance(3, 3), 50);
+  assert.equal(checkChance(0, 10), 5);
+  assert.equal(checkChance(20, 1), 95);
+  const qs = structuredClone(quiet(s));
+  qs.character.attrs.str = 10; // level 1
+  assert.deepEqual(statLevelOf(qs, "str"), { name: "Strength", level: 1 });
+  assert.equal(statLevelOf(qs, "nope"), null);
+
+  const q: ActiveQuest = { notice: { id: "n", title: "t", rank: 0, summary: "", hook: "" }, steps: [], bonusGold: 25, bonusXp: 0, status: "running" };
+  const out = clampEffects(qs, q, [
+    { type: "gold", amount: 500 },
+    { type: "giveItem", itemId: "nope", qty: 1 },
+    { type: "giveItem", itemId: "herosword", qty: 1 },
+    { type: "createItem", give: true, item: { name: "X", emoji: "🗡️", kind: "equip", slot: "weapon", rarity: "epic", desc: "", stats: { atk: 999 }, iconPrompt: "" } },
+  ]);
+  assert.deepEqual(out[0], { type: "gold", amount: 5 }, "clampEffects drops unknown ids and clamps");
+  assert.equal(out.length, 2);
+  const made = out[1] as Extract<QuestEffect, { type: "createItem" }>;
+  assert.equal(made.item.rarity, "common");
+  assert.ok((made.item.stats?.atk ?? 0) <= itemStatCap("common").atk);
+
+  // fight with deleted / out-of-range monster dropped; new monster clamped
+  const gone = reducer(quiet(s), { type: "deleteMonster", id: "bat" });
+  assert.equal(clampEffects(gone, q, [{ type: "fight", monsterId: "bat" }]).length, 0, "fight with deleted monster dropped");
+  normalize(JSON.parse(serialize(quiet(s))));
+  assert.equal(clampEffects(qs, q, [{ type: "fight", monsterId: "drake" }]).length, 0, "out-of-range monster dropped");
+  assert.deepEqual(clampEffects(qs, q, [{ type: "fight", monsterId: "grub" }]), [{ type: "fight", monsterId: "grub" }]);
+  const nm = clampEffects(qs, q, [{ type: "fight", newMonster: { name: "Big", emoji: "🦖", level: 50, hp: 9999, atk: 999, def: 999, xp: 9999, gold: 9999, desc: "", iconPrompt: "", drops: [["nope", 1], ["dust", 2]] } }]);
+  const big = (nm[0] as Extract<QuestEffect, { type: "fight" }>).newMonster!;
+  assert.equal(big.level, 4);
+  assert.ok(big.hp <= monsterCap(0).hp && big.atk <= monsterCap(0).atk);
+  assert.deepEqual(big.drops, [["dust", 1]]);
+
+  // hp never below 1; losses of gold/xp dropped
+  qs.character.hp = 10;
+  assert.deepEqual(clampEffects(qs, q, [{ type: "hp", amount: -50 }, { type: "gold", amount: -20 }]), [{ type: "hp", amount: -9 }]);
+  // recipe with an unknown ingredient is removed (item still created)
+  const rc = clampEffects(qs, q, [{ type: "createItem", give: false, recipe: { gold: 5, mats: { nope: 1 } }, item: { name: "Y", emoji: "🧪", kind: "consumable", rarity: "common", desc: "", iconPrompt: "" } }]);
+  assert.equal(rc.length, 1);
+  assert.equal((rc[0] as Extract<QuestEffect, { type: "createItem" }>).recipe, undefined);
 }
 
 // ---- Rank promotion requires meeting every requirement.

@@ -1,4 +1,4 @@
-import type { ItemDef } from "./data/items";
+import type { ItemDef, ItemStats, Rarity } from "./data/items";
 import type { Monster } from "./data/monsters";
 export type Difficulty = "trivial" | "easy" | "medium" | "hard";
 export type Priority = "low" | "medium" | "high";
@@ -212,6 +212,80 @@ export interface Settings {
   /** While resting, missed dailies cost no HP. */
   restMode: boolean;
   ai?: AiSettings;
+}
+
+// ------------------------------------------------------------ quests
+
+/** A notice on the quest board, written by Claude. Cost comes from the rank, never from Claude. */
+export interface QuestNotice {
+  id: string;
+  title: string;
+  /** index into RANKS (F = 0) */
+  rank: number;
+  summary: string;
+  /** the opening situation Claude starts the quest from */
+  hook: string;
+}
+
+export interface QuestChoice {
+  text: string;
+  /** attribute or skill id; difficulty on the same level scale as the hero's stats */
+  check?: { stat: string; difficulty: number };
+}
+
+export interface NewItemSpec {
+  name: string;
+  emoji: string;
+  kind: "equip" | "consumable" | "material";
+  slot?: Slot;
+  rarity: Rarity;
+  desc: string;
+  stats?: ItemStats;
+  iconPrompt: string;
+}
+
+export interface NewMonsterSpec {
+  name: string;
+  emoji: string;
+  level: number;
+  hp: number;
+  atk: number;
+  def: number;
+  xp: number;
+  gold: number;
+  desc: string;
+  iconPrompt: string;
+  drops: [string, number][];
+}
+
+/** What a quest step does to the hero or the world; the game clamps every one. */
+export type QuestEffect =
+  | { type: "hp"; amount: number }
+  | { type: "gold"; amount: number }
+  | { type: "xp"; amount: number }
+  | { type: "giveItem"; itemId: string; qty: number }
+  | { type: "createItem"; item: NewItemSpec; give: boolean; recipe?: { gold: number; mats: Record<string, number> } }
+  | { type: "fight"; monsterId?: string; newMonster?: NewMonsterSpec };
+
+export interface QuestStep {
+  narration: string;
+  /** as applied (after clamping); created things carry their new ids in `made` */
+  effects: QuestEffect[];
+  choices: QuestChoice[];
+  picked?: number;
+  roll?: { stat: string; chance: number; roll: number; passed: boolean };
+  fight?: { monsterId: string; result?: "won" | "lost" | "fled" };
+  /** ids of items/monsters this step created */
+  made?: { kind: "item" | "monster"; id: string }[];
+}
+
+export interface ActiveQuest {
+  notice: QuestNotice;
+  steps: QuestStep[];
+  /** bonus gold/XP already given, counted against the rank's cap */
+  bonusGold: number;
+  bonusXp: number;
+  status: "running" | "won" | "failed";
 }
 
 // ------------------------------------------------------------ log & stats

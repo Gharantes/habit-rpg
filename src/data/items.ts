@@ -38,6 +38,10 @@ export interface ItemDef {
   market?: MarketMode | "random";
   /** set when the item can be crafted */
   recipe?: Recipe;
+  /** how it looks, as written by Claude; pre-fills the icon prompt */
+  iconPrompt?: string;
+  /** created by Claude during a quest */
+  fromQuest?: boolean;
 }
 
 export type MarketMode = "off" | "always";
@@ -144,6 +148,8 @@ for (const it of list) if (BASE_RECIPES[it.id]) it.recipe = BASE_RECIPES[it.id];
 
 /** The built-in items as shipped, before any of the player's edits. */
 const BASE: Record<string, ItemDef> = Object.fromEntries(list.map((i) => [i.id, i]));
+/** The built-in items as shipped (the reference for capping what quests create). */
+export const BUILT_IN_ITEMS: readonly ItemDef[] = list;
 export const isBuiltIn = (id: string) => id in BASE;
 export const baseItem = (id: string): ItemDef | undefined => BASE[id];
 
