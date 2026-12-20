@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { applyCatalog } from "./data/items";
+import { applyMonsters } from "./data/monsters";
 import { newTask, uid } from "./game";
 import { makeInitialState } from "./seed";
 import type { Daily, GameState } from "./types";
@@ -75,12 +76,15 @@ export function normalize(raw: unknown): GameState {
     achievements: { ...(r.achievements ?? {}) },
     customItems: Array.isArray(r.customItems) ? r.customItems : [],
     deletedItems: Array.isArray(r.deletedItems) ? r.deletedItems : [],
+    customMonsters: Array.isArray(r.customMonsters) ? r.customMonsters : [],
+    deletedMonsters: Array.isArray(r.deletedMonsters) ? r.deletedMonsters : [],
     todoSections: Array.isArray(r.todoSections) ? r.todoSections : [],
     looseCollapsed: r.looseCollapsed === true,
     fx: [],
     popups: [],
   };
   applyCatalog(s.customItems, s.deletedItems);
+  applyMonsters(s.customMonsters, s.deletedMonsters);
   const oldStats = (r.stats ?? {}) as { questsCompleted?: number; bossesDefeated?: number };
   s.stats.questsCompleted = oldStats.questsCompleted ?? oldStats.bossesDefeated ?? 0;
   delete (s.stats as { bossesDefeated?: number }).bossesDefeated;

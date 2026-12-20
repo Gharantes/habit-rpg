@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { canUse, MOVES, startBattle, takeTurn, type BattleState, type Move } from "../battle";
 import { useGame } from "../context";
 import { ITEMS } from "../data/items";
-import { ZONES, type Monster } from "../data/world";
+import { MONSTER_LIST, type Monster } from "../data/monsters";
 import { combatStats } from "../game";
 import { useAiImage } from "../ai/images";
 import { Bar } from "./ui";
@@ -74,7 +74,7 @@ function Arena({ monster, onExit }: { monster: Monster; onExit: () => void }) {
 
   return (
     <div className="arena-wrap">
-      <div className="arena" style={{ background: `radial-gradient(ellipse at 50% 120%, ${ZONES.find((z) => z.monsters.includes(monster))?.tint ?? "#2f5a40"}, #15161a 70%)` }}>
+      <div className="arena" style={{ background: `radial-gradient(ellipse at 50% 120%, #2f5a40, #15161a 70%)` }}>
         <div className={`fighter player ${shake === "player" ? "shake" : ""}`}>
           <div className="fighter-bars">
             <Bar icon="❤️" label={c.name} value={b.player.hp} max={b.player.maxHp} color="var(--hp)" />
@@ -157,7 +157,7 @@ export function BattleView() {
           Your gear and attributes decide the fight. {(c.inventory.potion ?? 0) > 0 && `You carry ${c.inventory.potion} ${ITEMS.potion.name}(s).`}
         </p>
         <div className="zones">
-          {ZONES.map((z) => {
+          {[{ id: "all", name: "Monsters", minLevel: 1, tint: "#2f5a40", monsters: MONSTER_LIST }].map((z) => {
             const locked = c.level < z.minLevel;
             return (
               <div key={z.id} className={`zone ${locked ? "locked" : ""}`} style={{ borderColor: z.tint }}>
@@ -176,7 +176,7 @@ export function BattleView() {
                       <small>
                         <span className="xp-t">+{m.xp} XP</span> · <span className="gold-t">+{m.gold}g</span>
                       </small>
-                      <small className="drops">{m.drops.map(([id]) => ITEMS[id].icon).join(" ")}</small>
+                      <small className="drops">{m.drops.map(([id]) => ITEMS[id]?.icon).join(" ")}</small>
                     </button>
                   ))}
                 </div>

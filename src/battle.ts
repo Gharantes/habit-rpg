@@ -1,5 +1,5 @@
 // Turn-based battle engine (pure; the UI drives it and reports the result).
-import type { Monster } from "./data/world";
+import type { Monster } from "./data/monsters";
 
 export interface Fighter {
   hp: number;

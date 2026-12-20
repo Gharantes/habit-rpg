@@ -1,4 +1,5 @@
 import type { ItemDef } from "./data/items";
+import type { Monster } from "./data/monsters";
 export type Difficulty = "trivial" | "easy" | "medium" | "hard";
 export type Priority = "low" | "medium" | "high";
 
@@ -281,6 +282,10 @@ export interface GameState {
   customItems?: ItemDef[];
   /** built-in item ids the player deleted */
   deletedItems?: string[];
+  /** the player's own monsters, plus edited copies of built-ins (same id) */
+  customMonsters?: Monster[];
+  /** built-in monster ids the player deleted */
+  deletedMonsters?: string[];
   /** headings on the To-Dos page, in display order */
   todoSections?: TodoSection[];
   /** the "No section" group on the To-Dos page is folded */

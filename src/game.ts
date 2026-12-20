@@ -1,5 +1,6 @@
 import { ITEMS, ITEM_LIST, applyCatalog, baseItem, isBuiltIn, isLive, marketMode, type ItemDef } from "./data/items";
-import { ACHIEVEMENTS, MONSTERS, RANKS, rankProgress } from "./data/world";
+import { ACHIEVEMENTS, RANKS, rankProgress } from "./data/world";
+import { MONSTERS, applyMonsters, baseMonster, isBuiltInMonster, type Monster } from "./data/monsters";
 import type {
   AiLook,
   Appearance,
@@ -415,6 +416,9 @@ export type Action =
   | { type: "deleteItem"; id: string }
   /** undo edits to / deletion of a built-in item */
   | { type: "resetItem"; id: string }
+  | { type: "saveMonster"; monster: Monster }
+  | { type: "deleteMonster"; id: string }
+  | { type: "resetMonster"; id: string }
   | { type: "updateSettings"; patch: Partial<Settings> }
   | { type: "saveAttribute"; attr: Attribute }
   | { type: "deleteAttribute"; id: string }
@@ -746,6 +750,30 @@ export function reducer(state: GameState, action: Action): GameState {
       s.customItems = (s.customItems ?? []).filter((x) => x.id !== id);
       s.deletedItems = (s.deletedItems ?? []).filter((x) => x !== id);
       applyCatalog(s.customItems, s.deletedItems);
+      break;
+    }
+
+    case "saveMonster": {
+      const m: Monster = { ...action.monster, custom: isBuiltInMonster(action.monster.id) ? undefined : true };
+      s.customMonsters = [...(s.customMonsters ?? []).filter((x) => x.id !== m.id), m];
+      applyMonsters(s.customMonsters, s.deletedMonsters);
+      break;
+    }
+
+    case "deleteMonster": {
+      const id = action.id;
+      s.customMonsters = (s.customMonsters ?? []).filter((x) => x.id !== id);
+      if (isBuiltInMonster(id)) s.deletedMonsters = [...new Set([...(s.deletedMonsters ?? []), id])];
+      applyMonsters(s.customMonsters, s.deletedMonsters);
+      break;
+    }
+
+    case "resetMonster": {
+      const id = action.id;
+      if (!baseMonster(id)) break;
+      s.customMonsters = (s.customMonsters ?? []).filter((x) => x.id !== id);
+      s.deletedMonsters = (s.deletedMonsters ?? []).filter((x) => x !== id);
+      applyMonsters(s.customMonsters, s.deletedMonsters);
       break;
     }
 

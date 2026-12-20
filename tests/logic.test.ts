@@ -1,7 +1,8 @@
 // Game-rule checks. Run with `npm test` (bundled by Vite, executed by Node).
 import assert from "node:assert/strict";
 import { startBattle, takeTurn } from "../src/battle";
-import { MONSTERS, rankProgress } from "../src/data/world";
+import { rankProgress } from "../src/data/world";
+import { MONSTERS, MONSTER_LIST } from "../src/data/monsters";
 import { addDays, attrLevel, cron, gameToday, isDueOn, reducer, skillLevel, xpToNext } from "../src/game";
 import { makeInitialState } from "../src/seed";
 import { normalize, serialize } from "../src/storage";
@@ -179,6 +180,25 @@ const xpBefore = it.character.xp + it.stats.totalXp;
 it = reducer(it, { type: "battleEnd", monsterId: "grub", won: true, potionsUsed: 0 });
 assert.equal(it.stats.battlesWon, 1);
 assert.ok(it.character.xp + it.stats.totalXp > xpBefore);
+
+// ---- Monster catalogue: create, edit, reset, delete; survives save/load.
+{
+  let mm = quiet(s);
+  const mine = { id: "m_test", name: "Inbox Golem", emoji: "📬", level: 2, hp: 40, atk: 6, def: 2, xp: 14, gold: 7, drops: [] as [string, number][], desc: "made of unread mail" };
+  mm = reducer(mm, { type: "saveMonster", monster: mine });
+  assert.ok(MONSTER_LIST.some((m) => m.id === "m_test" && m.custom), "custom monster listed");
+  mm = reducer(mm, { type: "saveMonster", monster: { ...MONSTERS.grub, hp: 99 } });
+  assert.equal(MONSTERS.grub.hp, 99, "built-in edited");
+  mm = reducer(mm, { type: "resetMonster", id: "grub" });
+  assert.equal(MONSTERS.grub.hp, 30, "built-in reset");
+  mm = reducer(mm, { type: "deleteMonster", id: "rat" });
+  assert.ok(!MONSTER_LIST.some((m) => m.id === "rat"), "built-in deleted");
+  const mb = normalize(JSON.parse(serialize(mm)));
+  assert.ok(!MONSTER_LIST.some((m) => m.id === "rat") && MONSTER_LIST.some((m) => m.id === "m_test"), "catalogue survives save/load");
+  assert.deepEqual(mb.deletedMonsters, ["rat"]);
+  normalize(JSON.parse(serialize(quiet(s)))); // restore the default catalogue for later checks
+  assert.ok(MONSTER_LIST.some((m) => m.id === "rat"));
+}
 
 // ---- Rank promotion requires meeting every requirement.
 let rk = quiet(s);
