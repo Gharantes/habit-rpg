@@ -170,7 +170,19 @@ Saving: `activeQuest` and `questBoard` live in `GameState`, so the normal save c
 
 - Losing a fight inside a quest applies today's loss penalty (−5 HP) and Claude narrates what follows; it may
   end the quest as failed but doesn't have to.
-- Items and monsters Claude creates get an emoji only; the player can generate an image later in the manager.
+### Pictures for things Claude creates (player request)
+
+- `createItem` and `fight { newMonster }` also carry `iconPrompt`: a 1–2 sentence look description written
+  by Claude in the same step (no extra call), stored on the created item/monster.
+- New AI setting **"Draw quest creations with ComfyUI"** (off by default), next to the other AI settings.
+  When on, each creation is drawn in the background with the existing `generateIcon` pipeline
+  (`iconPositive`/`iconNegative`, the icon checkpoint from settings) and saved as its `img`. The quest
+  doesn't wait for it; the emoji shows until the picture is ready.
+- When ComfyUI isn't running, the quest shows "ComfyUI is off — Start it" using the same start/offline
+  handling the Item Manager uses (`ComfyOffline`, the launcher setting); the creation keeps its emoji and
+  its saved `iconPrompt`.
+- With the setting off, each creation's chip in the quest has a "🎨 Draw" button that does the same thing on
+  demand. In the Item/Monster Manager the saved `iconPrompt` pre-fills the image prompt.
 
 ## Left to the builder
 
