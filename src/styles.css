@@ -742,12 +742,17 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .gallery-full { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; }
 
 /* Tutorial page */
-.tutorial { max-width: 760px; padding: 8px 4px; }
-.tutorial h2 { margin: 0; font-size: 20px; font-weight: 600; }
-.tutorial-sub { margin: 4px 0 20px; color: var(--muted); }
-.tutorial ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.tutorial li { display: flex; align-items: flex-start; gap: 14px; padding: 12px 14px; border-left: 3px solid var(--rule); border-radius: 0 6px 6px 0; transition: background .15s; }
-.tutorial li:hover { background: var(--card); }
-.rule-icon { font-size: 20px; line-height: 1; width: 36px; height: 36px; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; background: color-mix(in srgb, var(--rule) 14%, transparent); }
-.tutorial strong { color: var(--rule); font-size: 14px; }
-.tutorial li p { margin: 2px 0 0; color: var(--fg); line-height: 1.5; }
+.tutorial { max-width: 1100px; padding: 12px 4px; }
+.tutorial header h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .2px; }
+.tutorial header p { margin: 6px 0 24px; color: var(--muted); }
+.rule-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.rule { position: relative; overflow: hidden; padding: 20px 22px 22px; border-radius: 12px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--rule) 13%, var(--panel)) 0%, var(--panel) 65%); }
+.rule::after { content: ""; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rule) 22%, transparent), transparent 70%); pointer-events: none; }
+.rule-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+.rule-head span { font-size: 16px; }
+.rule-stat { margin-top: 18px; font-size: 40px; font-weight: 800; line-height: 1; color: var(--rule); letter-spacing: -.5px; }
+.rule-caption { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--fg); }
+.rule p { margin: 10px 0 0; color: var(--muted); line-height: 1.5; }
+@media (max-width: 760px) { .rule-grid { grid-template-columns: 1fr; } }
