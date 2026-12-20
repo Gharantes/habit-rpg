@@ -4,6 +4,7 @@ import { startBattle, takeTurn } from "../src/battle";
 import { rankProgress } from "../src/data/world";
 import { MONSTERS, MONSTER_LIST } from "../src/data/monsters";
 import { ITEMS, craftable } from "../src/data/items";
+import { questContext } from "../src/ai/quest";
 import { addDays, attrLevel, combatStats, cron, gameToday, isDueOn, multipliers, reducer, skillLevel, xpToNext } from "../src/game";
 import { makeInitialState } from "../src/seed";
 import { normalize, serialize } from "../src/storage";
@@ -344,6 +345,23 @@ assert.ok(it.character.xp + it.stats.totalXp > xpBefore);
   const old = normalize(JSON.parse(serialize(base)));
   assert.deepEqual([old.questBoard, old.activeQuest], [[], null]);
   normalize(JSON.parse(serialize(quiet(s)))); // reset catalogues
+}
+
+// ---- What Claude is told about the hero and the quest so far.
+{
+  const qc = structuredClone(quiet(s));
+  qc.activeQuest = {
+    notice: { id: "n", title: "Rats in the cellar", rank: 0, summary: "Clear the cellar.", hook: "The innkeeper waves you over." },
+    steps: [{ narration: "You go down the stairs.", effects: [{ type: "gold", amount: 5 }], choices: [{ text: "Sneak", check: { stat: "agi", difficulty: 2 } }, { text: "Charge" }], picked: 0, roll: { stat: "agi", chance: 40, roll: 81, passed: false } }],
+    bonusGold: 5, bonusXp: 0, status: "running",
+  };
+  const ctx = questContext(qc);
+  assert.ok(ctx.includes("rolled 81: FAILED"), "roll result is shown");
+  assert.ok(ctx.includes("Rats in the cellar"));
+  assert.ok(ctx.includes("grub"), "in-range monster listed");
+  assert.ok(!ctx.includes("drake"), "out-of-range monster hidden");
+  assert.ok(!ctx.includes("herosword"), "items above the rarity cap hidden");
+  assert.ok(ctx.includes("25 gold"), "remaining bonus budget");
 }
 
 // ---- Rank promotion requires meeting every requirement.

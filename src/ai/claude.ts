@@ -49,7 +49,7 @@ async function askViaClaudeCode<T extends z.ZodType>(ai: AiSettings, system: str
   return parsed.data;
 }
 
-async function ask<T extends z.ZodType>(ai: AiSettings, system: string, user: string, schema: T): Promise<z.infer<T>> {
+export async function ask<T extends z.ZodType>(ai: AiSettings, system: string, user: string, schema: T, maxTokens = 4000): Promise<z.infer<T>> {
   if ((ai.claudeVia ?? "code") === "code") return askViaClaudeCode(ai, system, user, schema);
   if (!ai.claudeKey) throw new Error("Add your Claude API key in Settings → AI generation.");
   const client = new Anthropic({ apiKey: ai.claudeKey, dangerouslyAllowBrowser: true });
@@ -58,7 +58,7 @@ async function ask<T extends z.ZodType>(ai: AiSettings, system: string, user: st
   const fallback = model.includes("haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
   const res = await client.beta.messages.parse({
     model,
-    max_tokens: 4000,
+    max_tokens: maxTokens,
     ...fallback,
     system,
     messages: [{ role: "user", content: user }],
