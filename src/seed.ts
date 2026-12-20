@@ -87,6 +87,7 @@ export function makeInitialState(): GameState {
       { id: uid(), title: "Order takeout", notes: "", cost: 80, icon: "🍜", timesBought: 0 },
       { id: uid(), title: "Lazy afternoon", notes: "Guilt-free.", cost: 150, icon: "🛋️", timesBought: 0 },
     ],
+    newGame: true,
     settings: { dayStartHour: 0, restMode: false },
     lastCron: null,
     log: [],

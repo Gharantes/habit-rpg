@@ -378,6 +378,8 @@ export interface GameState {
   todoSections?: TodoSection[];
   /** the "No section" group on the To-Dos page is folded */
   looseCollapsed?: boolean;
+  /** fresh game: the character creation screen is still to be shown */
+  newGame?: boolean;
   fx: Fx[];
   popups: Popup[];
 }

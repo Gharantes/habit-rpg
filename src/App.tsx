@@ -8,6 +8,7 @@ import { MonsterManager } from "./components/MonsterManager";
 import { PopupLayer } from "./components/PopupLayer";
 import { AskHost } from "./ask";
 import { AiWatcher } from "./components/AiHero";
+import { CharacterCreation } from "./components/CharacterCreation";
 import { StatusView } from "./components/StatusView";
 import { GalleryView } from "./components/GalleryView";
 import { FxLayer } from "./components/FxLayer";
@@ -112,6 +113,7 @@ export default function App() {
         <FxLayer />
         <PopupLayer />
         <AiWatcher />
+        {state.newGame && <CharacterCreation />}
         <AskHost />
       </div>
     </Game.Provider>

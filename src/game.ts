@@ -448,7 +448,8 @@ export type Action =
   | { type: "battleEnd"; monsterId: string; won: boolean; fled?: boolean; potionsUsed: number }
   | { type: "dismissFx"; id: string }
   | { type: "dismissPopup" }
-  | { type: "replace"; state: GameState };
+  | { type: "replace"; state: GameState }
+  | { type: "finishCreation" };
 
 export function reducer(state: GameState, action: Action): GameState {
   if (action.type === "load" || action.type === "replace") return action.state;
@@ -670,6 +671,10 @@ export function reducer(state: GameState, action: Action): GameState {
       log(s, item.icon || "🛒", `Bought ${item.title} for ${item.cost} gold`);
       break;
     }
+
+    case "finishCreation":
+      s.newGame = false;
+      break;
 
     case "updateCharacter": {
       Object.assign(c, action.patch);

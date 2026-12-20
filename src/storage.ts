@@ -82,6 +82,7 @@ export function normalize(raw: unknown): GameState {
     activeQuest: r.activeQuest ?? null,
     todoSections: Array.isArray(r.todoSections) ? r.todoSections : [],
     looseCollapsed: r.looseCollapsed === true,
+    newGame: r.newGame === true, // older saves predate it and skip creation
     fx: [],
     popups: [],
   };

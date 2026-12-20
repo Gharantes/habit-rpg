@@ -110,7 +110,7 @@ export function AiHeroPanel() {
 }
 
 /** Draw a new picture: see the exact prompt first, then keep, retry or discard the result. */
-function RedrawModal({ onClose }: { onClose: () => void }) {
+export function RedrawModal({ onClose }: { onClose: () => void }) {
   const { state, dispatch } = useGame();
   const cfg = aiSettings(state);
   const ai = state.character.ai;

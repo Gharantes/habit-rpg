@@ -456,4 +456,14 @@ assert.equal(h.character.ai?.tags, "1boy, white hair", "same description keeps t
 h = reducer(h, { type: "setAi", patch: { age: 22 } });
 assert.equal(h.character.ai?.tags, "", "new age clears tags");
 
+// ---- Character creation: fresh games ask for it, older saves don't, finishing clears it.
+{
+  const fresh = makeInitialState();
+  assert.equal(fresh.newGame, true, "fresh game shows creation");
+  assert.equal(normalize(JSON.parse(serialize(fresh))).newGame, true, "reload mid-creation keeps it");
+  const { newGame: _n, ...old } = JSON.parse(serialize(fresh));
+  assert.equal(normalize(old).newGame, false, "old saves skip creation");
+  assert.equal(reducer(fresh, { type: "finishCreation" }).newGame, false);
+}
+
 console.log("✓ all game-logic checks passed");
