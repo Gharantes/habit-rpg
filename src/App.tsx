@@ -9,6 +9,7 @@ import { PopupLayer } from "./components/PopupLayer";
 import { AskHost } from "./ask";
 import { AiWatcher } from "./components/AiHero";
 import { CharacterCreation } from "./components/CharacterCreation";
+import { CompanionsView } from "./components/CompanionsView";
 import { StatusView } from "./components/StatusView";
 import { GalleryView } from "./components/GalleryView";
 import { FxLayer } from "./components/FxLayer";
@@ -110,6 +111,7 @@ export default function App() {
           <main className="content">
             {(view === "dailies" || view === "todos" || view === "rewards") && <Board key={view} page={view} place={place} setPlace={setPlace} />}
             {view === "hero" && <HeroView setView={go} />}
+            {view === "companions" && <CompanionsView />}
             {view === "items" && <ItemManager />}
             {view === "monsters" && <MonsterManager />}
             {view === "battle" && <BattleView />}

@@ -393,7 +393,8 @@ function StepView({ step, current, onPick, onWrite, drawButtons }: { step: Quest
       setJudging(false);
     }
   };
-  const canPick = current && step.picked === undefined && !step.fight && state.activeQuest?.status === "running";
+  const running = current && state.activeQuest?.status === "running";
+  const canPick = running && step.picked === undefined && !step.fight && (!step.invite || !!step.invite.answer);
   const statOf = (id: string) => {
     const a = state.attributes.find((x) => x.id === id) ?? state.skills.find((x) => x.id === id);
     return { icon: a?.icon ?? "🎲", name: a?.name ?? id };
@@ -412,6 +413,7 @@ function StepView({ step, current, onPick, onWrite, drawButtons }: { step: Quest
           {step.made?.map((m) => <MadeChip key={m.id} kind={m.kind} id={m.id} step={step} drawButton={drawButtons} />)}
         </div>
       )}
+      {step.invite && <InviteCard invite={step.invite} open={running} />}
       {step.fight?.result && <p className="hint">⚔️ Fight: {step.fight.result === "won" ? "you won" : step.fight.result === "fled" ? "you got away" : "you lost"}.</p>}
       {step.choices.length > 0 && (
         <div className="quest-choices">
@@ -445,6 +447,34 @@ function StepView({ step, current, onPick, onWrite, drawButtons }: { step: Quest
         <p className={`hint ${step.roll.passed ? "good" : "warn"}`}>
           🎲 {statOf(step.roll.stat).name} check: rolled {step.roll.roll} vs {step.roll.chance}%, {step.roll.passed ? "passed" : "failed"}.
         </p>
+      )}
+    </div>
+  );
+}
+
+/** Someone offered to join: answer before the story goes on. */
+function InviteCard({ invite, open }: { invite: NonNullable<QuestStep["invite"]>; open: boolean }) {
+  const { dispatch } = useGame();
+  return (
+    <div className="quest-invite">
+      <b>🤝 {invite.name} wants to join you</b>
+      {invite.looks && <p className="hint">{invite.looks}</p>}
+      <p>{invite.personality}</p>
+      {invite.answer ? (
+        <p className={`hint ${invite.answer === "accepted" ? "good" : ""}`}>
+          {invite.answer === "accepted" ? "Joined: find them on the Companions page." : "You turned them down."}
+        </p>
+      ) : (
+        open && (
+          <div className="row gap">
+            <button className="btn primary small" onClick={() => dispatch({ type: "answerInvite", accept: true })}>
+              Accept
+            </button>
+            <button className="btn small" onClick={() => dispatch({ type: "answerInvite", accept: false })}>
+              Decline
+            </button>
+          </div>
+        )
       )}
     </div>
   );

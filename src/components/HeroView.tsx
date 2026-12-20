@@ -9,7 +9,7 @@ import { AiHeroPanel, DescribeHeroModal } from "./AiHero";
 import { Modal } from "./ui";
 import { HeroInfo, HeroPills, type View } from "./Header";
 
-const SLOTS: [Slot, string, string][] = [
+export const SLOTS: [Slot, string, string][] = [
   ["head", "Head", "⛑️"],
   ["torso", "Body", "👕"],
   ["legs", "Legs", "👖"],

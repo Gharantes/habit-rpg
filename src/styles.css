@@ -782,3 +782,15 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .creation-card > .hint { margin: 0 0 24px; }
 .creation-card .field input, .creation-card .field select, .creation-card .field textarea { width: 100%; }
 .creation-foot { display: flex; gap: 8px; margin-top: 24px; }
+
+/* companions */
+.companions-view { display: flex; flex-direction: column; gap: 14px; max-width: 900px; }
+.companion-card { display: grid; grid-template-columns: 240px 1fr; gap: 16px; }
+.companion-pic { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.companion-pic .ai-hero, .companion-pic .ai-empty { width: 240px; height: 320px; object-fit: contain; display: grid; place-items: center; background: #121212; border-radius: 8px; }
+.companion-body { display: flex; flex-direction: column; gap: 8px; }
+.companion-body > p { margin: 0; line-height: 1.5; }
+.companion-slots { display: grid; grid-template-columns: repeat(6, 56px); gap: 10px 8px; margin-bottom: 18px; }
+.companion-picker { display: flex; flex-direction: column; gap: 6px; }
+.quest-invite { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; }
+.quest-invite p { margin: 0; }
