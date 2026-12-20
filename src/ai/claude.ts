@@ -149,6 +149,21 @@ export async function suggestDescriptions(ai: AiSettings, it: { name: string; ki
   return r.options;
 }
 
+const IconIdeas = z.object({
+  options: z.array(z.string().describe("1-2 plain sentences describing the object itself")).describe("4 options"),
+});
+
+/** Ways the item's icon could look, from the player's idea, to pick from. */
+export async function suggestIconIdeas(ai: AiSettings, it: { name: string; kind: string; slot?: string; rarity: string }, idea: string) {
+  const r = await ask(
+    ai,
+    `You help a player describe how an item from their light-hearted RPG habit tracker should look as a game icon; a local image model draws it. Give 4 options, each 1-2 plain sentences about the object alone: shape, material, colours, small details. Keep everything the player asked for; the options differ in the details you add. No person, no background, no quotes, no emoji, no NSFW content.`,
+    `Item: ${it.name || "(unnamed)"}, ${it.kind}${it.slot ? ` (${it.slot})` : ""}, ${it.rarity}.\nWhat the player wants:\n${idea}`,
+    IconIdeas,
+  );
+  return r.options;
+}
+
 const HeroDescriptions = z.object({
   options: z.array(z.string().describe("2-4 short sentences of plain text")).describe("4 options"),
 });

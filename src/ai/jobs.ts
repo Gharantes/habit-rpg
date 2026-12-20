@@ -144,12 +144,20 @@ export async function generateHero(s: GameState, dispatch: (a: Action) => void) 
 
 // ------------------------------------------------------------ icons
 
-export async function generateIcon(s: GameState, ckpt: string, iconTags: string, seed = Math.floor(Math.random() * 1e9)) {
+/** The exact positive prompt ComfyUI gets for an icon drawn from these tags. */
+export function iconPositive(s: GameState, ckpt: string, iconTags: string) {
+  const p = profileFor(ckpt);
+  return [p.prefix, iconTags, ICON_FRAMING, aiSettings(s).style, p.suffix].filter(Boolean).join(", ");
+}
+
+export const iconNegative = (ckpt: string) => `${profileFor(ckpt).negative}, ${ICON_NEGATIVE}`;
+
+/** Draws a finished icon prompt (from iconPositive, maybe edited) and stores the picture; returns its file name. */
+export async function generateIcon(s: GameState, ckpt: string, positive: string, seed = Math.floor(Math.random() * 1e9)) {
   const cfg = aiSettings(s);
   const p = profileFor(ckpt);
   return run("icon", "Drawing the item icon…", async (onProgress, signal) => {
-    const positive = [p.prefix, iconTags, ICON_FRAMING, cfg.style, p.suffix].filter(Boolean).join(", ");
-    const b64 = await generate(cfg.comfyUrl, { ckpt, positive, negative: `${p.negative}, ${ICON_NEGATIVE}`, width: p.icon.w, height: p.icon.h, seed }, onProgress, signal);
+    const b64 = await generate(cfg.comfyUrl, { ckpt, positive, negative: iconNegative(ckpt), width: p.icon.w, height: p.icon.h, seed }, onProgress, signal);
     const name = newImageName("icon");
     await saveAiImage(name, b64);
     return name;

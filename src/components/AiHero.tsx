@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { claudeReady, suggestHeroDescriptions } from "../ai/claude";
 import { useAiImage } from "../ai/images";
 import { aiSettings, cancelJob, clearJob, drawHero, generateHero, heroNegative, heroPrompt, isBusy, outfitKey, useJob, type Job } from "../ai/jobs";
@@ -7,6 +7,7 @@ import { familyOf, modelName, profileFor } from "../ai/profiles";
 import { useComfy } from "../ai/useComfy";
 import { useGame } from "../context";
 import { inTauri } from "../storage";
+import type { AiSettings } from "../types";
 import { Modal } from "./ui";
 
 /** Model dropdown: every checkpoint ComfyUI has, labelled with its family and speed. */
@@ -286,39 +287,71 @@ export function DescribeHeroModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Claude offers fuller versions of the description to pick from. */
 function HeroDescriptionHelper({ current, onPick, onClose }: { current: string; onPick: (d: string) => void; onClose: () => void }) {
   const { state } = useGame();
-  const cfg = aiSettings(state);
   const ai = state.character.ai;
-  const [idea, setIdea] = useState(current);
-  const [options, setOptions] = useState<string[]>([]);
+  return (
+    <WriteHelper
+      label="What should Claude expand?"
+      initial={current}
+      placeholder="e.g. a cute boy with white fluffy hair, very huggable"
+      suggest={(cfg, idea) => suggestHeroDescriptions(cfg, idea, { gender: ai?.gender, age: ai?.age })}
+      onPick={onPick}
+      onClose={onClose}
+    />
+  );
+}
+
+/** "Help me write it": the player says what they want, Claude offers options, clicking one picks it. */
+export function WriteHelper<T>({
+  title = "Help me write it",
+  label,
+  initial = "",
+  placeholder,
+  suggest,
+  render = (o) => String(o),
+  onPick,
+  onClose,
+}: {
+  title?: string;
+  label: string;
+  initial?: string;
+  placeholder: string;
+  suggest: (cfg: AiSettings, idea: string) => Promise<T[]>;
+  render?: (o: T) => ReactNode;
+  onPick: (o: T) => void;
+  onClose: () => void;
+}) {
+  const { state } = useGame();
+  const cfg = aiSettings(state);
+  const [idea, setIdea] = useState(initial);
+  const [options, setOptions] = useState<T[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const go = async () => {
     setBusy(true);
     setErr("");
     try {
-      setOptions(await suggestHeroDescriptions(cfg, idea, { gender: ai?.gender, age: ai?.age }));
+      setOptions(await suggest(cfg, idea));
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     }
     setBusy(false);
   };
   return (
-    <Modal title="Help me write it" onClose={onClose}>
+    <Modal title={title} onClose={onClose}>
       <div className="field">
-        <label>What should Claude expand?</label>
-        <textarea autoFocus rows={4} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="e.g. a cute boy with white fluffy hair, very huggable" />
+        <label>{label}</label>
+        <textarea autoFocus rows={4} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder={placeholder} />
       </div>
       <button className="btn primary" disabled={busy || !idea.trim() || !claudeReady(cfg)} onClick={go}>
         {busy ? "Claude is thinking…" : options.length ? "Try again" : "OK"}
       </button>
       {!claudeReady(cfg) && <p className="hint warn">Set up Claude in Settings → AI generation first.</p>}
       {err && <p className="hint warn">{err}</p>}
-      {options.map((o) => (
-        <button key={o} className="btn ghost" style={{ display: "block", width: "100%", textAlign: "left", marginTop: 8, whiteSpace: "normal" }} onClick={() => (onPick(o), onClose())}>
-          {o}
+      {options.map((o, i) => (
+        <button key={i} className="btn ghost" style={{ display: "block", width: "100%", textAlign: "left", marginTop: 8, whiteSpace: "normal" }} onClick={() => (onPick(o), onClose())}>
+          {render(o)}
         </button>
       ))}
     </Modal>

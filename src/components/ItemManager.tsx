@@ -1,8 +1,8 @@
 import { ask } from "../ask";
 import { useMemo, useState } from "react";
-import { claudeReady, expandItem, suggestDescriptions, type DescriptionOption } from "../ai/claude";
+import { claudeReady, expandItem, suggestDescriptions, suggestIconIdeas, type DescriptionOption } from "../ai/claude";
 import { newImageName, saveAiImage, useAiImage } from "../ai/images";
-import { aiSettings, generateIcon, useJob } from "../ai/jobs";
+import { aiSettings, generateIcon, iconNegative, iconPositive, useJob } from "../ai/jobs";
 import { LOOKS } from "../ai/looks";
 import { familyOf } from "../ai/profiles";
 import { useComfy } from "../ai/useComfy";
@@ -11,7 +11,7 @@ import { ITEMS, ITEM_LIST, RARITY_COLOR, baseItem, isBuiltIn, isLive, marketMode
 import { RANKS } from "../data/world";
 import { newShopItem, uid } from "../game";
 import type { ShopItem, Slot } from "../types";
-import { ComfyOffline, JobBar, ModelSelect } from "./AiHero";
+import { ComfyOffline, JobBar, ModelSelect, WriteHelper } from "./AiHero";
 import { Tabs } from "./Board";
 import { GalleryPicker } from "./GalleryView";
 import { ItemIcon } from "./ItemIcon";
@@ -532,46 +532,27 @@ function RecipeEditor({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>)
   );
 }
 
-/** Describe what you want; Claude offers a few one-line descriptions to pick from. */
+/** Describe what you want; Claude offers a few descriptions to pick from. */
 function DescriptionHelper({ it, onPick, onClose }: { it: ItemDef; onPick: (o: DescriptionOption) => void; onClose: () => void }) {
-  const { state } = useGame();
-  const cfg = aiSettings(state);
-  const [idea, setIdea] = useState("");
-  const [options, setOptions] = useState<DescriptionOption[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const go = async () => {
-    setBusy(true);
-    setErr("");
-    try {
-      setOptions(await suggestDescriptions(cfg, it, idea));
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    }
-    setBusy(false);
-  };
   return (
-    <Modal title="Help me write a description" onClose={onClose}>
-      <div className="field">
-        <label>What should it say?</label>
-        <textarea autoFocus rows={3} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="e.g. something funny about a hoodie that makes you want to sleep" />
-      </div>
-      <button className="btn primary" disabled={busy || !idea.trim() || !claudeReady(cfg)} onClick={go}>
-        {busy ? "Claude is thinking…" : options.length ? "Try again" : "OK"}
-      </button>
-      {!claudeReady(cfg) && <p className="hint warn">Set up Claude in Settings → AI generation first.</p>}
-      {err && <p className="hint warn">{err}</p>}
-      {options.map((o) => (
-        <button key={o.flavour} className="btn ghost" style={{ display: "block", width: "100%", textAlign: "left", marginTop: 8, whiteSpace: "normal" }} onClick={() => (onPick(o), onClose())}>
+    <WriteHelper<DescriptionOption>
+      title="Help me write a description"
+      label="What should it say?"
+      placeholder="e.g. something funny about a hoodie that makes you want to sleep"
+      suggest={(cfg, idea) => suggestDescriptions(cfg, it, idea)}
+      render={(o) => (
+        <>
           {o.flavour}
           {it.kind === "equip" && (
             <span className="hint" style={{ display: "block", marginTop: 4 }}>
               {o.looks} {o.worn}
             </span>
           )}
-        </button>
-      ))}
-    </Modal>
+        </>
+      )}
+      onPick={onPick}
+      onClose={onClose}
+    />
   );
 }
 
@@ -645,18 +626,45 @@ function AiDraw({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) => vo
   const comfy = useComfy(cfg.comfyUrl);
   const job = useJob();
   const [desc, setDesc] = useState("");
-  const [prompt, setPrompt] = useState("");
+  const [positive, setPositive] = useState("");
   const [model, setModel] = useState(cfg.iconModel);
   const [step, setStep] = useState<"" | "claude" | "draw">("");
   const [err, setErr] = useState("");
+  const [helping, setHelping] = useState(false);
   const ckpt = model || comfy.models.find((m) => familyOf(m) === "sd15") || comfy.models[0] || "";
   const busy = step !== "" || (!!job && !job.done && !job.error);
   const what = it.kind === "equip" ? (it.slot ?? "torso") : it.kind;
 
-  const draw = async (tags: string) => {
+  // Claude turns the description into tags (filling in what's still empty); the full prompt is shown before drawing
+  const writePrompt = async () => {
+    setErr("");
+    let tags = desc;
+    if (claudeReady(cfg)) {
+      setStep("claude");
+      try {
+        const r = await expandItem(cfg, familyOf(ckpt), what, it.name, desc);
+        patch({
+          ...(it.name.trim() ? {} : { name: r.name }),
+          ...(it.desc.trim() ? {} : { desc: desc.trim() }),
+          ...(it.kind === "equip" && !it.look?.trim() ? { look: r.look } : {}),
+          icon: r.emoji || it.icon,
+        });
+        tags = r.icon;
+      } catch (e) {
+        setErr(e instanceof Error ? e.message : String(e));
+        return;
+      } finally {
+        setStep("");
+      }
+    } else if (it.kind === "equip" && !it.look?.trim()) patch({ look: desc });
+    setPositive(iconPositive(state, ckpt, tags));
+  };
+
+  const draw = async () => {
+    setErr("");
     setStep("draw");
     try {
-      patch({ img: await generateIcon(state, ckpt, tags) });
+      patch({ img: await generateIcon(state, ckpt, positive) });
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -664,59 +672,49 @@ function AiDraw({ it, patch }: { it: ItemDef; patch: (p: Partial<ItemDef>) => vo
     }
   };
 
-  const create = async () => {
-    setErr("");
-    let tags = prompt;
-    if (!tags) {
-      if (claudeReady(cfg)) {
-        setStep("claude");
-        try {
-          const r = await expandItem(cfg, familyOf(ckpt), what, it.name, desc);
-          patch({
-            ...(it.name.trim() ? {} : { name: r.name }),
-            ...(it.desc.trim() ? {} : { desc: desc.trim() }),
-            ...(it.kind === "equip" ? { look: r.look } : {}),
-            icon: r.emoji || it.icon,
-          });
-          setPrompt(r.icon);
-          tags = r.icon;
-        } catch (e) {
-          setErr(e instanceof Error ? e.message : String(e));
-          setStep("");
-          return;
-        }
-      } else {
-        tags = desc;
-        setPrompt(desc);
-        if (it.kind === "equip") patch({ look: desc });
-      }
-    }
-    await draw(tags);
-  };
-
   return (
     <div className="col-list">
-      {it.img && (
-        <button className="btn small" disabled={busy || !comfy.alive || !prompt} onClick={() => draw(prompt)} title={prompt ? "" : "Create once first"}>
-          🎲 Redraw
-        </button>
+      <div className="field" style={{ width: "100%" }}>
+        <label>
+          Describe it{" "}
+          <button className="btn small ghost" onClick={() => setHelping(true)}>
+            ✨ Help me write it
+          </button>
+        </label>
+        <textarea rows={3} value={desc} onChange={(e) => (setDesc(e.target.value), setPositive(""))} placeholder="e.g. an oversized black hoodie with a silver moon print" />
+      </div>
+      {helping && (
+        <WriteHelper
+          label="What should the icon look like?"
+          initial={desc || it.name}
+          placeholder="e.g. a cute pink hoodie"
+          suggest={(c, idea) => suggestIconIdeas(c, it, idea)}
+          onPick={(d) => (setDesc(d), setPositive(""))}
+          onClose={() => setHelping(false)}
+        />
       )}
       <div className="field" style={{ width: "100%" }}>
-        <label>Describe it</label>
-        <textarea rows={3} value={desc} onChange={(e) => (setDesc(e.target.value), setPrompt(""))} placeholder="e.g. an oversized black hoodie with a silver moon print" />
-      </div>
-      <div className="field" style={{ width: "100%" }}>
         <label>Icon model</label>
-        <ModelSelect models={comfy.models} value={ckpt} onChange={setModel} />
+        {/* the prompt's tag style and prefix depend on the model, so changing it means writing the prompt again */}
+        <ModelSelect models={comfy.models} value={ckpt} onChange={(m) => (setModel(m), setPositive(""))} />
       </div>
-      <button className="btn primary" style={{ width: "100%" }} disabled={busy || !desc.trim() || !comfy.alive || !ckpt} onClick={create}>
-        {step === "claude" ? "Claude is thinking…" : step === "draw" ? "Drawing…" : it.img ? "✨ Recreate" : "✨ Create picture"}
-      </button>
-      {prompt && (
+      {positive ? (
         <div className="field" style={{ width: "100%" }}>
-          <label>Icon prompt</label>
-          <textarea rows={2} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+          <label>Prompt sent to ComfyUI</label>
+          <textarea rows={6} value={positive} onChange={(e) => setPositive(e.target.value)} />
+          <span className="hint">
+            Negative prompt: <i>{iconNegative(ckpt)}</i>
+          </span>
         </div>
+      ) : null}
+      {positive ? (
+        <button className="btn primary" style={{ width: "100%" }} disabled={busy || !comfy.alive || !positive.trim()} onClick={draw}>
+          {step === "draw" ? "Drawing…" : it.img ? "🎲 Draw again" : "🎨 Draw"}
+        </button>
+      ) : (
+        <button className="btn primary" style={{ width: "100%" }} disabled={busy || !desc.trim() || !ckpt} onClick={writePrompt}>
+          {step === "claude" ? "Claude is writing the prompt…" : "✍️ Write the prompt"}
+        </button>
       )}
       <JobBar job={job} kind="icon" />
       {err && <p className="hint warn">{err}</p>}
