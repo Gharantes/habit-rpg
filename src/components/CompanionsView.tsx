@@ -7,6 +7,7 @@ import { useAiImage } from "../ai/images";
 import { useGame } from "../context";
 import { ITEMS, RARITY_COLOR, statLine } from "../data/items";
 import { MAX_ACTIVE_COMPANIONS, companionOutfitKey } from "../game";
+import { uid } from "../game";
 import type { Companion, Slot } from "../types";
 import { JobBar, RedrawModal } from "./AiHero";
 import { SLOTS } from "./HeroView";
@@ -189,7 +190,10 @@ function ChatDialog({ comp, onClose }: { comp: Companion; onClose: () => void })
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const end = useRef<HTMLDivElement>(null);
-  const msgs = comp.chat ?? [];
+  const chats = comp.chats ?? [];
+  const [chatId, setChatId] = useState(() => chats[chats.length - 1]?.id ?? uid());
+  const msgs = chats.find((x) => x.id === chatId)?.msgs ?? [];
+  const preview = (c: (typeof chats)[number]) => `${new Date(c.started).toLocaleDateString()} · ${c.msgs[0].text.slice(0, 40)}`;
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [msgs.length, busy]);
@@ -199,8 +203,8 @@ function ChatDialog({ comp, onClose }: { comp: Companion; onClose: () => void })
     setBusy(true);
     setErr("");
     try {
-      const reply = await companionReply(cfg, state, comp, line);
-      dispatch({ type: "companionChat", id: comp.id, text: line, reply });
+      const reply = await companionReply(cfg, state, comp, msgs, line);
+      dispatch({ type: "companionChat", id: comp.id, chatId, text: line, reply });
       setText("");
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -209,6 +213,19 @@ function ChatDialog({ comp, onClose }: { comp: Companion; onClose: () => void })
   };
   return (
     <Modal title={`Chat with ${comp.name}`} onClose={onClose}>
+      <div className="chat-pick">
+        <select value={chatId} disabled={busy} onChange={(e) => setChatId(e.target.value)} aria-label="Chat">
+          {!chats.some((c) => c.id === chatId) && <option value={chatId}>New chat</option>}
+          {[...chats].reverse().map((c) => (
+            <option key={c.id} value={c.id}>
+              {preview(c)}
+            </option>
+          ))}
+        </select>
+        <button className="btn small" disabled={busy || !msgs.length} onClick={() => setChatId(uid())}>
+          + New chat
+        </button>
+      </div>
       <div className="companion-chat">
         {msgs.length === 0 && <p className="empty">Say hello to {comp.name}.</p>}
         {msgs.map((m, i) => (

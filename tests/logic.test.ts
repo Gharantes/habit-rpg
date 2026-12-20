@@ -576,8 +576,15 @@ console.log("✓ all game-logic checks passed");
   const left = reducer(g, { type: "abandonQuest" });
   assert.equal(left.companions[0].history!.length, 4, "active companion remembers the abandoned quest");
   assert.equal(left.companions[2].history?.length ?? 0, 0, "inactive one doesn't");
-  g = reducer(g, { type: "companionChat", id: mira.id, text: "hi", reply: "hello" });
-  assert.deepEqual(g.companions[0].chat!.map((m) => [m.me, m.text]), [[true, "hi"], [false, "hello"]]);
+  g = reducer(g, { type: "companionChat", id: mira.id, chatId: "a", text: "hi", reply: "hello" });
+  g = reducer(g, { type: "companionChat", id: mira.id, chatId: "b", text: "yo", reply: "hey" });
+  g = reducer(g, { type: "companionChat", id: mira.id, chatId: "a", text: "again", reply: "sure" });
+  assert.deepEqual(g.companions[0].chats!.map((c) => [c.id, c.msgs.map((m) => m.text)]), [["a", ["hi", "hello", "again", "sure"]], ["b", ["yo", "hey"]]]);
+  const oldSave = JSON.parse(serialize(g));
+  oldSave.companions[0] = { ...oldSave.companions[0], chats: undefined, chat: [{ me: true, text: "old", ts: 5 }] };
+  const migrated = normalize(oldSave).companions[0];
+  assert.deepEqual(migrated.chats!.map((c) => [c.started, c.msgs.length]), [[5, 1]], "old single chat becomes the first chat");
+  assert.ok(!("chat" in migrated));
 
   // save round-trip, old saves
   assert.deepEqual(normalize(JSON.parse(serialize(g))).companions, g.companions);

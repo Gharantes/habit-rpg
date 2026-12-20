@@ -445,7 +445,7 @@ export type Action =
   | { type: "companionActive"; id: string; active: boolean }
   | { type: "releaseCompanion"; id: string }
   /** a chat exchange: the hero's line, then the companion's reply */
-  | { type: "companionChat"; id: string; text: string; reply: string }
+  | { type: "companionChat"; id: string; chatId: string; text: string; reply: string }
   /** a finished companion picture for an outfit */
   | { type: "companionImage"; id: string; outfitKey: string; image: string; prompt?: string; tags?: string; base?: Companion["base"] }
   | { type: "closeQuest" }
@@ -1091,8 +1091,13 @@ export function reducer(state: GameState, action: Action): GameState {
       const comp = s.companions.find((x) => x.id === action.id);
       if (!comp) break;
       const ts = Date.now();
-      (comp.chat ??= []).push({ me: true, text: action.text, ts }, { me: false, text: action.reply, ts });
-      if (comp.chat.length > 100) comp.chat.splice(0, comp.chat.length - 100);
+      const chats = (comp.chats ??= []);
+      let chat = chats.find((x) => x.id === action.chatId);
+      // a new chat is only saved once its first message is sent
+      if (!chat) chats.push((chat = { id: action.chatId, started: ts, msgs: [] }));
+      chat.msgs.push({ me: true, text: action.text, ts }, { me: false, text: action.reply, ts });
+      if (chat.msgs.length > 100) chat.msgs.splice(0, chat.msgs.length - 100);
+      if (chats.length > 50) chats.splice(0, chats.length - 50);
       break;
     }
 

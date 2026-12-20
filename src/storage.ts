@@ -3,7 +3,13 @@ import { applyCatalog } from "./data/items";
 import { applyMonsters } from "./data/monsters";
 import { newTask, uid } from "./game";
 import { DEFAULT_SKILLS, makeInitialState } from "./seed";
-import type { Daily, GameState } from "./types";
+import type { Companion, Daily, GameState } from "./types";
+
+/** Saves from before multiple chats kept one `chat` list per companion. */
+function migrateChat(c: Companion & { chat?: NonNullable<Companion["chats"]>[number]["msgs"] }): Companion {
+  const { chat, ...rest } = c;
+  return chat?.length && !rest.chats ? { ...rest, chats: [{ id: uid(), started: chat[0].ts, msgs: chat }] } : rest;
+}
 
 const KEY = "habit-rpg-save";
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -80,7 +86,7 @@ export function normalize(raw: unknown): GameState {
     deletedMonsters: Array.isArray(r.deletedMonsters) ? r.deletedMonsters : [],
     questBoard: Array.isArray(r.questBoard) ? r.questBoard : [],
     activeQuest: r.activeQuest ?? null,
-    companions: Array.isArray(r.companions) ? r.companions : [],
+    companions: Array.isArray(r.companions) ? r.companions.map(migrateChat) : [],
     todoSections: Array.isArray(r.todoSections) ? r.todoSections : [],
     looseCollapsed: r.looseCollapsed === true,
     newGame: r.newGame === true, // older saves predate it and skip creation

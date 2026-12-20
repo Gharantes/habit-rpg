@@ -805,6 +805,8 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .chat-msg { margin: 0; padding: 7px 11px; border-radius: 10px; background: #1f1f1f; max-width: 80%; align-self: flex-start; line-height: 1.45; white-space: pre-wrap; }
 .chat-msg.me, .chat-msg.pending { align-self: flex-end; background: #1d3324; }
 .chat-msg.pending { opacity: 0.6; }
+.chat-pick { display: flex; gap: 8px; margin-bottom: 10px; }
+.chat-pick select { flex: 1; min-width: 0; }
 .chat-form { display: flex; gap: 8px; }
 .chat-form input { flex: 1; }
 .companion-picker { display: flex; flex-direction: column; gap: 6px; }

@@ -6,7 +6,7 @@ import { MONSTER_LIST } from "../data/monsters";
 import { RANKS } from "../data/world";
 import { attrLevel, skillLevel } from "../game";
 import { MAX_STEPS, QUEST_RANKS, RARITIES } from "../quest/rules";
-import type { AiSettings, Companion, GameState, QuestChoice, QuestEffect, QuestNotice } from "../types";
+import type { AiSettings, Companion, CompanionChat, GameState, QuestChoice, QuestEffect, QuestNotice } from "../types";
 import { ask } from "./claude";
 
 /** Puts values into a prompt's {placeholders}; unknown ones stay as typed. */
@@ -198,11 +198,11 @@ export async function judgeChoice(ai: AiSettings, s: GameState, text: string): P
 
 const ChatReply = z.object({ reply: z.string().describe("what the companion says, in character, 1-4 sentences") });
 
-/** The companion's answer to the hero's message, knowing their past together and the chat so far. */
-export async function companionReply(ai: AiSettings, s: GameState, comp: Companion, text: string): Promise<string> {
+/** The companion's answer to the hero's message, knowing their past together and this chat so far. */
+export async function companionReply(ai: AiSettings, s: GameState, comp: Companion, msgs: CompanionChat["msgs"], text: string): Promise<string> {
   const past = (comp.history ?? []).map((h) => `- ${new Date(h.ts).toLocaleDateString()}: ${h.text}`).join("\n") || "- nothing yet";
   // shortcut: only the last 30 lines go to Claude; older chat is forgotten, summarise it if that matters
-  const chat = (comp.chat ?? []).slice(-30).map((m) => `${m.me ? s.character.name : comp.name}: ${m.text}`).join("\n");
+  const chat = msgs.slice(-30).map((m) => `${m.me ? s.character.name : comp.name}: ${m.text}`).join("\n");
   const r = await ask(
     ai,
     `You are ${comp.name}, a companion of the hero in a light-hearted fantasy RPG habit tracker. Stay in character.
