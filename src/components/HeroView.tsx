@@ -18,6 +18,10 @@ const SLOTS: [Slot, string, string][] = [
   ["offhand", "Off-hand", "🛡️"],
 ];
 
+// The bag has no real capacity; empty cells are only drawn to make it read as a grid.
+const BAG_COLS = 6;
+const BAG_MIN = 24;
+
 const STAT_KEYS: [keyof NonNullable<ItemDef["stats"]>, string, string][] = [
   ["atk", "ATK", ""],
   ["mag", "MAG", ""],
@@ -170,10 +174,13 @@ export function HeroView({ setView }: { setView: (v: View) => void }) {
   const st = combatStats(state);
   const inv = Object.entries(c.inventory).filter(([, n]) => n > 0);
   const kinds: [string, string][] = [
-    ["equip", "Equipment"],
+    ["all", "All"],
+    ["equip", "Gear"],
     ["consumable", "Consumables"],
     ["material", "Materials"],
   ];
+  const [tab, setTab] = useState("all");
+  const shown = inv.filter(([id]) => ITEMS[id] && (tab === "all" || ITEMS[id].kind === tab));
 
   return (
     <div className="hero-view">
@@ -199,54 +206,61 @@ export function HeroView({ setView }: { setView: (v: View) => void }) {
 
       <section className="card">
         <h3 className="card-title">🎽 Equipment</h3>
-        <div className="slots">
+        <div className="doll">
+          <span className="doll-figure">🧍</span>
           {SLOTS.map(([slot, label, icon]) => {
             const id = c.equipment[slot];
             const it = id ? ITEMS[id] : undefined;
             return (
-              <div
+              <button
                 key={slot}
-                className={`slot ${it ? "" : "slot-empty"}`}
-                style={it ? { borderColor: RARITY_COLOR[it.rarity] + "88", cursor: "pointer" } : undefined}
+                className={`gcell doll-${slot} ${it ? "" : "gcell-empty"}`}
+                style={it ? ({ "--rar": RARITY_COLOR[it.rarity] } as React.CSSProperties) : undefined}
+                title={it ? `${it.name}\n${statLine(it) || "Cosmetic"}` : `${label}: empty`}
                 onClick={it ? () => setOpen(id!) : undefined}
+                onContextMenu={it ? (e) => (e.preventDefault(), dispatch({ type: "unequip", slot })) : undefined}
               >
-                <span className="slot-icon">{it ? <ItemIcon id={id!} size={36} bodyType={c.appearance.bodyType} /> : icon}</span>
-                <div className="grow">
-                  <div className="slot-label">{label}</div>
-                  <div className="slot-item">{it ? it.name : <span className="muted">Empty</span>}</div>
-                  {it && <div className="hint">{statLine(it) || "Cosmetic"}</div>}
-                </div>
-                {it && (
-                  <button className="icon-btn" title="Unequip" onClick={(e) => (e.stopPropagation(), dispatch({ type: "unequip", slot }))}>
-                    ✕
-                  </button>
-                )}
-              </div>
+                {it ? <ItemIcon id={id!} size={44} bodyType={c.appearance.bodyType} /> : <span className="gcell-ghost">{icon}</span>}
+                <span className="gcell-label">{label}</span>
+              </button>
             );
           })}
         </div>
+        <p className="hint doll-hint">Click to inspect · right-click to unequip</p>
       </section>
 
       <section className="card">
-        <h3 className="card-title">🎒 Inventory</h3>
-        {inv.length ? (
-          kinds.map(([k, label]) => {
-            const items = inv.filter(([id]) => ITEMS[id]?.kind === k);
-            if (!items.length) return null;
-            return (
-              <div key={k}>
-                <h4 className="sub">{label}</h4>
-                <div className="item-grid">
-                  {items.map(([id, n]) => (
-                    <ItemTile key={id} id={id} count={n} onClick={() => setOpen(id)} />
-                  ))}
-                </div>
-              </div>
+        <h3 className="card-title">
+          🎒 Bag <span className="muted">{shown.length} items</span>
+        </h3>
+        <div className="seg bag-tabs">
+          {kinds.map(([k, label]) => (
+            <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="bag">
+          {Array.from({ length: Math.max(BAG_MIN, Math.ceil(shown.length / BAG_COLS) * BAG_COLS) }, (_, i) => {
+            const [id, n] = shown[i] ?? [];
+            const it = id ? ITEMS[id] : undefined;
+            return it ? (
+              <button
+                key={id}
+                className="gcell"
+                style={{ "--rar": RARITY_COLOR[it.rarity] } as React.CSSProperties}
+                title={`${it.name} (${it.rarity})${statLine(it) ? "\n" + statLine(it) : ""}`}
+                onClick={() => setOpen(id!)}
+              >
+                <ItemIcon id={id!} size={40} bodyType={c.appearance.bodyType} />
+                {n! > 1 && <span className="gcell-count">{n}</span>}
+              </button>
+            ) : (
+              <div key={`e${i}`} className="gcell gcell-empty" />
             );
-          })
-        ) : (
-          <p className="empty">Your bag is empty. Finish tasks and win battles to find loot.</p>
-        )}
+          })}
+        </div>
+        {!inv.length && <p className="empty">Your bag is empty. Finish tasks and win battles to find loot.</p>}
       </section>
 
       {open && <ItemModal id={open} onClose={() => setOpen(null)} />}

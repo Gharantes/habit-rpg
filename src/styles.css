@@ -401,11 +401,7 @@ input[type="time"] { width: auto; color-scheme: dark; background: #1b1b1b; borde
   background: radial-gradient(ellipse at 50% 85%, #2f4a3a 0%, #1b2420 45%, #18191d 75%); }
 .combat-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 16px; font-size: 12.5px; color: var(--muted); width: 100%; }
 .combat-stats b { color: var(--fg); font-variant-numeric: tabular-nums; }
-.slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.slot { display: flex; gap: 10px; align-items: center; background: #1c1c1c; border: 1px solid #2f2f2f; border-radius: 8px; padding: 8px 10px; }
-.slot-icon { font-size: 22px; width: 30px; text-align: center; }
 .slot-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); }
-.slot-item { font-weight: 600; }
 h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .item-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; background: #1c1c1c; border: 1px solid #333; border-radius: 10px; padding: 12px 8px 8px; cursor: pointer; width: 100%; }
@@ -567,11 +563,6 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 /* item icons, empty slots, try-on */
 .item-sprite { image-rendering: pixelated; display: block; flex: none; }
 .item-emoji { display: inline-grid; place-items: center; line-height: 1; flex: none; }
-.slot-icon { width: 40px; height: 40px; display: grid; place-items: center; background: #141414; border-radius: 6px; flex: none; }
-.slot.slot-empty { border-style: dashed; background: transparent; }
-.slot.slot-empty .slot-icon { filter: grayscale(1); opacity: 0.25; background: transparent; }
-.slot.slot-empty .slot-item { font-weight: 400; }
-.slot:not(.empty):hover { background: #222; }
 .doll-stage { position: relative; }
 .item-detail { display: flex; gap: 18px; align-items: flex-start; }
 
@@ -756,3 +747,21 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .rule-caption { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--fg); }
 .rule p { margin: 10px 0 0; color: var(--muted); line-height: 1.5; }
 @media (max-width: 760px) { .rule-grid { grid-template-columns: 1fr; } }
+
+/* Hero page: paper doll + bag grid, dark game-style cells with a rarity glow (--rar). */
+.gcell { --rar: #3a3a3a; position: relative; aspect-ratio: 1; display: grid; place-items: center; padding: 0; cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, #1d1d1d, #101010); border: 1px solid color-mix(in srgb, var(--rar) 70%, #000);
+  border-radius: 8px; box-shadow: inset 0 2px 6px #000c, 0 0 8px color-mix(in srgb, var(--rar) 25%, transparent); transition: transform 0.1s, box-shadow 0.15s; }
+.gcell:not(.gcell-empty):hover { transform: translateY(-1px); box-shadow: inset 0 2px 6px #000c, 0 0 14px color-mix(in srgb, var(--rar) 55%, transparent); }
+.gcell-empty { cursor: default; background: #121212; border-color: #262626; box-shadow: inset 0 2px 6px #000a; }
+.gcell-ghost { font-size: 24px; filter: grayscale(1); opacity: 0.18; }
+.gcell-count { position: absolute; right: 3px; bottom: 2px; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+.gcell-label { position: absolute; bottom: -17px; left: 0; right: 0; text-align: center; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); }
+.doll { position: relative; display: grid; grid-template-columns: repeat(3, 72px); grid-template-rows: repeat(4, 72px); gap: 24px 28px; justify-content: center; padding: 4px 0 18px;
+  grid-template-areas: ". head ." "weapon torso offhand" ". legs ." ". feet ."; }
+.doll-figure { grid-area: 2 / 1 / 5 / 4; place-self: center; font-size: 220px; line-height: 1; opacity: 0.06; filter: grayscale(1); pointer-events: none; }
+.doll-head { grid-area: head; } .doll-torso { grid-area: torso; } .doll-legs { grid-area: legs; }
+.doll-feet { grid-area: feet; } .doll-weapon { grid-area: weapon; } .doll-offhand { grid-area: offhand; }
+.doll-hint { text-align: center; margin: 0; }
+.bag-tabs { margin-bottom: 12px; }
+.bag { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; max-width: 420px; }
