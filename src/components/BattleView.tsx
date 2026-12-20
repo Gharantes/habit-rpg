@@ -350,9 +350,12 @@ function QuestScreen() {
           {pendingFight && (
             <div className="quest-fight">
               {foe ? (
-                <button className="btn primary" onClick={() => setFighting(foe)}>
-                  ⚔️ Fight {foe.emoji} {foe.name} (Lv {foe.level})
-                </button>
+                <>
+                  <FoePicture id={foe.id} drawButton={!auto || comfy.alive === false} />
+                  <button className="btn primary" onClick={() => setFighting(foe)}>
+                    ⚔️ Fight {foe.name} (Lv {foe.level})
+                  </button>
+                </>
               ) : (
                 <button className="btn" onClick={() => dispatch({ type: "battleEnd", monsterId: pendingFight.monsterId, won: false, fled: true, potionsUsed: 0 })}>
                   The monster has vanished. Continue
@@ -410,7 +413,8 @@ function StepView({ step, current, onPick, onWrite, drawButtons }: { step: Quest
             const t = effectChip(e);
             return t && <span key={i} className={`chip ${e.type === "hp" && e.amount < 0 ? "bad" : e.type}`}>{t}</span>;
           })}
-          {step.made?.map((m) => <MadeChip key={m.id} kind={m.kind} id={m.id} step={step} drawButton={drawButtons} />)}
+          {/* the monster waiting to be fought is shown above the Fight button instead */}
+          {step.made?.filter((m) => !(m.kind === "monster" && step.fight && !step.fight.result && step.fight.monsterId === m.id)).map((m) => <MadeChip key={m.id} kind={m.kind} id={m.id} step={step} drawButton={drawButtons} />)}
         </div>
       )}
       {step.invite && <InviteCard invite={step.invite} open={current} />}
@@ -488,6 +492,31 @@ function effectChip(e: QuestEffect): string | null {
     case "giveItem": return ITEMS[e.itemId] ? `${ITEMS[e.itemId].icon} Found: ${ITEMS[e.itemId].name}${e.qty > 1 ? ` ×${e.qty}` : ""}` : null;
     default: return null; // created things are shown by MadeChip
   }
+}
+
+/** The monster about to be fought, as a square picture; the brush draws it like MadeChip's Draw button. */
+function FoePicture({ id, drawButton }: { id: string; drawButton: boolean }) {
+  const { state, dispatch } = useGame();
+  const job = useJob();
+  const [err, setErr] = useState("");
+  const foe = MONSTERS[id];
+  const pic = useAiImage(foe?.img);
+  if (!foe) return null;
+  const busy = !!job && !job.done && !job.error;
+  const draw = () => {
+    setErr("");
+    drawCreation(state, dispatch, "monster", id).catch((e) => setErr(errText(e)));
+  };
+  return (
+    <div className="foe-pic" title={err || foe.name}>
+      {pic ? <img src={pic} alt={foe.name} /> : <span>{foe.emoji}</span>}
+      {!foe.img && drawButton && foe.iconPrompt && (
+        <button className={`brush-btn ${busy ? "busy" : ""}`} disabled={busy} onClick={draw} title={err || "Draw it with ComfyUI"}>
+          🖌️
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** Something this step created: a new item (given or a recipe) or a new monster, with its picture once drawn. */
