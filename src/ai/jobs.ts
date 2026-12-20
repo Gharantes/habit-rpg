@@ -17,6 +17,7 @@ export const DEFAULT_AI: AiSettings = {
   claudeKey: "",
   claudeModel: "claude-opus-5-5",
   style: "anime, cartoon style, clean lineart, flat colors",
+  questTone: "a light-hearted isekai adventurers' guild: warm, a little funny, never grim or gory. No NSFW content.",
   autoOnEquip: true,
   iconModel: "",
 };

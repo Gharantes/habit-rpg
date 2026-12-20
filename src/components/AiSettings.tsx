@@ -56,6 +56,14 @@ export function AiSettingsCard() {
             />
           </div>
           <div className="field">
+            <label>Quest writing style</label>
+            <textarea
+              rows={3}
+              value={cfg.questTone}
+              onChange={(e) => set({ questTone: e.target.value })}
+            />
+          </div>
+          <div className="field">
             <label>Default model for item icons</label>
             <ModelSelect
               models={comfy.models}

@@ -74,13 +74,11 @@ const Notices = z.object({
   })).describe("exactly 3 notices"),
 });
 
-const TONE = "a light-hearted isekai adventurers' guild: warm, a little funny, never grim or gory. No NSFW content.";
-
 export async function writeNotices(ai: AiSettings, s: GameState): Promise<Omit<QuestNotice, "id">[]> {
   const top = Math.min(RANKS.length - 1, s.character.rank + 1);
   const r = await ask(
     ai,
-    `You write quest notices for the guild board of a habit-tracker RPG, in the style of ${TONE}
+    `You write quest notices for the guild board of a habit-tracker RPG, in the style of ${ai.questTone}
 Write 3 varied notices (different kinds of jobs: hunting, investigating, escorting, retrieving, odd requests). Ranks go from F (easy errands) to S (legendary). Use ranks from F up to ${LETTERS[top]}, mostly around the hero's own rank.`,
     `${questContext({ ...s, activeQuest: null })}\n\nAlready on the board: ${s.questBoard.map((n) => n.title).join(", ") || "nothing"}. Don't repeat them.`,
     Notices,
@@ -137,7 +135,7 @@ export type StepReply = { narration: string; effects: QuestEffect[]; choices: Qu
 export async function nextStep(ai: AiSettings, s: GameState): Promise<StepReply> {
   const r = await ask(
     ai,
-    `You are the narrator of a text-adventure quest in a habit-tracker RPG, in the style of ${TONE}
+    `You are the narrator of a text-adventure quest in a habit-tracker RPG, in the style of ${ai.questTone}
 Each reply is ONE step: narrate what happens, apply effects, and offer 2-4 choices. A quest lasts 5-${MAX_STEPS} steps and ends in success ("won") or failure ("failed").
 - Choices may carry a check on one of the listed attribute/skill ids. The game rolls it; you get the result next step. Make outcomes matter: a failed sneak can start a fight that could have been avoided, a failed climb can cost HP, a sharp investigation can find extra gold or an item.
 - To start a fight, add a "fight" effect and no choices; you'll get the result next step. Prefer monsters from the list; create a new one only when the story needs it.

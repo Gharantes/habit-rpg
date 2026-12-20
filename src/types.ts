@@ -202,6 +202,8 @@ export interface AiSettings {
   claudeModel: string;
   /** art-style words added to every image prompt */
   style: string;
+  /** writing style for quest notices and narration */
+  questTone: string;
   autoOnEquip: boolean;
   /** draw items and monsters that quests create with ComfyUI, right away */
   drawQuestCreations?: boolean;
