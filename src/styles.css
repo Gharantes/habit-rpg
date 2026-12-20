@@ -591,6 +591,7 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .forge-pick:hover > *, .forge-pick:focus-visible > * { border-color: var(--muted, #666); outline: 1px solid #555; }
 .forge-preview > span, .forge-pick > span {width: 200px; height: 200px; display: grid; place-items: center; background: #1c1c1c; border-radius: 10px; border: 1px dashed #333; }
 .ai-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
+.ai-grid .span2 { grid-column: 1 / -1; }
 .hint.warn { color: #f0c27a; }
 
 /* hero in battle (AI portrait) */
