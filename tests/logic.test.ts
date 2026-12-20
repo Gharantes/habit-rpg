@@ -580,6 +580,7 @@ console.log("✓ all game-logic checks passed");
   g = reducer(g, { type: "companionChat", id: mira.id, chatId: "b", text: "yo", reply: "hey" });
   g = reducer(g, { type: "companionChat", id: mira.id, chatId: "a", text: "again", reply: "sure" });
   assert.deepEqual(g.companions[0].chats!.map((c) => [c.id, c.msgs.map((m) => m.text)]), [["a", ["hi", "hello", "again", "sure"]], ["b", ["yo", "hey"]]]);
+  assert.deepEqual(reducer(g, { type: "deleteCompanionChat", id: mira.id, chatId: "a" }).companions[0].chats!.map((c) => c.id), ["b"]);
   const oldSave = JSON.parse(serialize(g));
   oldSave.companions[0] = { ...oldSave.companions[0], chats: undefined, chat: [{ me: true, text: "old", ts: 5 }] };
   const migrated = normalize(oldSave).companions[0];

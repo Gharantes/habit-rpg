@@ -446,6 +446,7 @@ export type Action =
   | { type: "releaseCompanion"; id: string }
   /** a chat exchange: the hero's line, then the companion's reply */
   | { type: "companionChat"; id: string; chatId: string; text: string; reply: string }
+  | { type: "deleteCompanionChat"; id: string; chatId: string }
   /** a finished companion picture for an outfit */
   | { type: "companionImage"; id: string; outfitKey: string; image: string; prompt?: string; tags?: string; base?: Companion["base"] }
   | { type: "closeQuest" }
@@ -1098,6 +1099,12 @@ export function reducer(state: GameState, action: Action): GameState {
       chat.msgs.push({ me: true, text: action.text, ts }, { me: false, text: action.reply, ts });
       if (chat.msgs.length > 100) chat.msgs.splice(0, chat.msgs.length - 100);
       if (chats.length > 50) chats.splice(0, chats.length - 50);
+      break;
+    }
+
+    case "deleteCompanionChat": {
+      const comp = s.companions.find((x) => x.id === action.id);
+      if (comp?.chats) comp.chats = comp.chats.filter((x) => x.id !== action.chatId);
       break;
     }
 
