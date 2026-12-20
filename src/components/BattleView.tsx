@@ -1,10 +1,17 @@
-import { useRef, useState } from "react";
+import { ask } from "../ask";
+import { useEffect, useRef, useState } from "react";
 import { canUse, MOVES, startBattle, takeTurn, type BattleState, type Move } from "../battle";
 import { useGame } from "../context";
-import { ITEMS } from "../data/items";
-import { MONSTER_LIST, type Monster } from "../data/monsters";
-import { combatStats } from "../game";
+import { claudeReady } from "../ai/claude";
 import { useAiImage } from "../ai/images";
+import { aiSettings } from "../ai/jobs";
+import { nextStep, writeNotices } from "../ai/quest";
+import { ITEMS } from "../data/items";
+import { MONSTERS, type Monster } from "../data/monsters";
+import { RANKS } from "../data/world";
+import { combatStats } from "../game";
+import { QUEST_RANKS, checkChance, statLevelOf } from "../quest/rules";
+import type { QuestEffect, QuestStep } from "../types";
 import { Bar } from "./ui";
 
 interface Floater {
@@ -92,7 +99,7 @@ function Arena({ monster, onExit }: { monster: Monster; onExit: () => void }) {
           <div className="fighter-bars">
             <Bar icon={monster.emoji} label={`${monster.name} · Lv ${monster.level}`} value={b.monsterHp} max={monster.hp} color="var(--hp)" />
           </div>
-          <div className="monster-emoji">{monster.emoji}</div>
+          <MonsterArt m={monster} />
           {floaters.filter((f) => f.side === "monster").map((f) => (
             <span key={f.id} className={`floater ${f.kind}`}>{f.text}</span>
           ))}
@@ -124,7 +131,7 @@ function Arena({ monster, onExit }: { monster: Monster; onExit: () => void }) {
           <h2>{b.over === "won" ? "Victory!" : b.over === "fled" ? "You got away" : "Defeated…"}</h2>
           <p className="muted">{b.over === "lost" ? "You lost 5 HP. Rest up and come back stronger." : b.over === "won" ? "Loot has been added to your bag." : "No rewards this time."}</p>
           <button className="btn primary" onClick={onExit}>
-            Back to the map
+            Back to the quest
           </button>
         </div>
       )}
@@ -132,60 +139,275 @@ function Arena({ monster, onExit }: { monster: Monster; onExit: () => void }) {
   );
 }
 
+/** The monster's picture in the arena, or its emoji. */
+function MonsterArt({ m }: { m: Monster }) {
+  const img = useAiImage(m.img);
+  return img ? <img className="monster-emoji monster-img" src={img} alt={m.name} draggable={false} /> : <div className="monster-emoji">{m.emoji}</div>;
+}
+
+const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 export function BattleView() {
   const { state } = useGame();
+  return state.activeQuest ? <QuestScreen /> : <QuestBoard />;
+}
+
+// ------------------------------------------------------------ board
+
+function QuestBoard() {
+  const { state, dispatch } = useGame();
   const c = state.character;
-  const [fighting, setFighting] = useState<Monster | null>(null);
+  const cfg = aiSettings(state);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
 
-  if (fighting) return <Arena monster={fighting} onExit={() => setFighting(null)} />;
-
-  const fight = (m: Monster) => {
-    setFighting(m);
+  const post = async () => {
+    setErr("");
+    setBusy(true);
+    try {
+      dispatch({ type: "postNotices", notices: await writeNotices(cfg, state) });
+    } catch (e) {
+      setErr(errText(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <div className="battle-view">
-      <section className="span2">
-        <div className="row gap">
+    <div className="quest-page">
+      <section>
+        <div className="row gap wrap">
           <h3 className="card-title grow" style={{ margin: 0 }}>
-            🗺️ Hunting Grounds
+            📜 Quest Board
           </h3>
           <span className="energy-pill">🧭 {c.questPoints} Quest Points</span>
+          <button className="btn primary" disabled={busy || !claudeReady(cfg)} onClick={post} title={claudeReady(cfg) ? "" : "Set up Claude in Settings → AI generation"}>
+            {busy ? "The guild clerk is writing…" : "✍️ Post new notices"}
+          </button>
         </div>
-        <p className="hint">
-          Quests are coming to this page.
-          Your gear and attributes decide the fight. {(c.inventory.potion ?? 0) > 0 && `You carry ${c.inventory.potion} ${ITEMS.potion.name}(s).`}
-        </p>
-        <div className="zones">
-          {[{ id: "all", name: "Monsters", minLevel: 1, tint: "#2f5a40", monsters: MONSTER_LIST }].map((z) => {
-            const locked = c.level < z.minLevel;
+        <p className="hint">Spend Quest Points to take a quest. You earn them from dailies, to-dos and good habits. Harder ranks cost more and pay more.</p>
+        {err && <p className="hint warn">{err}</p>}
+        <div className="notices">
+          {state.questBoard.map((n) => {
+            const cost = QUEST_RANKS[n.rank].cost;
+            const rank = RANKS[n.rank];
+            const short = c.questPoints < cost;
             return (
-              <div key={z.id} className={`zone ${locked ? "locked" : ""}`} style={{ borderColor: z.tint }}>
-                <div className="zone-head" style={{ background: `linear-gradient(90deg, ${z.tint}, transparent)` }}>
-                  <b>{z.name}</b>
-                  <span className="muted">{locked ? `🔒 Unlocks at level ${z.minLevel}` : `Level ${z.minLevel}+`}</span>
+              <div key={n.id} className="notice">
+                <div className="row gap">
+                  <span className="rank-chip" style={{ color: rank.color, borderColor: rank.color + "66" }}>
+                    {rank.letter}
+                  </span>
+                  <b className="grow">{n.title}</b>
+                  <button className="icon-btn" title="Take it off the board" onClick={() => dispatch({ type: "discardNotice", id: n.id })}>
+                    ✕
+                  </button>
                 </div>
-                <div className="monsters">
-                  {z.monsters.map((m) => (
-                    <button key={m.id} className="monster-card" disabled={locked} onClick={() => fight(m)}>
-                      <span className="monster-emoji small">{m.emoji}</span>
-                      <b>{m.name}</b>
-                      <small className="muted">
-                        Lv {m.level} · {m.hp} HP · ⚔️{m.atk} 🛡️{m.def}
-                      </small>
-                      <small>
-                        <span className="xp-t">+{m.xp} XP</span> · <span className="gold-t">+{m.gold}g</span>
-                      </small>
-                      <small className="drops">{m.drops.map(([id]) => ITEMS[id]?.icon).join(" ")}</small>
-                    </button>
-                  ))}
+                <p className="notice-text">{n.summary}</p>
+                <div className="row gap">
+                  <span className="hint grow">Costs 🧭 {cost}</span>
+                  <button className="btn small primary" disabled={short} title={short ? `You need ${cost - c.questPoints} more Quest Points` : ""} onClick={() => dispatch({ type: "takeQuest", id: n.id })}>
+                    Take quest
+                  </button>
                 </div>
               </div>
             );
           })}
+          {!state.questBoard.length && <p className="empty">The board is empty. Ask the guild clerk to post some notices.</p>}
         </div>
       </section>
-
     </div>
   );
+}
+
+// ------------------------------------------------------------ quest
+
+/** The last step is waiting on Claude: none yet, a choice was picked, or a fight is over. */
+function needsStep(steps: QuestStep[]) {
+  const last = steps[steps.length - 1];
+  if (!last) return true;
+  if (last.fight) return !!last.fight.result;
+  return last.picked !== undefined;
+}
+
+function QuestScreen() {
+  const { state, dispatch } = useGame();
+  const q = state.activeQuest!;
+  const cfg = aiSettings(state);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [fighting, setFighting] = useState<Monster | null>(null);
+  const live = useRef(state);
+  live.current = state;
+  const last = q.steps[q.steps.length - 1];
+  const waiting = q.status === "running" && needsStep(q.steps);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const inflight = useRef(false);
+  const ask_ = async () => {
+    if (inflight.current) return; // effects run twice in dev; one request per step
+    inflight.current = true;
+    const key = `${q.notice.id}:${q.steps.length}`;
+    setErr("");
+    setBusy(true);
+    try {
+      const r = await nextStep(cfg, state);
+      const now = live.current.activeQuest;
+      // abandoned or moved on while Claude was writing: drop the answer
+      if (now && `${now.notice.id}:${now.steps.length}` === key) dispatch({ type: "questStep", ...r });
+    } catch (e) {
+      setErr(errText(e));
+    } finally {
+      inflight.current = false;
+      setBusy(false);
+    }
+  };
+
+  // ask for the next step whenever the story is waiting on Claude
+  useEffect(() => {
+    if (waiting && !busy && !err) ask_();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting, q.steps.length]);
+
+  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [q.steps.length, busy]);
+
+  if (fighting) return <Arena monster={fighting} onExit={() => setFighting(null)} />;
+
+  const pick = (i: number) => dispatch({ type: "questPick", index: i, roll: 1 + Math.floor(Math.random() * 100) });
+  const abandon = async () => {
+    if (await ask(`Abandon "${q.notice.title}"? The Quest Points you spent are not refunded.`)) dispatch({ type: "abandonQuest" });
+  };
+  const pendingFight = q.status === "running" && last?.fight && !last.fight.result ? last.fight : null;
+  const foe = pendingFight ? MONSTERS[pendingFight.monsterId] : undefined;
+  const rank = RANKS[q.notice.rank];
+
+  return (
+    <div className="quest-page">
+      <section>
+        <div className="row gap wrap">
+          <span className="rank-chip" style={{ color: rank.color, borderColor: rank.color + "66" }}>
+            {rank.letter}
+          </span>
+          <h3 className="card-title grow" style={{ margin: 0 }}>
+            {q.notice.title}
+          </h3>
+          {q.status === "running" && (
+            <button className="btn ghost small" onClick={abandon}>
+              Abandon quest
+            </button>
+          )}
+        </div>
+        <p className="hint">{q.notice.summary}</p>
+
+        <div className="quest-log">
+          {q.steps.map((st, i) => (
+            <StepView key={i} step={st} current={i === q.steps.length - 1} onPick={pick} />
+          ))}
+          {busy && <p className="quest-wait">✒️ The story continues…</p>}
+          {err && (
+            <div className="row gap">
+              <p className="hint warn grow">{err}</p>
+              <button className="btn small" onClick={ask_}>
+                Try again
+              </button>
+            </div>
+          )}
+          {pendingFight && (
+            <div className="quest-fight">
+              {foe ? (
+                <button className="btn primary" onClick={() => setFighting(foe)}>
+                  ⚔️ Fight {foe.emoji} {foe.name} (Lv {foe.level})
+                </button>
+              ) : (
+                <button className="btn" onClick={() => dispatch({ type: "battleEnd", monsterId: pendingFight.monsterId, won: false, fled: true, potionsUsed: 0 })}>
+                  The monster has vanished. Continue
+                </button>
+              )}
+            </div>
+          )}
+          {q.status !== "running" && (
+            <div className={`quest-end ${q.status}`}>
+              <h2>{q.status === "won" ? "🏆 Quest complete!" : "💔 Quest failed"}</h2>
+              <button className="btn primary" onClick={() => dispatch({ type: "closeQuest" })}>
+                Back to the board
+              </button>
+            </div>
+          )}
+          <div ref={endRef} />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function StepView({ step, current, onPick }: { step: QuestStep; current: boolean; onPick: (i: number) => void }) {
+  const { state } = useGame();
+  const canPick = current && step.picked === undefined && !step.fight && state.activeQuest?.status === "running";
+  const statOf = (id: string) => {
+    const a = state.attributes.find((x) => x.id === id) ?? state.skills.find((x) => x.id === id);
+    return { icon: a?.icon ?? "🎲", name: a?.name ?? id };
+  };
+  return (
+    <div className="quest-step">
+      {step.narration.split(/\n+/).map((p, i) => (
+        <p key={i}>{p}</p>
+      ))}
+      {(step.effects.length > 0 || (step.made?.length ?? 0) > 0) && (
+        <div className="row gap wrap">
+          {step.effects.map((e, i) => {
+            const t = effectChip(e);
+            return t && <span key={i} className={`chip ${e.type === "hp" && e.amount < 0 ? "bad" : e.type}`}>{t}</span>;
+          })}
+          {step.made?.map((m) => <MadeChip key={m.id} kind={m.kind} id={m.id} step={step} />)}
+        </div>
+      )}
+      {step.fight?.result && <p className="hint">⚔️ Fight: {step.fight.result === "won" ? "you won" : step.fight.result === "fled" ? "you got away" : "you lost"}.</p>}
+      {step.choices.length > 0 && (
+        <div className="quest-choices">
+          {step.choices.map((ch, i) => {
+            const st = ch.check && statOf(ch.check.stat);
+            const chance = ch.check && checkChance(statLevelOf(state, ch.check.stat)?.level ?? 0, ch.check.difficulty);
+            const chosen = step.picked === i;
+            return (
+              <button key={i} className={`quest-choice ${chosen ? "on" : ""}`} disabled={!canPick} onClick={() => onPick(i)}>
+                <span className="grow">{ch.text}</span>
+                {st && (
+                  <span className="chip" title={`${st.name} check`}>
+                    {st.icon} {st.name} · {chosen && step.roll ? step.roll.chance : chance}%
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {step.roll && (
+        <p className={`hint ${step.roll.passed ? "good" : "warn"}`}>
+          🎲 {statOf(step.roll.stat).name} check: rolled {step.roll.roll} vs {step.roll.chance}%, {step.roll.passed ? "passed" : "failed"}.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function effectChip(e: QuestEffect): string | null {
+  switch (e.type) {
+    case "hp": return `${e.amount > 0 ? "+" : "−"}${Math.abs(e.amount)} HP`;
+    case "gold": return `+${e.amount} gold`;
+    case "xp": return `+${e.amount} XP`;
+    case "giveItem": return ITEMS[e.itemId] ? `${ITEMS[e.itemId].icon} Found: ${ITEMS[e.itemId].name}${e.qty > 1 ? ` ×${e.qty}` : ""}` : null;
+    default: return null; // created things are shown by MadeChip
+  }
+}
+
+/** Something this step created: a new item (given or a recipe) or a new monster. */
+function MadeChip({ kind, id, step }: { kind: "item" | "monster"; id: string; step: QuestStep }) {
+  if (kind === "monster") {
+    const m = MONSTERS[id];
+    return m ? <span className="chip">{m.emoji} New monster: {m.name}</span> : null;
+  }
+  const it = ITEMS[id];
+  if (!it) return null;
+  const given = step.effects.some((e) => e.type === "createItem" && e.give && e.item.name === it.name);
+  return <span className="chip item">{given ? `${it.icon} Found: ${it.name}` : `📜 Recipe: ${it.icon} ${it.name}`}</span>;
 }

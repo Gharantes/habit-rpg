@@ -431,16 +431,25 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .appearance { display: flex; gap: 20px; align-items: flex-start; }
 
 /* battle */
-.battle-view { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
-.zones { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
-.zone { border: 1px solid; border-radius: 10px; overflow: hidden; }
-.zone.locked { opacity: 0.55; }
-.zone-head { display: flex; justify-content: space-between; padding: 8px 12px; font-size: 13.5px; }
-.monsters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; }
-.monster-card { display: flex; flex-direction: column; align-items: center; gap: 2px; background: #1c1c1c; border: 1px solid #2f2f2f; border-radius: 10px; padding: 10px; cursor: pointer; }
-.monster-card:hover:not(:disabled) { background: #252525; border-color: #555; transform: translateY(-1px); }
-.monster-card:disabled { cursor: not-allowed; opacity: 0.6; }
-.monster-card small { font-size: 11px; }
+/* quests */
+.quest-page { max-width: 900px; margin: 0 auto; }
+.notices { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }
+.notice { display: flex; flex-direction: column; gap: 8px; background: #221f1a; border: 1px solid #4a3f2c; border-radius: 10px; padding: 12px; }
+.notice-text { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; flex: 1; }
+.quest-log { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+.quest-step { display: flex; flex-direction: column; gap: 8px; }
+.quest-step > p { margin: 0; line-height: 1.6; font-size: 14px; }
+.quest-choices { display: flex; flex-direction: column; gap: 6px; }
+.quest-choice { all: unset; display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 8px; background: #1c1c1c; border: 1px solid #2f2f2f; cursor: pointer; font-size: 13.5px; }
+.quest-choice:hover:not(:disabled) { background: #252525; border-color: #555; }
+.quest-choice:disabled { cursor: default; opacity: 0.5; }
+.quest-choice.on { opacity: 1; border-color: var(--energy); background: #17303b; }
+.quest-wait { color: var(--muted); font-style: italic; margin: 0; }
+.quest-fight, .quest-end { text-align: center; padding: 10px 0; }
+.quest-end h2 { margin: 0 0 10px; }
+.chip.bad { color: var(--hp); border-color: #e0685f44; }
+.chip.item { color: var(--fg); }
+.monster-img { width: 220px; height: 220px; object-fit: contain; }
 .monster-emoji { font-size: 120px; line-height: 1; filter: drop-shadow(0 10px 12px #000a); }
 .monster-emoji.small { font-size: 34px; filter: none; }
 .drops { letter-spacing: 2px; }
@@ -552,7 +561,7 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 
 @media (max-width: 1250px) {
   .tiles { grid-template-columns: repeat(3, 1fr); }
-  .battle-view, .charts, .hero-view { grid-template-columns: 1fr; }
+  .charts, .hero-view { grid-template-columns: 1fr; }
   .bars.three { grid-template-columns: 1fr; gap: 6px; }
 }
 
