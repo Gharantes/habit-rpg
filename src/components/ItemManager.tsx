@@ -557,7 +557,7 @@ function DescriptionHelper({ it, onPick, onClose }: { it: ItemDef; onPick: (o: D
 }
 
 /** Click on the item's picture: your own image, an emoji, or one drawn with Claude + ComfyUI. */
-function IconPicker({ it, patch, onClose, what }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; onClose: () => void; what?: "monster" }) {
+export function IconPicker({ it, patch, onClose, what }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; onClose: () => void; what?: "monster" }) {
   const [tab, setTab] = useState<"picture" | "emoji" | "ai">("picture");
   const [err, setErr] = useState("");
   const upload = async (file: File | undefined) => {

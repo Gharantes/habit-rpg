@@ -15,6 +15,8 @@ import { combatStats } from "../game";
 import { QUEST_RANKS, checkChance, statLevelOf } from "../quest/rules";
 import type { QuestEffect, QuestStep } from "../types";
 import { Bar } from "./ui";
+import { IconPicker } from "./ItemManager";
+import type { ItemDef } from "../data/items";
 
 interface Floater {
   id: number;
@@ -351,7 +353,7 @@ function QuestScreen() {
             <div className="quest-fight">
               {foe ? (
                 <>
-                  <FoePicture id={foe.id} drawButton={!auto || comfy.alive === false} />
+                  <FoePicture id={foe.id} />
                   <button className="btn primary" onClick={() => setFighting(foe)}>
                     ⚔️ Fight {foe.name} (Lv {foe.level})
                   </button>
@@ -494,28 +496,41 @@ function effectChip(e: QuestEffect): string | null {
   }
 }
 
-/** The monster about to be fought, as a square picture; the brush draws it like MadeChip's Draw button. */
-function FoePicture({ id, drawButton }: { id: string; drawButton: boolean }) {
-  const { state, dispatch } = useGame();
+/** The monster about to be fought, as a square picture; the brush opens the same picture dialog as the Monster Manager. */
+function FoePicture({ id }: { id: string }) {
+  const { dispatch } = useGame();
   const job = useJob();
-  const [err, setErr] = useState("");
+  const [picking, setPicking] = useState(false);
   const foe = MONSTERS[id];
   const pic = useAiImage(foe?.img);
   if (!foe) return null;
   const busy = !!job && !job.done && !job.error;
-  const draw = () => {
-    setErr("");
-    drawCreation(state, dispatch, "monster", id).catch((e) => setErr(errText(e)));
+  // the picture dialog speaks items: map its fields onto the monster (as MonsterEditor does), saving each change straight away
+  const asItem: ItemDef = { id: foe.id, name: foe.name, icon: foe.emoji, img: foe.img, desc: foe.desc ?? "", iconPrompt: foe.iconPrompt, kind: "material", rarity: "common", price: 0 };
+  const patch = (p: Partial<ItemDef>) => {
+    const m = MONSTERS[id];
+    if (!m) return;
+    dispatch({
+      type: "saveMonster",
+      monster: {
+        ...m,
+        ...(p.name !== undefined && { name: p.name }),
+        ...(p.desc !== undefined && { desc: p.desc }),
+        ...("icon" in p && { emoji: p.icon || m.emoji }),
+        ...("img" in p && { img: p.img }),
+      },
+    });
   };
   return (
-    <div className="foe-pic" title={err || foe.name}>
-      {pic ? <img src={pic} alt={foe.name} /> : <span>{foe.emoji}</span>}
-      {!foe.img && drawButton && foe.iconPrompt && (
-        <button className={`brush-btn ${busy ? "busy" : ""}`} disabled={busy} onClick={draw} title={err || "Draw it with ComfyUI"}>
+    <>
+      <div className="foe-pic" title={foe.name}>
+        {pic ? <img src={pic} alt={foe.name} /> : <span>{foe.emoji}</span>}
+        <button className={`brush-btn ${busy ? "busy" : ""}`} onClick={() => setPicking(true)} title="Change or draw its picture">
           🖌️
         </button>
-      )}
-    </div>
+      </div>
+      {picking && <IconPicker it={asItem} patch={patch} what="monster" onClose={() => setPicking(false)} />}
+    </>
   );
 }
 
