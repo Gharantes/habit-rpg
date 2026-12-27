@@ -1,0 +1,15 @@
+appId: com.local.habitrpg
+productName: Habit RPG
+directories:
+  output: release
+  buildResources: icons
+files:
+  - dist
+  - electron
+  - icons/icon.png
+  - package.json
+win:
+  target: nsis
+  artifactName: habit-rpg-${version}-setup.${ext}
+nsis:
+  differentialPackage: false

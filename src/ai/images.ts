@@ -1,19 +1,18 @@
 // Generated pictures live as files in the app data folder (ai/), referenced by name.
-import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
-import { inTauri } from "../storage";
+import { inApp, invoke } from "../storage";
 
 const cache = new Map<string, string>(); // name -> data URL
 
 export async function saveAiImage(name: string, base64: string): Promise<void> {
-  if (inTauri) await invoke("save_image", { name, data: base64 });
+  if (inApp) await invoke("save_image", { name, data: base64 });
   cache.set(name, `data:image/png;base64,${base64}`); // browser dev mode: memory only
 }
 
 export async function loadAiImage(name: string): Promise<string | null> {
   const hit = cache.get(name);
   if (hit) return hit;
-  if (!inTauri) return null;
+  if (!inApp) return null;
   const b64 = await invoke<string | null>("load_image", { name });
   if (!b64) return null;
   const url = `data:image/png;base64,${b64}`;
@@ -22,13 +21,13 @@ export async function loadAiImage(name: string): Promise<string | null> {
 }
 
 export async function deleteAiImage(name: string): Promise<void> {
-  if (inTauri) await invoke("delete_image", { name });
+  if (inApp) await invoke("delete_image", { name });
   cache.delete(name);
 }
 
 /** Every stored image name, newest first. */
 export async function listAiImages(): Promise<string[]> {
-  if (!inTauri) return [...cache.keys()].reverse();
+  if (!inApp) return [...cache.keys()].reverse();
   return invoke<string[]>("list_images");
 }
 

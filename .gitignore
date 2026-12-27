@@ -1,7 +1,8 @@
 node_modules
 dist
-src-tauri/target
-src-tauri/gen
+release
+# What is left of the Tauri version, when switching from another branch
+/src-tauri/
 *.log
 reference/
 

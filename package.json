@@ -3,28 +3,26 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "main": "electron/main.js",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vite build --ssr tests/logic.test.ts --outDir node_modules/.test-build --emptyOutDir --logLevel warn && node node_modules/.test-build/logic.test.js",
-    "tauri": "tauri",
-    "app": "tauri dev",
-    "bundle": "tauri build"
-  },
-  "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
-    "@tauri-apps/api": "^2.13.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "zod": "^4.6.7"
+    "test": "vite build --ssr tests/logic.test.ts --outDir node_modules/.test-build --emptyOutDir --logLevel warn && node node_modules/.test-build/logic.test.js && node --test tests/backend.test.js",
+    "app": "node electron/dev.js",
+    "bundle": "npm run build && electron-builder --publish never"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.13.0",
+    "@anthropic-ai/sdk": "^1.17.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "zod": "^4.6.7"
   }
 }

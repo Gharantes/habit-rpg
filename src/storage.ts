@@ -1,4 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
 import { applyCatalog } from "./data/items";
 import { applyMonsters } from "./data/monsters";
 import { newTask, uid } from "./game";
@@ -12,24 +11,40 @@ function migrateChat(c: Companion & { chat?: NonNullable<Companion["chats"]>[num
 }
 
 const KEY = "habit-rpg-save";
-export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+declare global {
+  interface Window {
+    /** From electron/preload.cjs; missing when the page runs in a browser. */
+    backend?: { invoke(command: string, args?: unknown): Promise<{ value: unknown } | { error: string }> };
+  }
+}
+
+/** Whether this is the desktop app, rather than the page in a browser. */
+export const inApp = typeof window !== "undefined" && !!window.backend;
+
+/** Calls a command of electron/backend.js; rejects with its error message. */
+export async function invoke<T>(command: string, args?: unknown): Promise<T> {
+  const reply = await window.backend!.invoke(command, args);
+  if ("error" in reply) throw reply.error;
+  return reply.value as T;
+}
 
 export async function loadRaw(): Promise<string | null> {
-  return inTauri ? invoke<string | null>("load_state") : localStorage.getItem(KEY);
+  return inApp ? invoke<string | null>("load_state") : localStorage.getItem(KEY);
 }
 
 export async function saveRaw(data: string): Promise<void> {
-  if (inTauri) await invoke("save_state", { data });
+  if (inApp) await invoke("save_state", { data });
   else localStorage.setItem(KEY, data);
 }
 
 export async function saveLocation(): Promise<string> {
-  return inTauri ? invoke<string>("save_location") : "browser localStorage (dev mode)";
+  return inApp ? invoke<string>("save_location") : "browser localStorage (dev mode)";
 }
 
 /** Writes the JSON to Downloads and returns the path. */
 export async function exportFile(data: string, fileName: string): Promise<string> {
-  if (inTauri) return invoke<string>("export_save", { data, fileName });
+  if (inApp) return invoke<string>("export_save", { data, fileName });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
   a.download = fileName;

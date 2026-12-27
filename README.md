@@ -1,14 +1,14 @@
 # Habit RPG
 
-A desktop habit tracker and to-do list with RPG progression. Built with Tauri 2, React and TypeScript.
+A desktop habit tracker and to-do list with RPG progression. Built with Electron, React and TypeScript.
 
 ## Run
 
 ```
 npm install
 npm run app       # dev mode with hot reload
-npm run bundle    # release build -> src-tauri/target/release/bundle/nsis/*-setup.exe
-npm test          # game-rule checks
+npm run bundle    # installer -> release/*-setup.exe
+npm test          # game-rule and save checks
 ```
 
 ## How it plays
@@ -40,6 +40,6 @@ The save file is `%APPDATA%\com.local.habitrpg\save.json`. The previous version 
 * `src/data/`: items, recipes, zones, monsters, bosses, ranks and achievements.
 * `src/sprites/`: baked LPC sprite layers plus the runtime palette recolouring. `tools/bake_sprites.py` regenerates them.
 * `src/components/`: UI (Board, TaskEditor, HeroView, BattleView, StatusView, AnalyticsView, SettingsView…).
-* `src-tauri/src/lib.rs`: file save, load and export commands.
+* `electron/`: the desktop window (`main.js`) and what it can do on the computer (`backend.js`: saves, exports, images, Claude Code). Set `HABIT_RPG_DIR` to an empty folder to run it without touching your save.
 
 Sprite credits: see `CREDITS-SPRITES.md` (LPC artists, CC-BY-SA / GPL / OGA-BY).

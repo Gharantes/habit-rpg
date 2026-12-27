@@ -1,4 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { claudeReady, suggestHeroDescriptions } from "../ai/claude";
 import { useAiImage } from "../ai/images";
@@ -8,7 +7,7 @@ import type { Companion } from "../types";
 import { familyOf, modelName, profileFor } from "../ai/profiles";
 import { useComfy } from "../ai/useComfy";
 import { useGame } from "../context";
-import { inTauri } from "../storage";
+import { inApp, invoke } from "../storage";
 import type { AiSettings } from "../types";
 import { Modal } from "./ui";
 
@@ -240,7 +239,7 @@ export function ComfyOffline({ url, launcher }: { url: string; launcher: string 
   return (
     <p className="hint" style={{ textAlign: "center" }}>
       ComfyUI isn't answering at {url}.{" "}
-      {inTauri && launcher && (
+      {inApp && launcher && (
         <button
           className="btn small"
           onClick={() =>

@@ -3,8 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { invoke } from "@tauri-apps/api/core";
-import { inTauri } from "../storage";
+import { inApp, invoke } from "../storage";
 import type { AiSettings, Slot } from "../types";
 import type { Family } from "./profiles";
 
@@ -35,9 +34,9 @@ function jsonFrom(text: string): unknown {
   return JSON.parse(body.slice(start, end + 1));
 }
 
-/** Claude Code headless (your Claude subscription), via the Rust side. */
+/** Claude Code headless (your Claude subscription), via the desktop app. */
 async function askViaClaudeCode<T extends z.ZodType>(ai: AiSettings, system: string, user: string, schema: T): Promise<z.infer<T>> {
-  if (!inTauri) throw new Error("Using your Claude subscription only works in the desktop app.");
+  if (!inApp) throw new Error("Using your Claude subscription only works in the desktop app.");
   const shape = JSON.stringify(z.toJSONSchema(schema));
   const reply = await invoke<string>("claude_code", {
     system: `${system}\n\nReply with ONLY a JSON object matching this JSON Schema, no other text:\n${shape}`,
