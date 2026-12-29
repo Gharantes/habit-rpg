@@ -7,6 +7,8 @@ import { ItemManager } from "./components/ItemManager";
 import { MonsterManager } from "./components/MonsterManager";
 import { PopupLayer } from "./components/PopupLayer";
 import { AskHost } from "./ask";
+import { aiSettings } from "./ai/jobs";
+import { openShared } from "./ai/shared";
 import { AiWatcher } from "./components/AiHero";
 import { CharacterCreation } from "./components/CharacterCreation";
 import { CompanionsView } from "./components/CompanionsView";
@@ -20,6 +22,7 @@ import { Game } from "./context";
 import { gameToday, reducer } from "./game";
 import { makeInitialState } from "./seed";
 import { loadRaw, normalize, saveRaw, serialize } from "./storage";
+import type { AiSettings } from "./types";
 
 export default function App() {
   const [state, dispatch] = useReducer(reducer, undefined, makeInitialState);
@@ -41,9 +44,13 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     loadRaw()
-      .then((raw) => {
+      .then(async (raw) => {
+        const saved = raw ? normalize(JSON.parse(raw)) : makeInitialState();
+        const shared = await openShared(aiSettings(saved));
         if (cancelled) return;
-        if (raw) dispatch({ type: "load", state: normalize(JSON.parse(raw)) });
+        // Missing AI settings follow the defaults (see aiSettings), so only the shared ones are added.
+        if (shared) saved.settings.ai = { ...saved.settings.ai, ...shared } as AiSettings;
+        dispatch({ type: "load", state: saved });
         dispatch({ type: "cron", now: Date.now() });
         setLoaded(true);
       })

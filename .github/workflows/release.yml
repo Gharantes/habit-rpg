@@ -1,0 +1,69 @@
+name: Release
+
+# Releases the version in package.json; see README.md.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  build:
+    name: Build ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run the tests
+        run: npm test
+
+      - name: Build the installer
+        run: npm run bundle
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            release/*.AppImage
+            release/*.exe
+            release/latest*.yml
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Download the installers
+        uses: actions/download-artifact@v8
+        with:
+          path: installers
+          merge-multiple: true
+
+      # Fails when this version was already released.
+      - name: Publish the release
+        run: |
+          version=$(node -p "require('./package.json').version")
+          gh release create "v$version" installers/* --target "$GITHUB_SHA" --title "habit-rpg v$version" --notes ""

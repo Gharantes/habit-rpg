@@ -8,8 +8,16 @@ files:
   - electron
   - icons/icon.png
   - package.json
+# electron-builder writes the update files (latest*.yml) that app-launcher reads.
+publish:
+  provider: generic
+  url: https://github.com/Gharantes/habit-rpg/releases/latest/download
 win:
   target: nsis
   artifactName: habit-rpg-${version}-setup.${ext}
 nsis:
   differentialPackage: false
+linux:
+  target: AppImage
+  category: Game
+  artifactName: habit-rpg-${version}.${ext}

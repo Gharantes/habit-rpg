@@ -7,7 +7,7 @@ A desktop habit tracker and to-do list with RPG progression. Built with Electron
 ```
 npm install
 npm run app       # dev mode with hot reload
-npm run bundle    # installer -> release/*-setup.exe
+npm run bundle    # installer for this system -> release/
 npm test          # game-rule and save checks
 ```
 
@@ -32,6 +32,15 @@ npm test          # game-rule and save checks
 * **Settings:** day-start hour, rest mode, max HP, portrait and banner, attributes, skills, Daily Quest objectives, export and import.
 
 The save file is `%APPDATA%\com.local.habitrpg\save.json`. The previous version is kept as `save.bak.json` alongside it. Saves from older versions are migrated automatically.
+
+With [app-launcher](https://github.com/Gharantes/app-launcher) on the computer, the Claude access is shared with its other apps: changing it here changes it there too. A change made in the launcher shows up the next time this app starts.
+
+## Release
+
+1. Raise `version` in `package.json` (`npm version 0.2.0 --no-git-tag-version`), commit and push `main`.
+2. Run `gh workflow run release.yml`, or press *Run workflow* on GitHub → Actions → Release.
+
+GitHub runs the checks, builds the Windows and Linux installers and publishes them as a release. app-launcher finds it from there.
 
 ## Code map
 

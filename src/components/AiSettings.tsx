@@ -2,6 +2,7 @@ import { ask } from "../ask";
 import { CLAUDE_MODELS } from "../ai/claude";
 import { DEFAULT_AI, aiSettings } from "../ai/jobs";
 import { profileFor } from "../ai/profiles";
+import { share } from "../ai/shared";
 import { useComfy } from "../ai/useComfy";
 import { useGame } from "../context";
 import type { AiSettings } from "../types";
@@ -11,8 +12,10 @@ export function AiSettingsCard() {
   const { state, dispatch } = useGame();
   const cfg = aiSettings(state);
   const comfy = useComfy(cfg.comfyUrl);
-  const set = (p: Partial<AiSettings>) =>
+  const set = (p: Partial<AiSettings>) => {
     dispatch({ type: "updateSettings", patch: { ai: { ...cfg, ...p } } });
+    share(p);
+  };
   const base = state.character.ai?.base ?? {
     top: "",
     bottom: "",

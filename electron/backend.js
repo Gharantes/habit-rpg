@@ -5,12 +5,13 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameS
 import { dirname, extname, join } from "node:path";
 import { text } from "node:stream/consumers";
 import { promisify } from "node:util";
+import { openShared, readShared, saveShared } from "./shared.js";
 
 const WIN = process.platform === "win32";
 const CLAUDE_EXE = WIN ? "claude.exe" : "claude";
 
-/** `dir` holds the save; `openPath` opens a file as a double-click does and resolves to an error or "". */
-export function backend({ dir, downloads, home, openPath }) {
+/** `dir` holds the save; `shared` is app-launcher's file and `installed` this app's version and path; `openPath` opens a file as a double-click does and resolves to an error or "". */
+export function backend({ dir, shared, installed, downloads, home, openPath }) {
   const saveFile = join(dir, "save.json");
   const images = join(dir, "ai");
   mkdirSync(images, { recursive: true });
@@ -34,6 +35,10 @@ export function backend({ dir, downloads, home, openPath }) {
     },
 
     save_location: () => saveFile,
+
+    /** Settings shared with other apps (see shared.js). */
+    open_shared: ({ own }) => openShared(shared, own, installed),
+    save_shared: ({ changes }) => saveShared(shared, changes),
 
     /** Writes an export into Downloads and returns its path. */
     export_save({ data, fileName }) {
@@ -65,7 +70,7 @@ export function backend({ dir, downloads, home, openPath }) {
 
     /** Runs Claude Code headless with no tools (uses the logged-in Claude subscription); resolves to its reply. */
     async claude_code({ system, prompt, model }) {
-      const path = await findClaude(home);
+      const path = await findClaude(home, readShared(shared)?.claude?.path);
       if (!path) throw new Error("Claude Code not found. Install it, then run `claude` once in a terminal to log in.");
       const cwd = join(dir, "claude");
       mkdirSync(cwd, { recursive: true });
@@ -100,10 +105,10 @@ function shimTarget(shim) {
   return target && join(dirname(shim), target);
 }
 
-/** The first Claude Code found: on PATH, from the native installer, or the VS Code extension's. */
-async function findClaude(home) {
+/** The first Claude Code found: at `configured`, on PATH, from the native installer, or the VS Code extension's. */
+async function findClaude(home, configured) {
   const found = await promisify(execFile)(WIN ? "where.exe" : "which", ["claude"], { windowsHide: true }).catch(() => ({ stdout: "" }));
-  const onPath = found.stdout.split(/\r?\n/).filter(Boolean);
+  const onPath = [configured, ...found.stdout.split(/\r?\n/)].filter((p) => p && existsSync(p));
   const paths = WIN ? onPath.map((p) => (/\.exe$/i.test(p) ? p : /\.cmd$/i.test(p) ? shimTarget(p) : undefined)) : onPath;
   paths.push(join(home, ".local", "bin", CLAUDE_EXE), join(home, ".claude", "local", CLAUDE_EXE));
   for (const editor of [".vscode", ".vscode-insiders", ".cursor", ".windsurf"]) {

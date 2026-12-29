@@ -7,6 +7,7 @@ import { backend } from "./backend.js";
 
 // HABIT_RPG_DIR keeps tests away from the real save. The folder's name is from the Tauri version, whose saves carry on.
 const dir = process.env.HABIT_RPG_DIR || join(app.getPath("appData"), "com.local.habitrpg");
+const shared = process.env.HABIT_RPG_DIR ? join(dir, "shared.json") : join(app.getPath("appData"), "app-launcher", "shared.json");
 mkdirSync(dir, { recursive: true });
 app.setPath("userData", join(dir, "browser")); // Chromium's own files
 
@@ -52,7 +53,8 @@ async function servePage(request) {
 function start() {
   Menu.setApplicationMenu(null);
   protocol.handle("app", servePage);
-  const commands = backend({ dir, downloads: app.getPath("downloads"), home: app.getPath("home"), openPath: shell.openPath });
+  const installed = app.isPackaged ? { version: app.getVersion(), path: process.env.APPIMAGE || app.getPath("exe") } : undefined;
+  const commands = backend({ dir, shared, installed, downloads: app.getPath("downloads"), home: app.getPath("home"), openPath: shell.openPath });
   // Errors go back as text: Electron would put its own words before them.
   ipcMain.handle("invoke", async (ev, command, args) => {
     if (!ev.senderFrame?.url.startsWith(PAGE) || !Object.hasOwn(commands, command)) return { error: `Unknown command: ${command}` };

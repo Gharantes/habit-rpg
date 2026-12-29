@@ -57,3 +57,24 @@ test("Claude Code's answer or its error is read", () => {
   assert.throws(() => parseReply("", "boom"), /boom/);
   assert.throws(() => parseReply("odd", ""), /no answer: odd/);
 });
+
+test("shared settings win, and only changes are written back", (t) => {
+  const { dir } = setup(t);
+  const shared = join(dir, "shared.json");
+  const b = backend({ dir, shared, installed: { version: "1.2.3", path: "/app" }, downloads: dir, home: dir });
+  const own = { claude: { via: "code", key: "own" }, apps: { "habit-rpg": { comfyUrl: "c" } } };
+  const read = () => JSON.parse(readFileSync(shared, "utf8"));
+
+  assert.equal(b.open_shared({ own }), null);
+  b.save_shared({ changes: own });
+  assert.throws(read, /ENOENT/); // no launcher, no file
+
+  writeFileSync(shared, '{"claude":{"key":"new","path":"/claude"},"apps":{"obsidian-clone":{"claudeModel":"opus"}}}');
+  const all = b.open_shared({ own });
+  assert.deepEqual(all.claude, { via: "code", key: "new", path: "/claude" });
+  assert.deepEqual(all.apps["habit-rpg"], { comfyUrl: "c", installed: { version: "1.2.3", path: "/app" } });
+  assert.deepEqual(read(), all);
+
+  b.save_shared({ changes: { claude: { via: "api", key: undefined }, apps: { "habit-rpg": {} } } });
+  assert.deepEqual(read(), { ...all, claude: { ...all.claude, via: "api" } });
+});
