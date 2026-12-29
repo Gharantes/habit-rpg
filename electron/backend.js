@@ -6,6 +6,7 @@ import { dirname, extname, join } from "node:path";
 import { text } from "node:stream/consumers";
 import { promisify } from "node:util";
 import { openShared, readShared, saveShared } from "./shared.js";
+import { syncService } from "./sync.js";
 
 const WIN = process.platform === "win32";
 const CLAUDE_EXE = WIN ? "claude.exe" : "claude";
@@ -15,6 +16,7 @@ export function backend({ dir, shared, installed, downloads, home, openPath }) {
   const saveFile = join(dir, "save.json");
   const images = join(dir, "ai");
   mkdirSync(images, { recursive: true });
+  const sync = syncService({ dir, images, shared });
 
   /** Only plain file names inside the app's ai folder (no paths). */
   const imageFile = (name) => {
@@ -36,8 +38,10 @@ export function backend({ dir, shared, installed, downloads, home, openPath }) {
 
     save_location: () => saveFile,
 
+    ...sync.commands,
+
     /** Settings shared with other apps (see shared.js). */
-    open_shared: ({ own }) => openShared(shared, own, installed),
+    open_shared: ({ own }) => openShared(shared, { ...own, ...sync.own() }, installed),
     save_shared: ({ changes }) => saveShared(shared, changes),
 
     /** Writes an export into Downloads and returns its path. */
@@ -53,7 +57,10 @@ export function backend({ dir, shared, installed, downloads, home, openPath }) {
       const file = imageFile(name);
       return existsSync(file) ? readFileSync(file, "base64") : null;
     },
-    delete_image: ({ name }) => rmSync(imageFile(name), { force: true }),
+    delete_image({ name }) {
+      rmSync(imageFile(name), { force: true });
+      sync.deleted(name);
+    },
     /** Every stored image's name, newest first. */
     list_images: () =>
       readdirSync(images)

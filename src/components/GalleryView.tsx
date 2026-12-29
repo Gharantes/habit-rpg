@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ask } from "../ask";
-import { deleteAiImage, listAiImages, newImageName, saveAiImage, useAiImage } from "../ai/images";
+import { deleteAiImage, listAiImages, newImageName, onPicturesChanged, saveAiImage, useAiImage } from "../ai/images";
 import { useGame } from "../context";
 import { ITEMS } from "../data/items";
 import { Tabs } from "./Board";
@@ -30,7 +30,10 @@ export function GalleryView() {
   const [err, setErr] = useState("");
   const usages = useUsages();
   const refresh = () => listAiImages().then(setNames).catch((e) => setErr(String(e)));
-  useEffect(() => void refresh(), []);
+  useEffect(() => {
+    refresh();
+    return onPicturesChanged(refresh);
+  }, []);
 
   const upload = async (files: FileList | null) => {
     setErr("");

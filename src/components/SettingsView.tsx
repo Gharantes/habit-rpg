@@ -7,6 +7,7 @@ import { exportFile, normalize, saveLocation, serializeForExport } from "../stor
 import type { Attribute } from "../types";
 import { Avatar, readImage } from "./ui";
 import { AiSettingsCard } from "./AiSettings";
+import { SyncCard } from "./SyncCard";
 
 const PALETTE = ["#e0685f", "#5fa8e0", "#6fd39a", "#b48ae6", "#e9b44c", "#e58fc0", "#4fd1c5", "#c0c0c0"];
 
@@ -195,6 +196,8 @@ export function SettingsView() {
       </section>
 
       <AiSettingsCard />
+
+      <SyncCard />
 
       <section className="card span2">
         <h3 className="card-title">💾 Save Data</h3>

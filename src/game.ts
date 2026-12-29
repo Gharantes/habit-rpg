@@ -5,6 +5,7 @@ import { MAX_STEPS, QUEST_RANKS, checkChance, clampEffects, statLevelOf } from "
 import type {
   ActiveQuest,
   AiLook,
+  AiSettings,
   Appearance,
   Attribute,
   Character,
@@ -27,7 +28,22 @@ import type {
   Task,
 } from "./types";
 
-export const uid = () => crypto.randomUUID();
+/** The action being played (see `play`); null outside of one. */
+let playing: { ts: number; id: string; ids: number; seed: number } | null = null;
+
+const clock = () => playing?.ts ?? Date.now();
+
+/** Math.random, or the numbers that follow from the action being played (mulberry32). */
+function random(): number {
+  if (!playing) return Math.random();
+  let t = (playing.seed += 0x6d2b79f5);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** The number goes first: some ids keep only the first characters. */
+export const uid = () => (playing ? `${(playing.ids++).toString(36)}${playing.id}` : crypto.randomUUID());
 
 // ---------------------------------------------------------------- tuning
 
@@ -88,7 +104,7 @@ export function presetReward(
 const pad = (n: number) => String(n).padStart(2, "0");
 export const dateKey = (d: Date) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-export const gameToday = (s: Settings, now = Date.now()) =>
+export const gameToday = (s: Settings, now = clock()) =>
   dateKey(new Date(now - s.dayStartHour * 3_600_000));
 export function parseKey(k: string) {
   const [y, m, d] = k.split("-").map(Number);
@@ -148,13 +164,13 @@ export function fx(s: GameState, text: string, kind: FxKind, color?: string) {
 }
 
 export function log(s: GameState, icon: string, text: string) {
-  s.log.unshift({ id: uid(), ts: Date.now(), icon, text });
+  s.log.unshift({ id: uid(), ts: clock(), icon, text });
   if (s.log.length > 300) s.log.length = 300;
 }
 
 /** Adds an entry to a companion's shared timeline. */
 export function remember(comp: Companion, icon: string, text: string) {
-  (comp.history ??= []).push({ id: uid(), ts: Date.now(), icon, text });
+  (comp.history ??= []).push({ id: uid(), ts: clock(), icon, text });
   if (comp.history.length > 200) comp.history.splice(0, comp.history.length - 200);
 }
 
@@ -169,7 +185,7 @@ const attrById = (s: GameState, id: string): Attribute | undefined => s.attribut
 const skillById = (s: GameState, id: string): Skill | undefined => s.skills.find((a) => a.id === id);
 
 /** Current XP / gold multipliers from boosts. */
-export function multipliers(s: GameState, now = Date.now()) {
+export function multipliers(s: GameState, now = clock()) {
   let xp = 1;
   let gold = 1;
   for (const b of s.character.boosts) {
@@ -276,7 +292,7 @@ function addItem(s: GameState, id: string, n = 1) {
 }
 
 /** Chance of a crafting material when a task is completed. */
-function maybeDrop(s: GameState, d: Difficulty, rnd = Math.random) {
+function maybeDrop(s: GameState, d: Difficulty, rnd = random) {
   if (rnd() > DIFFICULTIES[d].drop) return;
   const roll = rnd();
   const id = roll < 0.55 ? "dust" : roll < 0.7 ? "cloth" : roll < 0.82 ? "hide" : roll < 0.94 ? "ore" : "crystal";
@@ -333,7 +349,7 @@ export const sellPrice = (id: string) => Math.max(1, Math.floor(ITEMS[id].price 
  * cost HP;
  * streaks break; checklists reset.
  */
-export function cron(s: GameState, now = Date.now()) {
+export function cron(s: GameState, now = clock()) {
   const today = gameToday(s.settings, now);
   if (!s.lastCron) {
     s.lastCron = today;
@@ -388,7 +404,7 @@ export function cron(s: GameState, now = Date.now()) {
 function checkAchievements(s: GameState) {
   for (const a of ACHIEVEMENTS) {
     if (s.achievements[a.id] || !a.check(s)) continue;
-    s.achievements[a.id] = Date.now();
+    s.achievements[a.id] = clock();
     s.character.gold += a.gold;
     log(s, a.icon, `Achievement unlocked: ${a.name}${a.gold ? ` (+${a.gold} gold)` : ""}`);
     s.popups.push({ kind: "achievement", id: a.id });
@@ -400,21 +416,23 @@ function checkAchievements(s: GameState) {
 export type Action =
   | { type: "load"; state: GameState }
   | { type: "cron"; now: number }
-  | { type: "saveTask"; task: Task }
+  /** changed: the only fields to replace when it exists */
+  | { type: "saveTask"; task: Task; changed?: string[] }
   | { type: "deleteTask"; id: string }
-  | { type: "toggleDaily"; id: string }
+  /** to: the wanted state; without it, the opposite of the current one (same for the other toggles) */
+  | { type: "toggleDaily"; id: string; to?: boolean }
   | { type: "dailyStep"; id: string; delta: 1 | -1 }
-  | { type: "toggleTodo"; id: string }
-  | { type: "toggleCheck"; taskId: string; itemId: string }
+  | { type: "toggleTodo"; id: string; to?: boolean }
+  | { type: "toggleCheck"; taskId: string; itemId: string; to?: boolean }
   | { type: "clearDoneTodos" }
   | { type: "saveSection"; section: TodoSection }
   | { type: "deleteSection"; id: string }
-  | { type: "foldLoose" }
+  | { type: "foldLoose"; to?: boolean }
   /** before: id of the section to land in front of, null = last */
   | { type: "moveSection"; id: string; before: string | null }
   /** before: id of the to-do to land in front of, null = end of the list; done: move between Active and Completed */
   | { type: "moveTodo"; id: string; section: string; before?: string | null; done?: boolean }
-  | { type: "saveShopItem"; item: ShopItem }
+  | { type: "saveShopItem"; item: ShopItem; changed?: string[] }
   | { type: "deleteShopItem"; id: string }
   | { type: "buy"; id: string }
   | { type: "updateCharacter"; patch: Partial<Pick<Character, "name" | "motto" | "avatar" | "banner" | "maxHp" | "title">> }
@@ -435,11 +453,12 @@ export type Action =
   | { type: "postNotices"; notices: Omit<QuestNotice, "id">[] }
   | { type: "discardNotice"; id: string }
   | { type: "takeQuest"; id: string }
-  | { type: "questStep"; narration: string; effects: QuestEffect[]; choices: QuestChoice[]; end?: "won" | "failed" }
-  | { type: "questPick"; index: number; roll: number; custom?: QuestChoice }
-  | { type: "abandonQuest" }
+  /** at: the questPoint it belongs to; ignored when the quest is elsewhere (same for the other quest actions) */
+  | { type: "questStep"; narration: string; effects: QuestEffect[]; choices: QuestChoice[]; end?: "won" | "failed"; at?: string }
+  | { type: "questPick"; index: number; roll: number; custom?: QuestChoice; at?: string }
+  | { type: "abandonQuest"; at?: string }
   /** accept or decline the current step's companion invitation */
-  | { type: "answerInvite"; accept: boolean }
+  | { type: "answerInvite"; accept: boolean; at?: string }
   | { type: "companionEquip"; id: string; itemId: string }
   | { type: "companionUnequip"; id: string; slot: Slot }
   | { type: "companionActive"; id: string; active: boolean }
@@ -449,11 +468,11 @@ export type Action =
   | { type: "deleteCompanionChat"; id: string; chatId: string }
   /** a finished companion picture for an outfit */
   | { type: "companionImage"; id: string; outfitKey: string; image: string; prompt?: string; tags?: string; base?: Companion["base"] }
-  | { type: "closeQuest" }
+  | { type: "closeQuest"; at?: string }
   | { type: "saveMonster"; monster: Monster }
   | { type: "deleteMonster"; id: string }
   | { type: "resetMonster"; id: string }
-  | { type: "updateSettings"; patch: Partial<Settings> }
+  | { type: "updateSettings"; patch: Partial<Omit<Settings, "ai">> & { ai?: Partial<AiSettings> } }
   | { type: "saveAttribute"; attr: Attribute }
   | { type: "deleteAttribute"; id: string }
   | { type: "saveSkill"; skill: Skill }
@@ -466,11 +485,41 @@ export type Action =
   | { type: "sellItem"; itemId: string }
   | { type: "buyMarket"; itemId: string }
   | { type: "craft"; itemId: string }
-  | { type: "battleEnd"; monsterId: string; won: boolean; fled?: boolean; potionsUsed: number }
+  | { type: "battleEnd"; monsterId: string; won: boolean; fled?: boolean; potionsUsed: number; at?: string }
   | { type: "dismissFx"; id: string }
   | { type: "dismissPopup" }
   | { type: "replace"; state: GameState }
   | { type: "finishCreation" };
+
+/** An action with its own id and time. */
+export interface Entry {
+  id: string;
+  ts: number;
+  action: Action;
+}
+
+/** Plays an action as of its time; the same state and entry always give the same result. */
+export function play(state: GameState, { id, ts, action }: Entry): GameState {
+  let seed = 0;
+  for (const ch of id) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) | 0;
+  playing = { ts, id, ids: 0, seed };
+  try {
+    return reducer(state, action.type === "cron" ? { ...action, now: ts } : action);
+  } finally {
+    playing = null;
+  }
+}
+
+/** Where the active quest is: which one, its scene, and what was done in that step. */
+export function questPoint(s: GameState): string {
+  const q = s.activeQuest;
+  const step = q?.steps[q.steps.length - 1];
+  return q ? [q.notice.id, q.status, q.steps.length, step?.narration, step?.picked, step?.fight?.result, step?.invite?.answer].join(":") : "";
+}
+
+/** `next`, or only its `changed` fields over `old`. */
+const edited = <T extends object>(old: T, next: T, changed?: string[]): T =>
+  changed ? { ...old, ...Object.fromEntries(changed.map((k) => [k, next[k as keyof T]])) } : next;
 
 export function reducer(state: GameState, action: Action): GameState {
   if (action.type === "load" || action.type === "replace") return action.state;
@@ -479,10 +528,11 @@ export function reducer(state: GameState, action: Action): GameState {
 
   const s: GameState = structuredClone(state);
   // Any interaction first settles a pending day change.
-  cron(s, action.type === "cron" ? action.now : Date.now());
+  cron(s, action.type === "cron" ? action.now : clock());
   const today = gameToday(s.settings);
   const c = s.character;
   const find = (id: string) => s.tasks.find((t) => t.id === id);
+  const elsewhere = "at" in action && action.at !== undefined && action.at !== questPoint(s);
 
   switch (action.type) {
     case "cron":
@@ -491,7 +541,7 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case "saveTask": {
       const i = s.tasks.findIndex((t) => t.id === action.task.id);
-      if (i >= 0) s.tasks[i] = action.task;
+      if (i >= 0) s.tasks[i] = edited(s.tasks[i], action.task, action.changed);
       else s.tasks.push(action.task);
       break;
     }
@@ -551,7 +601,7 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case "toggleDaily": {
       const t = find(action.id);
-      if (!t || t.kind !== "daily") break;
+      if (!t || t.kind !== "daily" || action.to === (t.completedOn === today)) break;
       if (t.completedOn === today) {
         if (t.awarded) grant(s, t.awarded, -1);
         t.awarded = null;
@@ -588,7 +638,7 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case "toggleTodo": {
       const t = find(action.id);
-      if (!t || t.kind !== "todo") break;
+      if (!t || t.kind !== "todo" || action.to === t.done) break;
       if (t.done) {
         if (t.awarded) grant(s, t.awarded, -1);
         t.done = false;
@@ -598,7 +648,7 @@ export function reducer(state: GameState, action: Action): GameState {
         day(s).tasks = Math.max(0, day(s).tasks - 1);
       } else {
         t.done = true;
-        t.doneAt = Date.now();
+        t.doneAt = clock();
         t.awarded = effective(s, t.reward);
         s.stats.tasksCompleted++;
         day(s).tasks++;
@@ -616,7 +666,7 @@ export function reducer(state: GameState, action: Action): GameState {
       const t = find(action.taskId);
       if (!t) break;
       const item = t.checklist.find((i) => i.id === action.itemId);
-      if (item) item.done = !item.done;
+      if (item) item.done = action.to ?? !item.done;
       break;
     }
 
@@ -633,7 +683,7 @@ export function reducer(state: GameState, action: Action): GameState {
     }
 
     case "foldLoose":
-      s.looseCollapsed = !s.looseCollapsed;
+      s.looseCollapsed = action.to ?? !s.looseCollapsed;
       break;
 
     case "moveSection": {
@@ -669,7 +719,7 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case "saveShopItem": {
       const i = s.shop.findIndex((r) => r.id === action.item.id);
-      if (i >= 0) s.shop[i] = action.item;
+      if (i >= 0) s.shop[i] = edited(s.shop[i], action.item, action.changed);
       else s.shop.push(action.item);
       break;
     }
@@ -818,7 +868,7 @@ export function reducer(state: GameState, action: Action): GameState {
     }
 
     case "updateSettings":
-      Object.assign(s.settings, action.patch);
+      Object.assign(s.settings, action.patch, action.patch.ai && { ai: { ...s.settings.ai, ...action.patch.ai } });
       break;
 
     case "saveAttribute": {
@@ -912,7 +962,7 @@ export function reducer(state: GameState, action: Action): GameState {
         fx(s, `+${e.qp} 🧭 Quest Points`, "info");
       }
       if (e.boost) {
-        const now = Date.now();
+        const now = clock();
         c.boosts = c.boosts.filter((b) => b.until > now);
         c.boosts.push({ kind: e.boost.kind, mult: e.boost.mult, until: now + e.boost.minutes * 60_000 });
         fx(s, `${item.icon} ${item.desc}`, "level");
@@ -989,7 +1039,7 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case "questStep": {
       const q = s.activeQuest;
-      if (!q || q.status !== "running") break;
+      if (!q || q.status !== "running" || elsewhere) break;
       const step: QuestStep = { narration: action.narration, effects: [], choices: action.choices, made: [] };
       for (const e of clampEffects(s, q, action.effects)) {
         applyQuestEffect(s, q, step, e);
@@ -1010,7 +1060,7 @@ export function reducer(state: GameState, action: Action): GameState {
     case "questPick": {
       const q = s.activeQuest;
       const step = q?.steps[q.steps.length - 1];
-      if (!q || q.status !== "running" || !step || step.picked !== undefined || (step.fight && !step.fight.result) || (step.invite && !step.invite.answer)) break;
+      if (!q || elsewhere || q.status !== "running" || !step || step.picked !== undefined || (step.fight && !step.fight.result) || (step.invite && !step.invite.answer)) break;
       let index = action.index;
       if (action.custom) {
         // player-written action: a check on a stat that doesn't exist is dropped
@@ -1034,13 +1084,13 @@ export function reducer(state: GameState, action: Action): GameState {
       const q = s.activeQuest;
       // also after the quest ended: "she asks to come along" is a natural last step
       const inv = q?.steps[q.steps.length - 1]?.invite;
-      if (!inv || inv.answer) break;
+      if (!inv || inv.answer || elsewhere) break;
       inv.answer = action.accept ? "accepted" : "declined";
       if (!action.accept) break;
       const { answer: _, ...spec } = inv;
       s.companions.push({
         ...spec, id: uid(), active: false, equipment: {}, tags: "", base: { top: "", bottom: "", shoes: "" },
-        seed: Math.floor(Math.random() * 1e9), image: null, outfitKey: null, gallery: {},
+        seed: Math.floor(random() * 1e9), image: null, outfitKey: null, gallery: {},
       });
       log(s, "🤝", `${spec.name} joined you.`);
       remember(s.companions[s.companions.length - 1], "🤝", `Met during "${q!.notice.title}" and joined you.`);
@@ -1091,7 +1141,7 @@ export function reducer(state: GameState, action: Action): GameState {
     case "companionChat": {
       const comp = s.companions.find((x) => x.id === action.id);
       if (!comp) break;
-      const ts = Date.now();
+      const ts = clock();
       const chats = (comp.chats ??= []);
       let chat = chats.find((x) => x.id === action.chatId);
       // a new chat is only saved once its first message is sent
@@ -1121,6 +1171,7 @@ export function reducer(state: GameState, action: Action): GameState {
     }
 
     case "abandonQuest":
+      if (elsewhere) break;
       if (s.activeQuest?.status === "running") {
         log(s, "🏳️", `Abandoned the quest "${s.activeQuest.notice.title}".`);
         for (const comp of team(s)) remember(comp, "🏳️", `Turned back from "${s.activeQuest.notice.title}" together.`);
@@ -1129,11 +1180,11 @@ export function reducer(state: GameState, action: Action): GameState {
       break;
 
     case "closeQuest":
-      if (s.activeQuest?.status !== "running") s.activeQuest = null;
+      if (!elsewhere && s.activeQuest?.status !== "running") s.activeQuest = null;
       break;
 
     case "battleEnd": {
-      const fight = s.activeQuest?.status === "running" ? s.activeQuest.steps[s.activeQuest.steps.length - 1]?.fight : undefined;
+      const fight = !elsewhere && s.activeQuest?.status === "running" ? s.activeQuest.steps[s.activeQuest.steps.length - 1]?.fight : undefined;
       if (fight && fight.monsterId === action.monsterId && !fight.result) fight.result = action.won ? "won" : action.fled ? "fled" : "lost";
       const m = MONSTERS[action.monsterId];
       if (!m) break;
@@ -1145,15 +1196,15 @@ export function reducer(state: GameState, action: Action): GameState {
         grant(s, r, 1);
         const loot: string[] = [];
         for (const [id, chance] of m.drops) {
-          if (isLive(id) && Math.random() < chance) {
+          if (isLive(id) && random() < chance) {
             addItem(s, id);
             loot.push(`${ITEMS[id].icon} ${ITEMS[id].name}`);
           }
         }
         // rare equipment drop
-        if (Math.random() < 0.06) {
+        if (random() < 0.06) {
           const pool = ITEM_LIST.filter((i) => i.kind === "equip" && (i.minRank ?? 0) <= c.rank + 1 && marketMode(i) !== "off");
-          const it = pool[Math.floor(Math.random() * pool.length)];
+          const it = pool[Math.floor(random() * pool.length)];
           if (it) {
             addItem(s, it.id);
             loot.push(`${it.icon} ${it.name} (${it.rarity})`);
@@ -1286,7 +1337,7 @@ export function newTask(kind: Task["kind"], title: string): Task {
     notes: "",
     difficulty: "easy" as Difficulty,
     reward: presetReward("easy"),
-    createdAt: Date.now(),
+    createdAt: clock(),
     category: "",
     bg: null,
   };

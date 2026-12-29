@@ -4,6 +4,18 @@ import { inApp, invoke } from "../storage";
 
 const cache = new Map<string, string>(); // name -> data URL
 
+const CHANGED = "pictureschanged";
+/** Shows the pictures again after a sync brought or deleted some. */
+export function picturesChanged() {
+  cache.clear();
+  window.dispatchEvent(new Event(CHANGED));
+}
+/** Calls `f` when a sync changed the pictures; returns how to stop. */
+export function onPicturesChanged(f: () => void) {
+  window.addEventListener(CHANGED, f);
+  return () => window.removeEventListener(CHANGED, f);
+}
+
 export async function saveAiImage(name: string, base64: string): Promise<void> {
   if (inApp) await invoke("save_image", { name, data: base64 });
   cache.set(name, `data:image/png;base64,${base64}`); // browser dev mode: memory only
@@ -45,11 +57,15 @@ export function useAiImage(name: string | null | undefined): string | null {
       return;
     }
     setUrl(cache.get(name) ?? null);
-    loadAiImage(name)
-      .then((u) => alive && setUrl(u))
-      .catch(() => alive && setUrl(null));
+    const load = () =>
+      loadAiImage(name)
+        .then((u) => alive && setUrl(u))
+        .catch(() => alive && setUrl(null));
+    load();
+    const stop = onPicturesChanged(load);
     return () => {
       alive = false;
+      stop();
     };
   }, [name]);
   return url;

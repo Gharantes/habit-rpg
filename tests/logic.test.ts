@@ -9,6 +9,7 @@ import { DEFAULT_AI, aiSettings, companionPrompt, drawCreation, gearLooks } from
 import { addDays, attrLevel, combatStats, companionOutfitKey, cron, gameToday, isDueOn, multipliers, reducer, skillLevel, xpToNext } from "../src/game";
 import { makeInitialState } from "../src/seed";
 import { OLD_STEP_PROMPT, normalize, serialize } from "../src/storage";
+import { combine, firstDoc, readDoc, step, type Doc, type SyncAction } from "../src/sync/merge";
 import type { ActiveQuest, Daily, GameState, QuestEffect, Todo } from "../src/types";
 import { MAX_STEPS, QUEST_RANKS, checkChance, clampEffects, itemStatCap, monsterCap, statLevelOf } from "../src/quest/rules";
 
@@ -666,4 +667,166 @@ console.log("✓ all game-logic checks passed");
   g = reducer(g, { type: "deleteItem", id: torso.id });
   assert.equal(g.companions[0].equipment.torso, undefined, "deleted item leaves companion gear");
   console.log("✓ companion review fixes");
+}
+
+// ---- Sync: two computers play apart, then come together.
+{
+  const HOUR = 3_600_000;
+  // Noon, so hours before and after it stay on the same day.
+  const noon = new Date().setHours(12, 0, 0, 0);
+  let n = 0;
+  /** A computer: its save, what it does at a given time, and syncing with the shared service. */
+  const service: { doc: string | null; version: number } = { doc: null, version: 0 };
+  class Computer {
+    s: GameState;
+    constructor(s: GameState) {
+      this.s = s;
+    }
+    do(ts: number, ...actions: SyncAction[]) {
+      for (const action of actions) {
+        const entry = { id: `${(n++).toString(16).padStart(8, "0")}-test`, ts, action };
+        const next = step(this.s, entry);
+        assert.deepEqual(step(this.s, entry), next, "the same entry gives the same result");
+        this.s = next;
+      }
+    }
+    sync(ts = noon) {
+      const mine = this.s;
+      const sent = mine.sync!.pending.map((e) => e.id);
+      if (!service.doc) service.doc = JSON.stringify(firstDoc(mine, ts));
+      else {
+        const { state, doc } = combine(mine, readDoc(service.doc), String(service.version), ts);
+        if (doc) service.doc = JSON.stringify(doc);
+        if (doc) service.version++;
+        this.do(ts, { type: "synced", sync: { id: "g", version: String(service.version) }, sent, base: state });
+        return;
+      }
+      this.do(ts, { type: "synced", sync: { id: "g", version: String(service.version) }, sent });
+    }
+    task = (title: string) => this.s.tasks.find((t) => t.title === title)!;
+  }
+  const same = (a: Computer, b: Computer) => {
+    const plain = (c: Computer) => JSON.parse(serialize({ ...c.s, sync: undefined, settings: { ...c.s.settings, ai: undefined } }));
+    assert.deepEqual(plain(a), plain(b), "both computers end up with the same save");
+  };
+  const pair = (change: (s: GameState) => void = () => {}) => {
+    service.doc = null;
+    service.version = 0;
+    const s0 = makeInitialState();
+    s0.newGame = false;
+    s0.lastCron = gameToday(s0.settings, noon);
+    s0.settings.ai = { ...DEFAULT_AI, claudeKey: "secret", comfyUrl: "http://a" };
+    change(s0);
+    const a = new Computer(s0);
+    a.do(noon, { type: "synced", sync: { id: "g", version: "" }, sent: [] });
+    a.sync();
+    const b = new Computer({ ...normalize(structuredClone(readDoc(service.doc!).state)), sync: { id: "g", version: "0", pending: [] } });
+    return [a, b];
+  };
+
+  {
+    const [a, b] = pair();
+    assert.ok(!service.doc!.includes("secret") && !service.doc!.includes("http://a"), "this computer's settings aren't sent");
+    const daily = a.task("Workout").id;
+    const water = a.task(a.s.tasks.find((t) => t.title.startsWith("Drink"))!.title).id;
+    const todo = a.s.tasks.find((t) => t.kind === "todo")!.id;
+    a.do(noon + HOUR, { type: "toggleDaily", id: daily }, { type: "dailyStep", id: water, delta: 1 });
+    b.do(noon + 2 * HOUR, { type: "toggleDaily", id: daily }, { type: "dailyStep", id: water, delta: 1 }, { type: "toggleTodo", id: todo });
+    b.sync();
+    a.sync();
+    b.sync();
+    same(a, b);
+    const w = a.s.tasks.find((t) => t.id === daily) as Daily;
+    assert.equal(w.completedOn, gameToday(a.s.settings, noon), "done on both stays done");
+    assert.equal(w.history.length, 1);
+    assert.equal(a.s.stats.tasksCompleted, 2, "and counts once");
+    assert.equal((a.s.tasks.find((t) => t.id === water) as Daily).counts[gameToday(a.s.settings, noon)], 2, "clicks on both count");
+    assert.ok((a.s.tasks.find((t) => t.id === todo) as Todo).done);
+    assert.equal(a.s.settings.ai!.claudeKey, "secret", "this computer's settings are kept");
+    assert.equal(a.s.sync!.pending.length, 0);
+    const before = a.s;
+    a.sync();
+    assert.deepEqual(a.s, before, "nothing new, nothing changes");
+  }
+
+  {
+    // The other computer already started the next day, without knowing of yesterday's daily.
+    const [a, b] = pair((s) => (s.tasks = s.tasks.filter((t) => t.title === "Workout")));
+    const id = a.task("Workout").id;
+    a.do(noon + HOUR, { type: "toggleDaily", id });
+    b.do(noon + 24 * HOUR, { type: "cron", now: noon + 24 * HOUR });
+    assert.ok(b.s.character.hp < b.s.character.maxHp, "missed, as far as it knows");
+    b.sync(noon + 24 * HOUR);
+    a.sync(noon + 25 * HOUR);
+    b.sync(noon + 25 * HOUR);
+    same(a, b);
+    assert.equal(b.s.character.hp, b.s.character.maxHp, "not missed after all");
+    assert.equal((b.s.tasks[0] as Daily).streak, 1);
+  }
+
+  {
+    // Editing a task on one computer keeps what the other did with it, and settings merge by field.
+    const [a, b] = pair();
+    const t = a.task("Workout");
+    a.do(noon + HOUR, { type: "toggleDaily", id: t.id });
+    b.do(noon + 2 * HOUR, { type: "saveTask", task: { ...t, title: "Gym" } }, { type: "updateSettings", patch: { ai: { ...aiSettings(b.s), style: "ink" } } });
+    a.do(noon + 3 * HOUR, { type: "updateSettings", patch: { ai: { ...aiSettings(a.s), questTone: "grim" } } });
+    a.sync();
+    b.sync();
+    a.sync();
+    same(a, b);
+    const g = a.task("Gym") as Daily;
+    assert.ok(g.completedOn && g.awarded, "still done");
+    assert.equal(a.s.settings.ai!.style, "ink");
+    assert.equal(a.s.settings.ai!.questTone, "grim");
+  }
+
+  {
+    // The same quest continued on both keeps the first story.
+    const [a, b] = pair((s) => {
+      s.activeQuest = { notice: { id: "n", title: "T", rank: 0, summary: "s", hook: "h" }, steps: [], bonusGold: 0, bonusXp: 0, status: "running" };
+    });
+    const choices = [{ text: "Go" }];
+    a.do(noon + HOUR, { type: "questStep", narration: "A1", effects: [], choices }, { type: "questPick", index: 0, roll: 1 });
+    b.do(noon + 2 * HOUR, { type: "questStep", narration: "B1", effects: [], choices }, { type: "questPick", index: 0, roll: 1 }, { type: "questStep", narration: "B2", effects: [], choices });
+    b.sync();
+    a.sync();
+    b.sync();
+    same(a, b);
+    assert.deepEqual(b.s.activeQuest!.steps.map((x) => x.narration), ["A1"]);
+  }
+
+  {
+    // Sent, but the app closed before noting it: it isn't counted twice.
+    const [a, b] = pair();
+    const water = a.s.tasks.find((t) => t.title.startsWith("Drink"))!.id;
+    a.do(noon + HOUR, { type: "dailyStep", id: water, delta: 1 });
+    const crashed = a.s;
+    a.sync();
+    a.s = crashed;
+    a.sync();
+    b.sync();
+    same(a, b);
+    assert.equal((a.s.tasks.find((t) => t.id === water) as Daily).counts[gameToday(a.s.settings, noon)], 1);
+  }
+
+  {
+    // Old actions are folded into the start; one that arrives later still counts.
+    const [a, b] = pair();
+    const water = a.s.tasks.find((t) => t.title.startsWith("Drink"))!.id;
+    const later = noon + 70 * 24 * HOUR;
+    a.do(noon + HOUR, { type: "dailyStep", id: water, delta: 1 });
+    b.do(noon + 2 * HOUR, { type: "dailyStep", id: water, delta: 1 });
+    a.sync();
+    a.do(later, { type: "dailyStep", id: water, delta: 1 });
+    a.sync(later);
+    assert.equal((JSON.parse(service.doc!) as Doc).actions.length, 1);
+    b.sync(later);
+    a.sync(later);
+    same(a, b);
+    assert.equal(a.s.stats.habitUps, 3);
+  }
+
+  assert.throws(() => readDoc('{"format":99}'), /newer Habit RPG/);
+  console.log("✓ sync of several computers");
 }

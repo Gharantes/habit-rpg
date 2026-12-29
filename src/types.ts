@@ -1,5 +1,6 @@
 import type { ItemDef, ItemStats, Rarity } from "./data/items";
 import type { Monster } from "./data/monsters";
+import type { Entry } from "./game";
 export type Difficulty = "trivial" | "easy" | "medium" | "hard";
 export type Priority = "low" | "medium" | "high";
 
@@ -391,6 +392,15 @@ export type Popup =
   | { kind: "levelUp"; level: number }
   | { kind: "loot"; title: string; lines: string[] };
 
+export interface SyncInfo {
+  /** which game it is on the service */
+  id: string;
+  /** the service's version this save has; empty before the first */
+  version: string;
+  /** what was done since */
+  pending: Entry[];
+}
+
 export interface GameState {
   version: 2;
   character: Character;
@@ -424,6 +434,8 @@ export interface GameState {
   looseCollapsed?: boolean;
   /** fresh game: the character creation screen is still to be shown */
   newGame?: boolean;
+  /** how this save stands to the one on the sync service; missing when it isn't there */
+  sync?: SyncInfo;
   fx: Fx[];
   popups: Popup[];
 }

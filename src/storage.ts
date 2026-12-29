@@ -58,9 +58,9 @@ export function serialize(s: GameState): string {
   return JSON.stringify(rest);
 }
 
-/** For exports people might share: same as serialize, minus the Claude API key. */
+/** For exports people might share: same as serialize, minus the Claude API key and the sync's bookkeeping. */
 export function serializeForExport(s: GameState): string {
-  const copy = JSON.parse(serialize(s));
+  const copy = JSON.parse(serialize({ ...s, sync: undefined }));
   if (copy.settings?.ai) copy.settings.ai.claudeKey = "";
   return JSON.stringify(copy, null, 2);
 }
@@ -105,6 +105,7 @@ export function normalize(raw: unknown): GameState {
     todoSections: Array.isArray(r.todoSections) ? r.todoSections : [],
     looseCollapsed: r.looseCollapsed === true,
     newGame: r.newGame === true, // older saves predate it and skip creation
+    sync: typeof r.sync?.id === "string" && Array.isArray(r.sync.pending) ? r.sync : undefined,
     fx: [],
     popups: [],
   };

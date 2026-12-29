@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Board, ShopBanner, type Place } from "./components/Board";
 import { AnalyticsView } from "./components/AnalyticsView";
 import { BattleView } from "./components/BattleView";
@@ -19,13 +19,16 @@ import { Header, NAV, Ribbon, type View } from "./components/Header";
 import { SettingsView } from "./components/SettingsView";
 import { TutorialView } from "./components/TutorialView";
 import { Game } from "./context";
-import { gameToday, reducer } from "./game";
+import { gameToday } from "./game";
 import { makeInitialState } from "./seed";
 import { loadRaw, normalize, saveRaw, serialize } from "./storage";
+import { step, type SyncAction } from "./sync/merge";
+import { useSync } from "./sync/run";
 import type { AiSettings } from "./types";
 
 export default function App() {
-  const [state, dispatch] = useReducer(reducer, undefined, makeInitialState);
+  const [state, send] = useReducer(step, undefined, makeInitialState);
+  const dispatch = useCallback((action: SyncAction) => send({ id: crypto.randomUUID(), ts: Date.now(), action }), []);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -87,6 +90,8 @@ export default function App() {
         .catch((e) => console.error("save failed", e));
     }, 250);
   }, [json]);
+
+  useSync(state, dispatch, loaded && !loadError);
 
   const today = gameToday(state.settings, now);
   const ctx = useMemo(() => ({ state, dispatch, today }), [state, today]);

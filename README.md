@@ -35,6 +35,14 @@ The save file is `%APPDATA%\com.local.habitrpg\save.json`. The previous version 
 
 With [app-launcher](https://github.com/Gharantes/app-launcher) on the computer, the Claude access is shared with its other apps: changing it here changes it there too. A change made in the launcher shows up the next time this app starts.
 
+## Sync
+
+Settings → Sync keeps the game the same on all your computers, through the small service in [obsidian-clone's sync-server](https://github.com/Gharantes/obsidian-clone/tree/main/sync-server), on your own Cloudflare account. With app-launcher on the computer, both apps use one address and key.
+
+- It syncs when the app starts or gets the focus, a few seconds after a change, every 5 minutes, and as you quit: the app may keep running for up to 20 seconds without a window.
+- Playing on two computers before they sync loses nothing: what you did on each is put in order and played again (`src/sync/merge.ts`). A daily done on both counts once; clicks on a no-limit one all count. What the combined game can't afford is not bought, and a quest continued on both keeps the steps that were taken first.
+- The Claude access, the ComfyUI address and its launcher stay on each computer.
+
 ## Release
 
 1. Raise `version` in `package.json` (`npm version 0.2.0 --no-git-tag-version`), commit and push `main`.
@@ -49,6 +57,7 @@ GitHub runs the checks, builds the Windows and Linux installers and publishes th
 * `src/data/`: items, recipes, zones, monsters, bosses, ranks and achievements.
 * `src/sprites/`: baked LPC sprite layers plus the runtime palette recolouring. `tools/bake_sprites.py` regenerates them.
 * `src/components/`: UI (Board, TaskEditor, HeroView, BattleView, StatusView, AnalyticsView, SettingsView…).
-* `electron/`: the desktop window (`main.js`) and what it can do on the computer (`backend.js`: saves, exports, images, Claude Code). Set `HABIT_RPG_DIR` to an empty folder to run it without touching your save.
+* `src/sync/`: combines the saves of several computers (`merge.ts`) and decides when to sync (`run.ts`).
+* `electron/`: the desktop window (`main.js`) and what it can do on the computer (`backend.js`: saves, exports, images, Claude Code; `sync.js`: the sync service). Set `HABIT_RPG_DIR` to an empty folder to run it without touching your save.
 
 Sprite credits: see `CREDITS-SPRITES.md` (LPC artists, CC-BY-SA / GPL / OGA-BY).

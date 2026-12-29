@@ -12,6 +12,10 @@ mkdirSync(dir, { recursive: true });
 app.setPath("userData", join(dir, "browser")); // Chromium's own files
 
 const PAGE = (!app.isPackaged && process.env.DEV_URL) || "app://localhost/";
+/** How long the app stays in the background to finish syncing once its window is closed. */
+const QUIT_LIMIT = 20_000;
+let finishing = false;
+
 protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 function createWindow() {
@@ -38,6 +42,16 @@ function createWindow() {
     else if (selectionText) Menu.buildFromTemplate([{ role: "copy" }]).popup();
   });
   if (!app.isPackaged) page.on("before-input-event", (_, key) => key.type === "keyDown" && key.key === "F12" && page.toggleDevTools());
+  // The page saves and sends what is left first (`finish` in src/sync/run.ts).
+  win.on("close", async (ev) => {
+    if (finishing) return;
+    ev.preventDefault();
+    finishing = true;
+    win.hide();
+    const sent = page.executeJavaScript("window.finish?.()").catch(() => {});
+    await Promise.race([sent, new Promise((done) => setTimeout(done, QUIT_LIMIT))]);
+    win.destroy();
+  });
   win.loadURL(PAGE);
 }
 
@@ -70,6 +84,11 @@ function start() {
 // Two copies would overwrite each other's save.
 if (app.requestSingleInstanceLock()) {
   app.on("second-instance", () => {
+    // This copy is only finishing its sync, which the new one does again.
+    if (finishing) {
+      app.relaunch();
+      return app.exit();
+    }
     const [win] = BrowserWindow.getAllWindows();
     win?.restore();
     win?.focus();
